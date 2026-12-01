@@ -160,8 +160,8 @@ model Gallery {
   /// Hop dong cua nha khach nay (dot 2b, 16/09/2026) — nhan vien tu gan o
   /// trang album. AppSheet khong biet gi ve album nen day la du lieu CUA WEB:
   /// bo dong bo dem khong bao gio dung toi cot nay.
-  hopDongId String?
-  hopDong   HopDong? @relation(fields: [hopDongId], references: [id], onDelete: SetNull)
+  hopDongId   String?
+  hopDong     HopDong?       @relation(fields: [hopDongId], references: [id], onDelete: SetNull)
   /// Moi hop dong dung chung album nay — xem model `AlbumHopDong`.
   hopDongKhac AlbumHopDong[]
 
@@ -1003,14 +1003,14 @@ model HopDong {
   bamAppSheet    String?
   matBenAppSheet DateTime?
 
-  khachHang KhachHang?       @relation(fields: [khachHangId], references: [id], onDelete: SetNull)
-  chiTiet   ChiTietHopDong[]
-  phieuThu  PhieuThu[]
-  album     Gallery[]
+  khachHang  KhachHang?       @relation(fields: [khachHangId], references: [id], onDelete: SetNull)
+  chiTiet    ChiTietHopDong[]
+  phieuThu   PhieuThu[]
+  album      Gallery[]
   /// Album dung chung voi hop dong khac — xem model `AlbumHopDong`.
   albumChung AlbumHopDong[]
-  lich      LichChup[]
-  congViec  CongViec[]
+  lich       LichChup[]
+  congViec   CongViec[]
 
   @@index([khachHangId])
   @@index([ngayDat])
@@ -1144,12 +1144,12 @@ model ChiTieu {
 /// Cung luat voi cac bang dot 2: chep tu AppSheet moi gio, web CHI XEM
 /// (src/lib/dongBoAppSheet.ts).
 model LichChup {
-  id             String    @id @default(cuid())
+  id         String  @id @default(cuid())
   /// Cot "Id" ben AppSheet.
-  maAppSheet     String?   @unique
-  hopDongId      String?
+  maAppSheet String? @unique
+  hopDongId  String?
   /// "YYYY-MM-DD" — ngay khong gio, luu dang chu cho khoi lech mui gio.
-  ngay           String?
+  ngay       String?
   /// "HH:MM" gio Viet Nam, hoac null. Them 13/11/2026 (KE-HOACH-UX.md P1-4).
   ///
   /// AppSheet KHONG co cho nao luu gio chup: do 1.454 buoi, chi 26 buoi (1,8%)
@@ -1158,8 +1158,8 @@ model LichChup {
   ///
   /// Luu dang CHU chu khong phai DateTime, cung ly do voi `ngay`: mot gio hen
   /// "07:30" la 07:30 gio Viet Nam, khong phai mot thoi diem UTC phai doi.
-  gio            String?
-  loai           String?
+  gio        String?
+  loai       String?
   /// Vi sao buoi nay CHUA CO NGAY — chi co nghia khi `ngay` la null.
   ///
   /// Anh chot 19/11/2026. Truoc do web loai han dong lich bo trong ngay, nen
@@ -1172,8 +1172,8 @@ model LichChup {
   /// 0 buoi nao ghi ly do hoan o bat cu dau.
   ///
   /// Gia tri lay tu nhom "ly-do-trong-ngay" cua bang DanhMuc (co CRUD).
-  lyDoTrong      String?
-  ghiChu         String?
+  lyDoTrong  String?
+  ghiChu     String?
   /// VIEC QUAN LY TU TAY THEM VAO LICH — anh yeu cau 20/11/2026.
   ///
   /// Hop, giao hang, di khao sat, nghi le… — thu khong co hop dong nao sinh
@@ -1184,9 +1184,9 @@ model LichChup {
   /// "viec tu them" — sai ma khong ai phat hien. Do 20/11: 0/1.454 buoi hien
   /// co khong gan hop dong, nghia la phep doan kia dang dung, va dung cho toi
   /// dung lan xoa hop dong dau tien.
-  tuThem         Boolean   @default(false)
+  tuThem     Boolean @default(false)
   /// "Hoàn thành" | "Đang làm" | "Chưa làm"
-  trangThai      String?
+  trangThai  String?
 
   /// DA GIAO VAY cho buoi nay — anh yeu cau 26/11/2026.
   ///
@@ -1200,7 +1200,7 @@ model LichChup {
   ///
   /// Luu MOC THOI GIAN chu khong phai Boolean: "da giao luc nao" tra loi duoc
   /// ca cau "da giao chua", con nguoc lai thi khong.
-  daGiaoVay      DateTime?
+  daGiaoVay DateTime?
 
   /// DA GUI ANH GOC cua buoi nay cho khach — anh yeu cau 26/11/2026.
   ///
@@ -1229,17 +1229,17 @@ model LichChup {
 /// Dau viec — trang "Tiến độ công việc" ben AppSheet (4.577 dong): moi dong
 /// dich vu trong hop dong duoc giao cho mot nguoi, co thoi han va trang thai.
 model CongViec {
-  id                String    @id @default(cuid())
+  id                String  @id @default(cuid())
   /// Cot "ID" ben AppSheet.
-  maAppSheet        String?   @unique
+  maAppSheet        String? @unique
   hopDongId         String?
   /// Dong chi tiet hop dong sinh ra dau viec nay (cot "Hợp đồng CT").
   chiTietId         String?
   /// Viec gi: "Chụp ảnh", "Photoshop", "Makeup", "Dựng phim"… (67 kieu ben AppSheet).
   loai              String?
-  soLuong           Float     @default(0)
-  donGia            Int       @default(0)
-  thanhTien         Int       @default(0)
+  soLuong           Float   @default(0)
+  donGia            Int     @default(0)
+  thanhTien         Int     @default(0)
   /// Ma nhan vien duoc giao (NhanVien.maNV).
   nguoiPhuTrachMaNV String?
   thoiHan           String?
@@ -1260,9 +1260,36 @@ model CongViec {
   /// null la binh thuong: viec hau ky khong thuoc buoi nao, va 5.310 dong chep
   /// tu AppSheet deu khong co thong tin nay.
   lichChupId        String?
-  taoLuc            DateTime  @default(now())
-  bamAppSheet       String?
-  matBenAppSheet    DateTime?
+
+  /// VIEC PHAT SINH trong luc chay tiec — anh yeu cau 01/12/2026.
+  ///
+  /// Them gio chup, makeup khach tiec, tien di pha… nhung thu khong co trong
+  /// goi khach da mua. Do 01/12 tren 98 ten dau viec dang co: 0 ten nao mang
+  /// nghia phat sinh, nen day la khai niem moi hoan toan.
+  ///
+  /// Vi sao la mot CongViec chu khong phai bang rieng: phat sinh cung co nguoi
+  /// lam, co tien tra, co ngay hoan thanh — dung ba thu lam nen luong san pham.
+  /// Dung bang rieng la phai sua ca `tinhThuKyLuong` lan `tienTheoNgay`, roi
+  /// trang Dau viec khong thay chung, roi nut nhan viec phai lam ban thu hai.
+  ///
+  /// Co rieng chu khong doc theo `chiTietId == null`: viec hau ky cung khong
+  /// gan dong dich vu nao (xem `sinhDauViec.ts`), nen phep doan ay se goi moi
+  /// viec hau ky la phat sinh.
+  laPhatSinh Boolean @default(false)
+
+  /// Tien THU THEM CUA KHACH cho viec phat sinh nay.
+  ///
+  /// KHAC HAN `thanhTien`, va day la ly do phai co hai cot: `thanhTien` la tien
+  /// TIEM TRA NGUOI LAM (chay vao luong san pham), con cot nay la tien KHACH TRA
+  /// TIEM (cong vao hop dong, doi so con no). Mot buoi chup them gio thi ca hai
+  /// deu co va khong bang nhau; tien di pha thi thuong chi co phan tra.
+  ///
+  /// De 0 = khong thu khach. Anh chot 01/12: moi phat sinh mang hai so rieng,
+  /// de trong cai nao thi khong tinh cai do.
+  thuKhach       Int       @default(0)
+  taoLuc         DateTime  @default(now())
+  bamAppSheet    String?
+  matBenAppSheet DateTime?
 
   hopDong  HopDong?        @relation(fields: [hopDongId], references: [id], onDelete: SetNull)
   chiTiet  ChiTietHopDong? @relation(fields: [chiTietId], references: [id], onDelete: SetNull)
@@ -1305,18 +1332,18 @@ model MucDichVu {
 }
 
 model AnhGioiThieu {
-  id        String   @id @default(cuid())
+  id            String   @id @default(cuid())
   /// Nhom dich vu (src/lib/nhomGioiThieu.ts). Dong tao truoc 17/09 toi deu la anh cuoi.
   /// Key muc KHONG trung giua cac nhom nen unique van theo (muc, galleryId, albumId).
-  nhom      String   @default("anh-cuoi")
-  muc       String
+  nhom          String   @default("anh-cuoi")
+  muc           String
   /// Album khach ma thu muc nay nam trong. NULL khi studio DAN THANG link mot
   /// thu muc Drive — anh yeu cau 24/11/2026 ("lay thang tren folder drive luon
   /// ma khong can phai tao album").
   ///
   /// Giu lai chu khong bo han: 29 dong hien co deu tu album khach, va trang
   /// quan ly can ten album de studio biet anh nay cua nha nao.
-  galleryId String?
+  galleryId     String?
   /// THU MUC DRIVE GOC de doc cay, va la thu duy nhat moi cho doc anh can.
   ///
   /// Dong gan album thi chep tu `Gallery.driveFolderId`; dong dan link thi la
@@ -1324,34 +1351,33 @@ model AnhGioiThieu {
   /// re nhanh "co album hay khong".
   driveFolderId String?
   /// Ma thu muc con. Chuoi rong = anh nam ngay thu muc goc.
-  albumId   String
+  albumId       String
   /// Ten thu muc DOC TU DRIVE luc them. Giu nguyen de con doi chieu khi doc lai.
-  tenMuc    String
+  tenMuc        String
   /// Ten studio dat de hien cho khach — null thi dung `tenMuc`.
   ///
   /// Anh yeu cau 23/09/2026 cho Hamita Garden: moi thu muc tren Drive la mot
   /// canh chup, ma ten thu muc hay la "All View HamitaGarden", "canh 1"… Khach
   /// khong nen doc thay may ten do.
-  tenHien   String?
+  tenHien       String?
   /// Mot dong gioi thieu canh, hien duoi ten trong luoi (cung yeu cau 23/09).
-  moTa      String?
+  moTa          String?
   /// So nho dung truoc. Cung so thi xep theo `taoLuc` nhu cu.
-  thuTu     Int      @default(0)
-  anhBia    String?
-  soAnh     Int      @default(0)
-  taoLuc    DateTime @default(now())
+  thuTu         Int      @default(0)
+  anhBia        String?
+  soAnh         Int      @default(0)
+  taoLuc        DateTime @default(now())
 
   gallery Gallery? @relation(fields: [galleryId], references: [id], onDelete: Cascade)
 
-  /*
-    KHOA KHONG TRUNG THEO THU MUC DRIVE, khong theo album nua — doi 24/11/2026
-    cung luc cho phep dan thang link thu muc.
-
-    Vi sao doi duoc ma khong mat gi: hai dong cung (muc, album, thu muc con)
-    thi cung (muc, driveFolderId, albumId), vi driveFolderId chep tu chinh
-    album do. Nguoc lai thi khoa moi con chat hon: hai album khac nhau tro
-    cung mot thu muc Drive gio khong them hai lan duoc.
-  */
+  /**
+   * KHOA KHONG TRUNG THEO THU MUC DRIVE, khong theo album nua — doi 24/11/2026
+   * cung luc cho phep dan thang link thu muc.
+   * Vi sao doi duoc ma khong mat gi: hai dong cung (muc, album, thu muc con)
+   * thi cung (muc, driveFolderId, albumId), vi driveFolderId chep tu chinh
+   * album do. Nguoc lai thi khoa moi con chat hon: hai album khac nhau tro
+   * cung mot thu muc Drive gio khong them hai lan duoc.
+   */
   @@unique([muc, driveFolderId, albumId])
   @@index([muc])
 }
@@ -1622,4 +1648,28 @@ model SuCo {
   matBenAppSheet DateTime?
 
   @@index([trangThai])
+}
+
+/// DANH MUC VIEC PHAT SINH — anh yeu cau 01/12/2026, de quan ly chu dong them
+/// bot ma khong phai nho ai sua ma nguon.
+///
+/// Chi la GOI Y: them mot phat sinh vao buoi thi web chep ten va hai muc gia
+/// sang chinh dong CongViec ay, nen sua gia o day khong lam doi nhung dong da
+/// ghi. Dung the vi mot tiec da chay xong roi thi con so cua no la lich su,
+/// khong duoc tu nhien doi vi hom nay tiem len gia.
+model ViecPhatSinh {
+  id         String   @id @default(cuid())
+  ten        String   @unique
+  /// Goi y tien THU CUA KHACH. 0 = thuong khong thu (vi du tien di pha tiem chiu).
+  giaThu     Int      @default(0)
+  /// Goi y tien TRA NGUOI LAM. 0 = khong ai duoc tra (chi phi thuan).
+  giaTra     Int      @default(0)
+  /// "gio", "nguoi", "luot"… chi de hien canh o so luong cho de doc.
+  donVi      String?
+  thuTu      Int      @default(0)
+  dangDung   Boolean  @default(true)
+  taoLuc     DateTime @default(now())
+  capNhatLuc DateTime @updatedAt
+
+  @@index([dangDung, thuTu])
 }

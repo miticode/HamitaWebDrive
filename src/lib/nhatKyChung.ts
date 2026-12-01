@@ -31,6 +31,12 @@ export type HanhDong =
   | "them-loai-buoi"
   | "sua-loai-buoi"
   | "xoa-loai-buoi"
+  | "them-loai-phat-sinh"
+  | "sua-loai-phat-sinh"
+  | "xoa-loai-phat-sinh"
+  | "them-phat-sinh"
+  | "sua-phat-sinh"
+  | "xoa-phat-sinh"
   | "dong-bo-appsheet"
   | "dang-xuat-moi-may"
   | "gan-hop-dong"
@@ -163,6 +169,12 @@ export const CHU_HANH_DONG: Record<HanhDong, string> = {
   "them-loai-buoi": "Thêm loại buổi chụp",
   "sua-loai-buoi": "Sửa loại buổi chụp",
   "xoa-loai-buoi": "Xoá loại buổi chụp",
+  "them-loai-phat-sinh": "Thêm loại việc phát sinh",
+  "sua-loai-phat-sinh": "Sửa loại việc phát sinh",
+  "xoa-loai-phat-sinh": "Xoá loại việc phát sinh",
+  "them-phat-sinh": "Thêm việc phát sinh vào hợp đồng",
+  "sua-phat-sinh": "Sửa việc phát sinh",
+  "xoa-phat-sinh": "Xoá việc phát sinh",
   "dong-bo-appsheet": "Đồng bộ từ AppSheet",
   "dang-xuat-moi-may": "Đăng xuất mọi máy",
   "gan-hop-dong": "Gắn album vào hợp đồng",

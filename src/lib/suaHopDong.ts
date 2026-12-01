@@ -33,7 +33,7 @@ type Tx = Parameters<Parameters<ReturnType<typeof getPrisma>["$transaction"]>[0]
  * tính ở đây là số trên web lệch với số studio quen đọc.
  */
 export async function tinhLaiTien(tx: Tx, hopDongId: string): Promise<void> {
-  const [dong, thu, hd] = await Promise.all([
+  const [dong, thu, hd, phatSinh] = await Promise.all([
     tx.chiTietHopDong.findMany({
       where: { hopDongId, matBenAppSheet: null },
       select: { thanhTien: true, tenDV: true },
@@ -43,9 +43,26 @@ export async function tinhLaiTien(tx: Tx, hopDongId: string): Promise<void> {
       select: { soTien: true },
     }),
     tx.hopDong.findUnique({ where: { id: hopDongId }, select: { khuyenMai: true } }),
+    /*
+      TIỀN THU THÊM CỦA VIỆC PHÁT SINH — anh yêu cầu 01/12/2026.
+
+      Thêm giờ chụp, makeup khách tiệc… là thứ khách trả thêm ngoài gói, nên
+      nó phải nằm trong tổng tiền hợp đồng và đổi số còn nợ. Cộng ở ĐÂY chứ
+      không ghi thẳng vào `thanhTien` của hợp đồng, đúng luật chung của hàm
+      này: mọi con số tiền đều cộng LẠI từ dữ liệu thật, không cộng dồn.
+
+      `thuKhach` khác hẳn `thanhTien` của chính dòng ấy: một bên khách trả
+      tiệm, một bên tiệm trả người làm. Chỉ bên khách trả mới vào hợp đồng.
+    */
+    tx.congViec.aggregate({
+      where: { hopDongId, laPhatSinh: true, matBenAppSheet: null },
+      _sum: { thuKhach: true },
+    }),
   ]);
 
-  const thanhTien = dong.reduce((s, d) => s + d.thanhTien, 0);
+  const tienDong = dong.reduce((s, d) => s + d.thanhTien, 0);
+  const tienPhatSinh = phatSinh._sum.thuKhach ?? 0;
+  const thanhTien = tienDong + tienPhatSinh;
   const khuyenMai = Math.min(hd?.khuyenMai ?? 0, thanhTien);
   const tongTien = thanhTien - khuyenMai;
   const daThu = thu.reduce((s, t) => s + t.soTien, 0);

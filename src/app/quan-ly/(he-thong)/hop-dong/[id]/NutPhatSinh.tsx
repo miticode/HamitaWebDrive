@@ -1,0 +1,194 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { tien } from "@/lib/constants";
+import { themPhatSinhAction, xoaPhatSinhAction } from "../../../actionsPhatSinh";
+
+export type LoaiPhatSinh = {
+  id: string;
+  ten: string;
+  giaThu: number;
+  giaTra: number;
+  donVi: string | null;
+};
+
+/*
+  THÊM VIỆC PHÁT SINH VÀO MỘT BUỔI — anh yêu cầu 01/12/2026.
+
+  Đặt ngay trong khối của buổi, không gom về một chỗ cuối trang: phát sinh
+  luôn thuộc về một buổi cụ thể ("thêm giờ ở nhà gái", "makeup khách tiệc nhà
+  trai"), mà người bấm thì đang đọc đúng khối ấy. Một nút chung ở cuối trang
+  là bắt họ chọn lại buổi bằng trí nhớ.
+
+  HIỆN SẴN HAI MỨC GIÁ ngay lúc chọn loại, nhân với số lượng: người bấm phải
+  thấy mình sắp cộng bao nhiêu vào hợp đồng và trả bao nhiêu cho thợ TRƯỚC khi
+  bấm, chứ không phải bấm xong rồi đi dò lại ở chỗ khác.
+*/
+export function NutPhatSinh({
+  hopDongId,
+  lichChupId,
+  loai,
+}: {
+  hopDongId: string;
+  /** null = phát sinh của cả hợp đồng, không thuộc buổi nào. */
+  lichChupId: string | null;
+  loai: LoaiPhatSinh[];
+}) {
+  const router = useRouter();
+  const [dang, batDau] = useTransition();
+  const [mo, setMo] = useState(false);
+  const [loi, setLoi] = useState<string | null>(null);
+  const [chon, setChon] = useState("");
+  const [soLuong, setSoLuong] = useState("1");
+
+  if (loai.length === 0) return null;
+
+  const dangChon = loai.find((l) => l.id === chon);
+  const sl = Number(soLuong) || 0;
+
+  const luu = () => {
+    setLoi(null);
+    batDau(async () => {
+      const kq = await themPhatSinhAction(hopDongId, lichChupId, chon, sl);
+      if (kq.loi) setLoi(kq.loi);
+      else {
+        setMo(false);
+        setChon("");
+        setSoLuong("1");
+        router.refresh();
+      }
+    });
+  };
+
+  if (!mo) {
+    return (
+      <div className="border-t border-line px-4 py-2">
+        <button type="button" onClick={() => setMo(true)} className="btn btn-gon">
+          + Việc phát sinh
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="border-t border-line bg-bg-soft px-4 py-3">
+      <div className="flex flex-wrap items-end gap-2">
+        <label className="min-w-0 flex-1">
+          <span className="eyebrow">Việc phát sinh</span>
+          <select
+            autoFocus
+            value={chon}
+            onChange={(e) => setChon(e.target.value)}
+            className="input mt-1"
+          >
+            <option value="">— chọn việc —</option>
+            {loai.map((l) => (
+              <option key={l.id} value={l.id}>
+                {l.ten}
+                {l.donVi ? ` (${l.donVi})` : ""}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="w-24">
+          <span className="eyebrow">Số lượng</span>
+          <input
+            value={soLuong}
+            onChange={(e) => setSoLuong(e.target.value)}
+            inputMode="decimal"
+            className="input mt-1 text-right tabular-nums"
+          />
+        </label>
+        <button
+          type="button"
+          disabled={dang || !dangChon || sl <= 0}
+          onClick={luu}
+          className="btn btn-gon btn-primary"
+        >
+          Thêm
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setMo(false);
+            setLoi(null);
+          }}
+          className="btn btn-gon"
+        >
+          Thôi
+        </button>
+      </div>
+
+      {/*
+        Hai con số bày ra TRƯỚC khi bấm. Khoản nào bằng 0 thì nói thẳng là
+        không có, đừng hiện "0đ" — số không ở đây nghĩa là "khoản này không
+        tồn tại", khác hẳn "miễn phí".
+      */}
+      {dangChon && sl > 0 && (
+        <p className="mt-2 text-xs text-fg-muted">
+          Cộng vào hợp đồng{" "}
+          <span className="font-medium tabular-nums text-fg">
+            {dangChon.giaThu > 0 ? `${tien(dangChon.giaThu * sl)}đ` : "không thu thêm"}
+          </span>
+          {" · "}trả người làm{" "}
+          <span className="font-medium tabular-nums text-fg">
+            {dangChon.giaTra > 0 ? `${tien(dangChon.giaTra * sl)}đ` : "không trả ai"}
+          </span>
+          .
+        </p>
+      )}
+
+      {loi && <p className="mt-2 text-xs text-red-700">{loi}</p>}
+    </div>
+  );
+}
+
+/** Nút xoá một dòng phát sinh đã ghi, hỏi lại một nhịp trước khi xoá. */
+export function NutXoaPhatSinh({ id }: { id: string }) {
+  const router = useRouter();
+  const [dang, batDau] = useTransition();
+  const [hoi, setHoi] = useState(false);
+  const [loi, setLoi] = useState<string | null>(null);
+
+  if (loi) return <span className="text-xs text-red-700">{loi}</span>;
+
+  if (!hoi) {
+    return (
+      <button
+        type="button"
+        onClick={() => setHoi(true)}
+        title="Xoá việc phát sinh này"
+        className="text-xs text-fg-faint underline underline-offset-2 transition hover:text-red-700"
+      >
+        Xoá
+      </button>
+    );
+  }
+
+  return (
+    <span className="inline-flex items-center gap-2">
+      <button
+        type="button"
+        disabled={dang}
+        onClick={() =>
+          batDau(async () => {
+            const kq = await xoaPhatSinhAction(id);
+            if (kq.loi) setLoi(kq.loi);
+            else router.refresh();
+          })
+        }
+        className="text-xs text-red-700 underline underline-offset-2"
+      >
+        Xoá thật
+      </button>
+      <button
+        type="button"
+        onClick={() => setHoi(false)}
+        className="text-xs text-fg-muted underline underline-offset-2"
+      >
+        Thôi
+      </button>
+    </span>
+  );
+}

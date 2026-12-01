@@ -10,6 +10,7 @@ import { BangDanhMuc, type DongDanhMuc } from "./BangDanhMuc";
 import { BangLoaiBuoi, type DongLoai } from "../loai-buoi/BangLoaiBuoi";
 import { BangBuoc, type DongBuoc } from "./BangBuoc";
 import { BangMaAlbum, type DongMa } from "./BangMaAlbum";
+import { BangPhatSinh, type DongPhatSinh } from "./BangPhatSinh";
 
 /*
   TRANG DANH MỤC — anh chốt 18/11/2026: gom mọi thứ có CRUD vào một mục
@@ -31,6 +32,7 @@ export const TAB_DM = [
   { khoa: NHOM.noiDungThu, ten: CHU_NHOM[NHOM.noiDungThu].ten },
   { khoa: "ma-album", ten: "Mã album" },
   { khoa: NHOM.lyDoTrongNgay, ten: CHU_NHOM[NHOM.lyDoTrongNgay].ten },
+  { khoa: "phat-sinh", ten: "Việc phát sinh" },
 ] as const;
 
 /**
@@ -122,6 +124,37 @@ export async function TrangDanhMuc({ nhom, nguoi }: { nhom: string; nguoi: Nguoi
   */
   if (!quanLy) notFound();
   const prisma = getPrisma();
+
+  /* ── Việc phát sinh ───────────────────────────────────────────────── */
+  if (nhom === "phat-sinh") {
+    const [ds, dem] = await Promise.all([
+      prisma.viecPhatSinh.findMany({
+        select: { id: true, ten: true, giaThu: true, giaTra: true, donVi: true, dangDung: true },
+        orderBy: [{ thuTu: "asc" }, { ten: "asc" }],
+      }),
+      /*
+        Đếm dòng phát sinh THẬT theo tên, không theo khoá ngoại: dòng đã ghi
+        chép sẵn tên sang chỗ riêng nên không còn trỏ về danh mục nữa. Đó
+        chính là lý do xoá một loại ở đây không làm hỏng tiệc nào.
+      */
+      prisma.congViec.groupBy({
+        by: ["loai"],
+        where: { laPhatSinh: true, matBenAppSheet: null },
+        _count: { _all: true },
+      }),
+    ]);
+    const so = new Map(dem.map((x) => [(x.loai ?? "").toLowerCase(), x._count._all]));
+    const dong: DongPhatSinh[] = ds.map((d) => ({ ...d, daDung: so.get(d.ten.toLowerCase()) ?? 0 }));
+
+    return (
+      <Khung
+        dangMo="phat-sinh"
+        chu="Những việc đẻ thêm trong lúc chạy tiệc mà gói không có: thêm giờ chụp, makeup khách tiệc, tiền đi phà. Thêm vào từng buổi ở trang hợp đồng. Hai cột tiền là GỢI Ý — sửa ở đây không làm đổi những dòng đã ghi."
+      >
+        <BangPhatSinh ds={dong} />
+      </Khung>
+    );
+  }
 
   /* ── Loại buổi chụp ───────────────────────────────────────────────── */
   if (nhom === "loai-buoi") {

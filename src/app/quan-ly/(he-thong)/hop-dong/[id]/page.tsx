@@ -64,7 +64,8 @@ export default async function ChiTietHopDongPage({ params }: Props) {
   const { id } = await params;
   const prisma = getPrisma();
 
-  const [hd, bangTen, album, cacBuoc, loaiBuoi, boMa, dsLyDo, dsNhanVien] = await Promise.all([
+  const [hd, bangTen, album, cacBuoc, loaiBuoi, boMa, dsLyDo, dsNhanVien, loaiPhatSinh] =
+    await Promise.all([
     prisma.hopDong.findUnique({
       where: { id },
       include: {
@@ -99,6 +100,8 @@ export default async function ChiTietHopDongPage({ params }: Props) {
             nguoiPhuTrachMaNV: true,
             trangThai: true,
             ngayHoanThanh: true,
+            laPhatSinh: true,
+            thuKhach: true,
           },
         },
       },
@@ -118,6 +121,16 @@ export default async function ChiTietHopDongPage({ params }: Props) {
       where: { dangLam: true },
       orderBy: { ten: "asc" },
       select: { maNV: true, tenDangNhap: true, ten: true },
+    }),
+    /*
+      Danh mục việc phát sinh — anh yêu cầu 01/12/2026. Chỉ lấy loại đang dùng:
+      loại đã ngưng vẫn phải đọc được ở những dòng cũ (chúng chép sẵn tên rồi),
+      nhưng không được mời thêm mới nữa.
+    */
+    prisma.viecPhatSinh.findMany({
+      where: { dangDung: true },
+      select: { id: true, ten: true, giaThu: true, giaTra: true, donVi: true },
+      orderBy: [{ thuTu: "asc" }, { ten: "asc" }],
     }),
   ]);
   if (!hd) notFound();
@@ -534,10 +547,17 @@ export default async function ChiTietHopDongPage({ params }: Props) {
         nên đọc liền mạch với khối lịch ngay trên. Để sau phiếu thu thì người
         xem phải cuộn qua chuyện tiền nong mới tới chuyện chia người.
       */}
-      {hd.congViec.length > 0 && (
+      {/*
+        Hiện khối cả khi CHƯA có việc nào, miễn là có buổi hoặc có danh mục phát
+        sinh: hợp đồng vừa lập chưa sinh việc vẫn có thể phát sinh thêm giờ ngay
+        hôm chụp, mà giấu cả khối đi thì không còn chỗ nào để bấm.
+      */}
+      {(hd.congViec.length > 0 || (loaiPhatSinh.length > 0 && hd.lich.length > 0)) && (
         <section>
           <TieuDeKhoi ten="Đầu việc" so={hd.congViec.length} />
           <KhoiViec
+            hopDongId={hd.id}
+            loaiPhatSinh={loaiPhatSinh}
             buoi={hd.lich.map((l) => ({
               id: l.id,
               ngay: l.ngay,
@@ -556,6 +576,9 @@ export default async function ChiTietHopDongPage({ params }: Props) {
                 : null,
               trangThai: v.trangThai,
               ngayHoanThanh: v.ngayHoanThanh,
+              laPhatSinh: v.laPhatSinh,
+              /* Tiền thu khách cũng chỉ quản lý, cùng lẽ với tiền công. */
+              thuKhach: quanTri ? v.thuKhach : null,
             }))}
             nhanVien={dsNhanVien
               .filter((n) => quanTri || khoaNguoi(n) === khoaCuaToi(nguoi))

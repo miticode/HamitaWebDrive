@@ -1,6 +1,7 @@
 import { tien } from "@/lib/constants";
 import { ngayVN } from "@/lib/hopDongChung";
 import { NutViec, type NhanVienGon } from "../../cong-viec/NutViec";
+import { NutPhatSinh, NutXoaPhatSinh, type LoaiPhatSinh } from "./NutPhatSinh";
 
 /*
   ĐẦU VIỆC CỦA MỘT HỢP ĐỒNG — anh yêu cầu 20/11/2026.
@@ -35,6 +36,10 @@ export type ViecHopDong = {
   tenNguoiLam: string | null;
   trangThai: string | null;
   ngayHoanThanh: string | null;
+  /** Việc đẻ thêm ngoài gói — anh yêu cầu 01/12/2026. */
+  laPhatSinh: boolean;
+  /** Tiền khách trả thêm cho việc này. Chỉ quản lý thấy, như `tienCong`. */
+  thuKhach: number | null;
 };
 
 export type BuoiGon = {
@@ -45,17 +50,22 @@ export type BuoiGon = {
 };
 
 export function KhoiViec({
+  hopDongId,
   buoi,
   viec,
   nhanVien,
   quanTri,
   maToi,
+  loaiPhatSinh,
 }: {
+  hopDongId: string;
   buoi: BuoiGon[];
   viec: ViecHopDong[];
   nhanVien: NhanVienGon[];
   quanTri: boolean;
   maToi: string | null;
+  /** Danh mục việc phát sinh đang dùng. Rỗng thì không hiện nút thêm. */
+  loaiPhatSinh: LoaiPhatSinh[];
 }) {
   /* Việc của từng buổi, đúng thứ tự buổi trong lịch; còn lại dồn vào cuối. */
   const theoBuoi = buoi.map((b) => ({
@@ -94,6 +104,9 @@ export function KhoiViec({
           quanTri={quanTri}
           maToi={maToi}
           trong="Buổi này chưa có đầu việc nào."
+          hopDongId={hopDongId}
+          lichChupId={b.id}
+          loaiPhatSinh={loaiPhatSinh}
         />
       ))}
 
@@ -108,6 +121,9 @@ export function KhoiViec({
           nhanVien={nhanVien}
           quanTri={quanTri}
           maToi={maToi}
+          hopDongId={hopDongId}
+          lichChupId={null}
+          loaiPhatSinh={loaiPhatSinh}
         />
       )}
     </div>
@@ -121,6 +137,9 @@ function Khoi({
   quanTri,
   maToi,
   trong,
+  hopDongId,
+  lichChupId,
+  loaiPhatSinh,
 }: {
   nhan: string;
   ds: ViecHopDong[];
@@ -129,8 +148,15 @@ function Khoi({
   maToi: string | null;
   /** Câu hiện khi khối rỗng. Không truyền thì khối rỗng không vẽ ra. */
   trong?: string;
+  hopDongId: string;
+  lichChupId: string | null;
+  loaiPhatSinh: LoaiPhatSinh[];
 }) {
-  if (ds.length === 0 && !trong) return null;
+  /*
+    Khối rỗng VẪN VẼ RA nếu thêm phát sinh được: buổi chưa có việc nào cũng là
+    buổi có thể phát sinh thêm giờ, mà giấu cả khối đi thì không còn chỗ bấm.
+  */
+  if (ds.length === 0 && !trong && loaiPhatSinh.length === 0) return null;
   return (
     <div className="overflow-hidden rounded-md border border-line bg-bg-raised">
       <p className="border-b border-line bg-bg-soft px-4 py-2 text-[11px] tracking-wide text-fg-muted uppercase">
@@ -144,8 +170,23 @@ function Khoi({
           {ds.map((v) => (
             <div key={v.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5">
               <span className="min-w-28 text-sm font-medium">{v.loai ?? "—"}</span>
+              {/*
+                Nhãn PHÁT SINH đứng ngay cạnh tên: đọc bảng này người ta cần phân
+                biệt ngay việc trong gói với việc đẻ thêm, vì hai thứ đó khác nhau
+                cả về tiền lẫn về chuyện có hỏi khách chưa.
+              */}
+              {v.laPhatSinh && (
+                <span className="rounded-full border border-accent/40 bg-accent-soft px-2 py-0.5 text-[11px] text-accent">
+                  phát sinh
+                </span>
+              )}
               {v.tienCong !== null && (
                 <span className="text-xs text-fg-muted tabular-nums">{tien(v.tienCong)}đ</span>
+              )}
+              {v.laPhatSinh && v.thuKhach !== null && v.thuKhach > 0 && (
+                <span className="text-xs text-emerald-700 tabular-nums">
+                  thu khách {tien(v.thuKhach)}đ
+                </span>
               )}
               <span className="ml-auto flex flex-wrap items-center gap-2">
                 {v.trangThai === "Đã làm" && v.ngayHoanThanh && (
@@ -160,11 +201,13 @@ function Khoi({
                   quanTri={quanTri}
                   maToi={maToi}
                 />
+                {v.laPhatSinh && <NutXoaPhatSinh id={v.id} />}
               </span>
             </div>
           ))}
         </div>
       )}
+      <NutPhatSinh hopDongId={hopDongId} lichChupId={lichChupId} loai={loaiPhatSinh} />
     </div>
   );
 }
