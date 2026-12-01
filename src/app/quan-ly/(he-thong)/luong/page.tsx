@@ -3,7 +3,8 @@ import { getPrisma } from "@/lib/db";
 import { MUI_GIO, tien } from "@/lib/constants";
 import { batBuocDangNhap, laQuanTri } from "@/lib/phienNhanVien";
 import { khoaCuaToi, tenNV, tenTheoMaNV } from "@/lib/hopDongMayChu";
-import { maKy } from "@/lib/luong";
+import { maKy, tienTheoNgay } from "@/lib/luong";
+import { TienTungNgay } from "./TienTungNgay";
 import { NutChotKy, NutTinhLuong, SuaTien } from "./NutLuong";
 import { Bang, Hang, O, type CotBang } from "../_ui/Bang";
 
@@ -66,7 +67,15 @@ export default async function LuongPage({ searchParams }: Props) {
   const ky = maKy(nam, thang);
 
   /*
-    TIỀN CÔNG THÁNG NÀY CỦA CHÍNH NGƯỜI ĐANG XEM — anh yêu cầu 24/11/2026.
+    TIỀN CỦA CHÍNH NGƯỜI ĐANG XEM, CHIA THEO TỪNG NGÀY.
+
+    Bản đầu (24/11/2026) chỉ là một phép đếm gộp: tổng tiền đầu việc đã xong
+    trong tháng, đúng một con số. Anh yêu cầu 01/12/2026 cho theo dõi được
+    "tiền của mình qua từng ngày", nên nay gọi `tienTheoNgay` — gom cả ba
+    nguồn (công, việc, thưởng/phạt) về từng ngày, cùng công thức với bảng
+    lương tháng để hai nơi không bao giờ ra hai số.
+
+    Ghi chú cũ vẫn đúng và vẫn là lý do khối này tồn tại:
 
     Phiếu lương bên dưới chỉ có khi quản lý đã bấm tính kỳ; trước lúc đó người
     làm xong cả tháng vẫn không biết mình được bao nhiêu. Khối này đọc thẳng
@@ -80,10 +89,9 @@ export default async function LuongPage({ searchParams }: Props) {
     việc cả tiệm về rồi lọc ở đây (nguyên tắc 53, và nguyên tắc 3).
   */
   const khoaToi = khoaCuaToi(nguoi);
-  const thangLoc = `${nam}-${String(thang).padStart(2, "0")}`;
 
   const prisma = getPrisma();
-  const [kyLuong, dong, bangTen, viecCuaToi] = await Promise.all([
+  const [kyLuong, dong, bangTen, tienNgay] = await Promise.all([
     prisma.kyLuong.findFirst({ where: { maAppSheet: ky } }),
     prisma.luongNhanVien.findMany({
       where: {
@@ -100,17 +108,7 @@ export default async function LuongPage({ searchParams }: Props) {
       orderBy: { tongLuong: "desc" },
     }),
     tenTheoMaNV(),
-    khoaToi
-      ? prisma.congViec.aggregate({
-          where: {
-            ngayHoanThanh: { startsWith: thangLoc },
-            matBenAppSheet: null,
-            nguoiPhuTrachMaNV: { equals: khoaToi, mode: "insensitive" as const },
-          },
-          _count: { _all: true },
-          _sum: { thanhTien: true },
-        })
-      : null,
+    khoaToi ? tienTheoNgay(khoaToi, nam, thang) : null,
   ]);
 
   const daChot = !!kyLuong?.daChot;
@@ -147,29 +145,7 @@ export default async function LuongPage({ searchParams }: Props) {
         )}
       </div>
 
-      {viecCuaToi && (
-        <div className="mt-5 rounded-md border border-line bg-bg-raised p-4">
-          <p className="eyebrow">Tiền công tháng này của tôi</p>
-          <p className="mt-1.5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <span className="font-display text-2xl tabular-nums">
-              {tien(viecCuaToi._sum.thanhTien ?? 0)}đ
-            </span>
-            <span className="text-sm text-fg-muted tabular-nums">
-              {viecCuaToi._count._all} đầu việc đã xong
-            </span>
-          </p>
-          {/*
-            Nói thẳng đây là con số tạm: người làm cần biết mình đang được bao
-            nhiêu, nhưng cũng cần biết nó chưa phải thứ được trả — còn ngày
-            công, thưởng phạt và tạm ứng nữa.
-          */}
-          <p className="mt-2 text-xs leading-relaxed text-fg-faint">
-            {viecCuaToi._count._all === 0
-              ? "Tháng này chưa có đầu việc nào đánh dấu xong. Tick xong việc là con số hiện lên ngay."
-              : "Tạm tính theo đầu việc đã đánh dấu xong, cập nhật ngay sau mỗi lần tick. Chưa gồm ngày công, thưởng phạt hay tạm ứng — lương thật là phiếu bên dưới, sau khi quản lý chốt kỳ."}
-          </p>
-        </div>
-      )}
+      {tienNgay && <TienTungNgay du={tienNgay} thang={thang} nam={nam} />}
 
       {quanTri && dong.length > 0 && (
         <div className="mt-5 grid gap-3 sm:grid-cols-4">

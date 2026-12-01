@@ -310,3 +310,149 @@ export async function suaTienTay(
   });
   return { ok: true };
 }
+
+/* ────────────────────────────────────────────────────────────────────────
+   TIỀN CỦA MỘT NGƯỜI, CHIA THEO TỪNG NGÀY — anh yêu cầu 01/12/2026
+   ("cá nhân từng người sẽ theo dõi được tiền của mình qua từng ngày").
+   ──────────────────────────────────────────────────────────────────────── */
+
+/** Một ngày trong tháng có phát sinh tiền. Ngày trống không nằm trong danh sách. */
+export type DongNgay = {
+  /** "YYYY-MM-DD". */
+  ngay: string;
+  /** Phần ngày công chấm được, 0–1 mỗi ngày. */
+  soNgayCong: number;
+  /**
+   * Tiền công của ngày ấy, hoặc **null khi chưa biết lương cứng**.
+   *
+   * Phân biệt null với 0 là cả vấn đề: đo 01/12 thì 15/15 người đang làm để
+   * trống `luongCung` trong bảng Nhân viên, 13 người tra được từ lịch sử
+   * lương, còn 2 người không có ở đâu cả. Hiện "0đ" cho hai người ấy là nói
+   * với họ rằng hôm nay họ không được đồng nào, trong khi sự thật là tiệm
+   * chưa khai lương cứng cho họ.
+   */
+  tienCong: number | null;
+  soViec: number;
+  tienViec: number;
+  thuong: number;
+  phat: number;
+};
+
+export type TienTheoNgay = {
+  dong: DongNgay[];
+  /** null = chưa khai ở bảng Nhân viên lẫn lịch sử lương. */
+  luongCung: number | null;
+  ngayCongThang: number;
+  tong: { ngayCong: number; tienCong: number | null; tienViec: number; thuong: number; phat: number };
+};
+
+/**
+ * Gom tiền của MỘT người trong MỘT tháng về từng ngày.
+ *
+ * Ba nguồn, cả ba đều mang sẵn ngày nên chia được — đo 01/12/2026:
+ *
+ *   tiền công  ← ChamCong.ngay + soNgayCong   × (lương cứng ÷ ngày công tháng)
+ *   tiền việc  ← CongViec.ngayHoanThanh + thanhTien
+ *   thưởng/phạt ← DanhGia.ngay + soTien       (444/444 dòng có ngày)
+ *
+ * CÙNG MỘT CÔNG THỨC với bảng lương tháng (`tinhLuongThang` ở trên), chỉ khác
+ * chỗ không cộng dồn — nếu hai nơi tính hai kiểu thì nhân viên cộng tay cả
+ * tháng ra một số, phiếu lương ra số khác, và không ai biết bên nào đúng.
+ *
+ * Lọc trùng chấm công bằng `motDongMoiNgay` y như bảng lương: trong lúc chạy
+ * song song, ai chấm cả AppSheet lẫn web trong một ngày sẽ có hai dòng.
+ *
+ * KHÔNG kiểm quyền ở đây — nơi gọi phải tự chặn (nguyên tắc 3). Hàm này chỉ
+ * biết tính.
+ */
+export async function tienTheoNgay(maNV: string, nam: number, thang: number): Promise<TienTheoNgay> {
+  const prisma = getPrisma();
+  const thangChuoi = thangISO(nam, thang);
+  const khoa = maNV.trim().toLowerCase();
+
+  const [tt, cham, viec, danhGia, nv, luongCu] = await Promise.all([
+    prisma.thongTinStudio.findFirst({ select: { ngayCongThang: true } }),
+    prisma.chamCong.findMany({
+      where: { maNV: { equals: maNV, mode: "insensitive" }, ngay: { startsWith: thangChuoi }, matBenAppSheet: null },
+      select: { maNV: true, ngay: true, bamAppSheet: true, soNgayCong: true },
+    }),
+    prisma.congViec.findMany({
+      where: {
+        nguoiPhuTrachMaNV: { equals: maNV, mode: "insensitive" },
+        ngayHoanThanh: { startsWith: thangChuoi },
+        matBenAppSheet: null,
+      },
+      select: { ngayHoanThanh: true, thanhTien: true },
+    }),
+    prisma.danhGia.findMany({
+      where: { maNV: { equals: maNV, mode: "insensitive" }, ngay: { startsWith: thangChuoi }, matBenAppSheet: null },
+      select: { ngay: true, loai: true, soTien: true },
+    }),
+    prisma.nhanVien.findFirst({
+      where: { maNV: { equals: maNV, mode: "insensitive" } },
+      select: { luongCung: true },
+    }),
+    /* Kỳ gần nhất đứng trước — dùng khi bảng Nhân viên chưa khai. */
+    prisma.luongNhanVien.findFirst({
+      where: { maNV: { equals: maNV, mode: "insensitive" }, luongCung: { gt: 0 }, matBenAppSheet: null },
+      select: { luongCung: true },
+      orderBy: [{ nam: "desc" }, { thang: "desc" }],
+    }),
+  ]);
+
+  const ngayCongThang = tt?.ngayCongThang ?? 30;
+  /* Bảng Nhân viên đè lên lịch sử: đó là con số quản lý chủ động khai. */
+  const luongCung = nv?.luongCung ?? luongCu?.luongCung ?? null;
+  const tienMotNgayCong = luongCung === null ? null : luongCung / ngayCongThang;
+
+  const bang = new Map<string, DongNgay>();
+  const lay = (ngay: string): DongNgay => {
+    let d = bang.get(ngay);
+    if (!d) {
+      d = { ngay, soNgayCong: 0, tienCong: tienMotNgayCong === null ? null : 0, soViec: 0, tienViec: 0, thuong: 0, phat: 0 };
+      bang.set(ngay, d);
+    }
+    return d;
+  };
+
+  for (const c of motDongMoiNgay(cham)) {
+    if (!c.ngay || (c.maNV ?? "").trim().toLowerCase() !== khoa) continue;
+    const d = lay(c.ngay);
+    d.soNgayCong += c.soNgayCong ?? 0;
+    if (tienMotNgayCong !== null) d.tienCong = Math.round(d.soNgayCong * tienMotNgayCong);
+  }
+  for (const v of viec) {
+    if (!v.ngayHoanThanh) continue;
+    const d = lay(v.ngayHoanThanh);
+    d.soViec += 1;
+    d.tienViec += v.thanhTien ?? 0;
+  }
+  for (const g of danhGia) {
+    if (!g.ngay) continue;
+    const d = lay(g.ngay);
+    if (g.loai === "Phạt") d.phat += g.soTien;
+    else d.thuong += g.soTien;
+  }
+
+  /* Ngày mới nhất lên đầu: người ta mở ra để xem HÔM NAY được bao nhiêu. */
+  const dong = [...bang.values()].sort((a, b) => b.ngay.localeCompare(a.ngay));
+
+  const congNgay = dong.reduce((s, d) => s + d.soNgayCong, 0);
+  return {
+    dong,
+    luongCung,
+    ngayCongThang,
+    tong: {
+      ngayCong: Math.round(congNgay * 100) / 100,
+      /*
+        Tổng tiền công tính LẠI từ tổng ngày công, không cộng các số đã làm
+        tròn từng ngày — cộng số tròn thì lệch dần, mà con số này phải khớp
+        với phiếu lương cuối tháng.
+      */
+      tienCong: tienMotNgayCong === null ? null : Math.round(congNgay * tienMotNgayCong),
+      tienViec: dong.reduce((s, d) => s + d.tienViec, 0),
+      thuong: dong.reduce((s, d) => s + d.thuong, 0),
+      phat: dong.reduce((s, d) => s + d.phat, 0),
+    },
+  };
+}
