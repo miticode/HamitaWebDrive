@@ -3,6 +3,7 @@ import { getPrisma } from "@/lib/db";
 import { MUI_GIO } from "@/lib/constants";
 import { batBuocDangNhap, laQuanTri } from "@/lib/phienNhanVien";
 import { CHU_HANH_DONG, type HanhDong } from "@/lib/nhatKy";
+import { tomTat } from "@/lib/nhatKyTomTat";
 import { Bang, Hang, O, type CotBang } from "../_ui/Bang";
 
 export const dynamic = "force-dynamic";
@@ -28,29 +29,6 @@ const NGAY_GIO = new Intl.DateTimeFormat("vi-VN", {
   minute: "2-digit",
 });
 
-/** Hiện một giá trị cũ/mới cho người đọc: rỗng thì gạch ngang, đúng/sai thì có/không. */
-function giaTri(v: unknown): string {
-  if (v === null || v === undefined || v === "") return "—";
-  if (typeof v === "boolean") return v ? "có" : "không";
-  if (v === "quan-tri") return "quản lý";
-  if (v === "nhan-vien") return "nhân viên";
-  return String(v);
-}
-
-/** Một dòng tóm tắt cho cột "Chi tiết" — đủ để biết đổi gì mà không phải mở ra. */
-function tomTat(chiTiet: unknown): string {
-  if (!chiTiet || typeof chiTiet !== "object") return "";
-  const c = chiTiet as { ten?: string; doi?: Record<string, { truoc: unknown; sau: unknown }>; so?: Record<string, number> };
-  const phan: string[] = [];
-  if (c.ten) phan.push(c.ten);
-  if (c.doi) {
-    for (const [cot, { truoc, sau }] of Object.entries(c.doi)) {
-      phan.push(`${cot}: ${giaTri(truoc)} → ${giaTri(sau)}`);
-    }
-  }
-  if (c.so) phan.push(Object.entries(c.so).map(([k, v]) => `${k} ${v}`).join(", "));
-  return phan.join(" · ");
-}
 
 /**
  * Nhật ký thao tác — chỉ quản lý xem được.
