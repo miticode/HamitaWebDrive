@@ -11,8 +11,24 @@ import { SU_CO_DA_XONG } from "@/lib/suCoChung";
 import { docCaiDatCham, luotHomNay } from "@/lib/chamCong";
 import { demChuaGhep } from "@/lib/ghepAlbum";
 import { khoaCuaToi } from "@/lib/hopDongMayChu";
+import { docMauTheoBuoi, mauTheoBuoi } from "@/lib/loaiBuoi";
+import { LichHomNay } from "./LichHomNay";
 
 export const dynamic = "force-dynamic";
+
+/*
+  Bày tối đa bấy nhiêu buổi của hôm nay, phần dư nói bằng một dòng chữ.
+
+  Con số này đo ra, không chọn bừa (`scripts/thu-lich-hom-nay.mts`, 01/12/2026):
+  574 ngày có buổi, trung vị 2 buổi/ngày, 90% số ngày có 6 buổi trở xuống,
+  99% có 10 trở xuống, ngày đông nhất 12 buổi (02/08/2026).
+
+  Nghĩa là mức 6 bày TRỌN VẸN chín ngày trong mười, và chỉ cắt bớt đúng
+  những ngày hiếm — mà đổ cả mười hai buổi vào đây thì hai khối số liệu bên
+  phải bị đẩy khỏi màn hình, trong khi một trang Tổng quan phải xem hết
+  được trong một màn mới đúng tên gọi.
+*/
+const SO_TOI_DA = 6;
 
 const THU_NGAY = new Intl.DateTimeFormat("vi-VN", {
   timeZone: MUI_GIO,
@@ -97,7 +113,7 @@ export default async function TongQuanPage() {
     cham,
     viecQuaHan,
     viecChuaAiNhan,
-    lichHomNay,
+    dsHomNay,
     lichNgayMai,
     suCoTreo,
     donCho,
@@ -108,6 +124,7 @@ export default async function TongQuanPage() {
     choKhach,
     albumChuaGhep,
     denHen,
+    mauBuoi,
   ] = await Promise.all([
     nguoi.maNV ? luotHomNay(nguoi.maNV, caiDat) : Promise.resolve(null),
     prisma.congViec.count({
@@ -118,7 +135,25 @@ export default async function TongQuanPage() {
       : prisma.congViec.count({
           where: { matBenAppSheet: null, ...viecChuaGiao, trangThai: { not: "Đã làm" } },
         }),
-    prisma.lichChup.count({ where: { matBenAppSheet: null, ngay: homNay } }),
+    /*
+      LẤY CẢ BUỔI chứ không chỉ đếm — trang giờ bày từng buổi (LichHomNay.tsx).
+      Một `findMany` rồi cắt ở phía web, KHÔNG phải findMany + count: đo 01/12
+      có 1.454 buổi trải hai năm, trung bình 2 buổi/ngày, nên lấy trọn một ngày
+      rẻ hơn chạy thêm một truy vấn đếm (nguyên tắc 53).
+    */
+    prisma.lichChup.findMany({
+      where: { matBenAppSheet: null, ngay: homNay },
+      select: {
+        id: true,
+        gio: true,
+        loai: true,
+        tuThem: true,
+        hopDongId: true,
+        hopDong: { select: { tenKhach: true } },
+      },
+      /* Buổi chưa khai giờ xuống cuối — buổi có giờ mới là thứ xếp cả ngày theo. */
+      orderBy: [{ gio: { sort: "asc", nulls: "last" } }],
+    }),
     prisma.lichChup.count({ where: { matBenAppSheet: null, ngay: ngayMai } }),
     /*
       CHỈ sự cố ghi trên web (`bamAppSheet: null`). 19 dòng treo chép từ
@@ -169,14 +204,22 @@ export default async function TongQuanPage() {
           },
         })
       : Promise.resolve(0),
+    /* Bảng màu loại buổi cho timeline. `cache()` bọc sẵn và chỉ lấy dòng đã
+       gán màu, nên rẻ — nhưng phải dùng CHUNG bảng này với trang Lịch, không
+       đặt bảng màu thứ hai, kẻo một buổi cưới hai trang hai màu. */
+    docMauTheoBuoi(),
   ]);
 
   /* Chấm công: ba trạng thái, mỗi trạng thái một câu khác nhau. */
   const chuaVao = !!nguoi.maNV && !cham?.gioVao;
   const chuaRa = !!cham?.gioVao && !cham.gioRa;
 
+  /* Có khối nào cho cột phải không — không thì timeline chiếm trọn hàng,
+     chứ không để một nửa màn hình trống bên cạnh. */
+  const coCotPhai = quanTri || coHopDong;
+
   return (
-    <div className="max-w-4xl">
+    <div className="max-w-6xl">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <div>
           <p className="eyebrow">Tổng quan</p>
@@ -190,7 +233,7 @@ export default async function TongQuanPage() {
       {/* ── Việc của chính người đang xem ───────────────────────────── */}
       <section className="mt-8">
         <h2 className="eyebrow">Hôm nay</h2>
-        <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <div className="mt-3 grid grid-cols-2 gap-3">
           <The
             href="/quan-ly/cham-cong"
             nhan="Chấm công"
@@ -210,13 +253,6 @@ export default async function TongQuanPage() {
             chu={String(viecQuaHan)}
             muc={viecQuaHan > 0 ? "gap" : "yen"}
             phu="của anh chị"
-          />
-          <The
-            href="/quan-ly/lich"
-            nhan="Lịch chụp hôm nay"
-            chu={String(lichHomNay)}
-            muc={lichHomNay > 0 ? "thuong" : "yen"}
-            phu={lichNgayMai > 0 ? `mai ${lichNgayMai} buổi` : undefined}
           />
         </div>
         {/*
@@ -253,73 +289,116 @@ export default async function TongQuanPage() {
         )}
       </section>
 
-      {/* ── Việc chờ quản lý quyết ──────────────────────────────────── */}
-      {quanTri && (
-        <section className="mt-10">
-          <h2 className="eyebrow">Chờ anh duyệt</h2>
-          <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
-            <The href="/quan-ly/don-tu" nhan="Đơn từ" chu={String(donCho)} muc={donCho > 0 ? "nhe" : "yen"} />
-            <The
-              href="/quan-ly/phieu-thu?tt=cho-duyet"
-              nhan="Phiếu thu"
-              chu={String(thuCho)}
-              muc={thuCho > 0 ? "nhe" : "yen"}
-            />
-            <The
-              href="/quan-ly/so-quy?tt=cho-duyet"
-              nhan="Khoản chi"
-              chu={String(chiCho)}
-              muc={chiCho > 0 ? "nhe" : "yen"}
-            />
-          </div>
-          {chuaCoMatKhau > 0 && (
-            <p className="mt-3 text-sm text-fg-muted">
-              <Link href="/quan-ly/nhan-vien" className="text-accent underline underline-offset-2">
-                {chuaCoMatKhau} người
-              </Link>{" "}
-              đang làm mà chưa được cấp mật khẩu — chưa đăng nhập được.
-            </p>
-          )}
-        </section>
-      )}
+      {/*
+        HAI CỘT TỪ 1024px — trái là lịch hôm nay, phải là các con số.
 
-      {/* ── Tình hình tiệm ──────────────────────────────────────────── */}
-      {coHopDong && (
-        <section className="mt-10">
-          <h2 className="eyebrow">Tiệm đang thế nào</h2>
-          <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
-            {coTien && no && (
+        Vì sao lịch đứng bên trái: nó là thứ CẢ TIỆM dùng, còn hai khối bên
+        phải chỉ quản lý và sale mở được. Đặt thứ ít người thấy nhất ở cột
+        mắt chạm trước là bày sai thứ tự quan trọng.
+      */}
+      <div className={`mt-10 grid items-start gap-5 ${coCotPhai ? "lg:grid-cols-2" : ""}`}>
+        <LichHomNay
+          buoi={dsHomNay.slice(0, SO_TOI_DA).map((b) => ({
+            id: b.id,
+            gio: b.gio,
+            loai: b.loai,
+            mau: mauTheoBuoi(mauBuoi, b.loai),
+            tuThem: b.tuThem,
+            tenKhach: b.hopDong?.tenKhach ?? null,
+            hopDongId: b.hopDongId,
+          }))}
+          tong={dsHomNay.length}
+          ngayMai={lichNgayMai}
+        />
+
+        <div className="grid content-start gap-8">
+        {/* ── Việc chờ quản lý quyết ──────────────────────────────────── */}
+        {/*
+            KHÔNG bọc khối này trong `.card`.
+
+            Đã thử và đo 01/12: lồng thẻ số vào trong một thẻ lớn thì ở CHẾ ĐỘ
+            TỐI nền thẻ con (--bg-raised #24211d) trùng khít nền thẻ cha, chỉ
+            còn đường viền --line (#2c2824) để phân biệt — tức gần như không
+            phân biệt được. Bản sáng không lộ vì trắng #fff nổi rõ trên #f6f3ee.
+
+            Để phẳng thì thẻ số nổi thẳng trên nền trang, đúng như trước đây,
+            và vẫn gom thành khối nhờ nhãn `eyebrow` phía trên.
+        */}
+        {quanTri && (
+          <section>
+            <h2 className="eyebrow">Chờ anh duyệt</h2>
+            <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+              <The href="/quan-ly/don-tu" nhan="Đơn từ" chu={String(donCho)} muc={donCho > 0 ? "nhe" : "yen"} />
               <The
-                href="/quan-ly/hop-dong?no=1"
-                nhan="Còn phải thu"
-                chu={`${tien(no._sum.conLai ?? 0)}đ`}
-                nho
-                /* "743.185.910đ" không vừa nửa màn hình 375px. */
-                rong
-                muc={no._count._all > 0 ? "nhe" : "yen"}
-                phu={`${no._count._all} hợp đồng`}
+                href="/quan-ly/phieu-thu?tt=cho-duyet"
+                nhan="Phiếu thu"
+                chu={String(thuCho)}
+                muc={thuCho > 0 ? "nhe" : "yen"}
               />
+              <The
+                href="/quan-ly/so-quy?tt=cho-duyet"
+                nhan="Khoản chi"
+                chu={String(chiCho)}
+                muc={chiCho > 0 ? "nhe" : "yen"}
+              />
+            </div>
+            {chuaCoMatKhau > 0 && (
+              <p className="mt-3 text-sm text-fg-muted">
+                <Link href="/quan-ly/nhan-vien" className="text-accent underline underline-offset-2">
+                  {chuaCoMatKhau} người
+                </Link>{" "}
+                đang làm mà chưa được cấp mật khẩu — chưa đăng nhập được.
+              </p>
             )}
-            <The
-              href="/quan-ly/hop-dong?tt=cho-khach"
-              nhan="Chờ khách chọn ảnh"
-              chu={String(choKhach)}
-              muc={choKhach > 0 ? "thuong" : "yen"}
-              phu="hợp đồng"
-            />
-            <The
-              href="/quan-ly/khach-tiem-nang"
-              nhan="Khách hẹn gọi lại"
-              chu={String(denHen)}
-              muc={denHen > 0 ? "gap" : "yen"}
-              phu="đã đến hẹn"
-            />
-          </div>
-        </section>
-      )}
+          </section>
+        )}
 
-      {/* ── Lối tắt, chủ yếu cho điện thoại ─────────────────────────── */}
-      <section className="mt-10">
+        {/* ── Tình hình tiệm ──────────────────────────────────────────── */}
+        {coHopDong && (
+          <section>
+            <h2 className="eyebrow">Tiệm đang thế nào</h2>
+            <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {coTien && no && (
+                <The
+                  href="/quan-ly/hop-dong?no=1"
+                  nhan="Còn phải thu"
+                  chu={`${tien(no._sum.conLai ?? 0)}đ`}
+                  nho
+                  /* "743.185.910đ" không vừa nửa màn hình 375px. */
+                  rong
+                  muc={no._count._all > 0 ? "nhe" : "yen"}
+                  phu={`${no._count._all} hợp đồng`}
+                />
+              )}
+              <The
+                href="/quan-ly/hop-dong?tt=cho-khach"
+                nhan="Chờ khách chọn ảnh"
+                chu={String(choKhach)}
+                muc={choKhach > 0 ? "thuong" : "yen"}
+                phu="hợp đồng"
+              />
+              <The
+                href="/quan-ly/khach-tiem-nang"
+                nhan="Khách hẹn gọi lại"
+                chu={String(denHen)}
+                muc={denHen > 0 ? "gap" : "yen"}
+                phu="đã đến hẹn"
+              />
+            </div>
+          </section>
+        )}
+        </div>
+      </div>
+
+      {/*
+        LỐI TẮT — CHỈ CÒN TRÊN ĐIỆN THOẠI (`lg:hidden`).
+
+        Trên máy tính thanh bên luôn hiện đủ mọi mục ngay bên trái, nên hàng
+        thuốc này là danh sách thứ hai y hệt nằm cách nó 200px. Dưới 1024px
+        thì khác: ở đó thanh bên là một hàng cuộn NGANG, mục cuối nằm ngoài
+        màn hình, nên bày phẳng ra vẫn có ích.
+      */}
+      <section className="mt-10 lg:hidden">
         <h2 className="eyebrow">Đi tới</h2>
         <div className="mt-3 flex flex-wrap gap-2">
           {[

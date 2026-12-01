@@ -1,6 +1,8 @@
+import { cookies } from "next/headers";
 import { batBuocDangNhap, laQuanTri, xemHopDong, xemNhanVien, xemTienVaKhach } from "@/lib/phienNhanVien";
 import { TEN_VAI_TRO } from "@/lib/nhanVienChung";
 import { ThanhBen, type MucMenu } from "./ThanhBen";
+import { ThanhTren } from "./ThanhTren";
 
 export const dynamic = "force-dynamic";
 
@@ -18,6 +20,12 @@ export const dynamic = "force-dynamic";
  */
 export default async function HeThongLayout({ children }: { children: React.ReactNode }) {
   const nguoi = await batBuocDangNhap();
+  /*
+    Tông đọc ở ĐÂY chứ không chỉ ở layout cha: thanh trên phải biết tông hiện
+    tại để vẽ đúng mặt trời hay mặt trăng ngay từ dòng HTML đầu tiên, không
+    nháy sai biểu tượng rồi mới sửa.
+  */
+  const toi = (await cookies()).get("admin-tong")?.value === "toi";
 
   const quanTri = laQuanTri(nguoi);
   /*
@@ -114,7 +122,15 @@ export default async function HeThongLayout({ children }: { children: React.Reac
         vaiTro={TEN_VAI_TRO[nguoi.vaiTro]}
         coTaiKhoanRieng={nguoi.id !== null}
       />
-      <main className="min-w-0 flex-1 px-5 py-8 sm:px-8 md:py-10">{children}</main>
+      {/*
+        Cột phải là một cột dọc riêng: thanh trên dính ở đỉnh CỘT NÀY, nội dung
+        cuộn bên dưới nó. Để thanh trên nằm thẳng trong flex ngoài thì nó thành
+        một cột thứ ba cạnh menu, chứ không nằm trên nội dung.
+      */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        <ThanhTren menu={menu} toi={toi} ten={nguoi.ten} vaiTro={TEN_VAI_TRO[nguoi.vaiTro]} />
+        <main className="min-w-0 flex-1 px-5 py-8 sm:px-8 md:py-10">{children}</main>
+      </div>
     </div>
   );
 }

@@ -373,6 +373,26 @@ body {
     box-shadow: var(--shadow-soft);
   }
 
+  /*
+    VẠCH MÀU NHÓM LỊCH — dọc, cao bằng cả hàng. Dùng ở timeline "Lịch hôm nay"
+    trên trang Tổng quan (01/12/2026).
+
+    Vì sao không dùng lại `.cham-lich`: chấm ấy đặt cứng 9×9px và `flex: none`,
+    lại viết NGOÀI @layer components, nên nó thắng mọi lớp tiện ích Tailwind —
+    đo 01/12 thì `w-[3px] self-stretch` đặt cạnh nó không ăn thua, vạch ra đúng
+    một ô vuông 9px. Đây là cái bẫy ghi ngay đầu tệp này.
+
+    Nằm TRONG layer để `w-*`/`rounded-*` còn đè lại được khi cần. Màu lấy từ
+    `--lich-vien` của `.l-cuoi`, `.l-pre`… nên bản tối tự theo.
+  */
+  .vach-lich {
+    width: 3px;
+    align-self: stretch;
+    flex: none;
+    border-radius: 999px;
+    background: var(--lich-vien);
+  }
+
   /* ── BẢNG DÙNG CHUNG — anh duyệt 20/11/2026 ─────────────────────────
      Xem KE-HOACH-GIAO-DIEN.md §2.2. Đo trước khi làm: 21 tệp trong
      /quan-ly chép lại cùng một khung bảng, 21 chỗ chép lại cùng hàng tiêu
