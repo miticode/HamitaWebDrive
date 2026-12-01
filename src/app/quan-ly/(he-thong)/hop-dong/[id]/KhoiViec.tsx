@@ -38,6 +38,8 @@ export type ViecHopDong = {
   ngayHoanThanh: string | null;
   /** Việc đẻ thêm ngoài gói — anh yêu cầu 01/12/2026. */
   laPhatSinh: boolean;
+  /** Phát sinh này đẻ ra từ đầu việc nào. null = của cả buổi. */
+  viecGocId: string | null;
   /** Tiền khách trả thêm cho việc này. Chỉ quản lý thấy, như `tienCong`. */
   thuKhach: number | null;
 };
@@ -157,6 +159,26 @@ function Khoi({
     buổi có thể phát sinh thêm giờ, mà giấu cả khối đi thì không còn chỗ bấm.
   */
   if (ds.length === 0 && !trong && loaiPhatSinh.length === 0) return null;
+
+  /*
+    PHÁT SINH ĐỨNG DƯỚI ĐÚNG VIỆC ĐẺ RA NÓ — anh yêu cầu 01/12/2026.
+
+    Trộn chung một danh sách phẳng thì một buổi bốn thợ, mỗi người một phát
+    sinh, thành tám dòng ngang hàng nhau và không ai đọc ra tiền của ai. Tách
+    ra đây chứ không lọc ở nơi gọi: nơi gọi chỉ biết "việc của buổi này",
+    còn chuyện xếp cha con là chuyện của khối.
+  */
+  const conTheoGoc = new Map<string, ViecHopDong[]>();
+  for (const v of ds) {
+    if (!v.viecGocId) continue;
+    const cu = conTheoGoc.get(v.viecGocId);
+    if (cu) cu.push(v);
+    else conTheoGoc.set(v.viecGocId, [v]);
+  }
+  /* Phát sinh có cha thì không đứng riêng nữa; cha bị xoá thì nó quay lại
+     hàng chính, không biến mất. */
+  const coTrongKhoi = new Set(ds.map((v) => v.id));
+  const hangChinh = ds.filter((v) => !v.viecGocId || !coTrongKhoi.has(v.viecGocId));
   return (
     <div className="overflow-hidden rounded-md border border-line bg-bg-raised">
       <p className="border-b border-line bg-bg-soft px-4 py-2 text-[11px] tracking-wide text-fg-muted uppercase">
@@ -167,7 +189,7 @@ function Khoi({
         <p className="px-4 py-4 text-center text-sm text-fg-faint">{trong}</p>
       ) : (
         <div className="divide-y divide-line">
-          {ds.map((v) => (
+          {hangChinh.map((v) => (
             <div key={v.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5">
               <span className="min-w-28 text-sm font-medium">{v.loai ?? "—"}</span>
               {/*
@@ -202,7 +224,53 @@ function Khoi({
                   maToi={maToi}
                 />
                 {v.laPhatSinh && <NutXoaPhatSinh id={v.id} />}
+                {/* Việc trong gói mới đẻ phát sinh được — xem phép chặn ở action. */}
+                {!v.laPhatSinh && (
+                  <NutPhatSinh
+                    hopDongId={hopDongId}
+                    lichChupId={lichChupId}
+                    loai={loaiPhatSinh}
+                    viecGocId={v.id}
+                    tenViecGoc={v.loai}
+                  />
+                )}
               </span>
+
+              {/*
+                Phát sinh của việc này, thụt vào và có vạch nối bên trái: nhìn là
+                biết nó thuộc hàng trên chứ không phải một việc ngang hàng.
+              */}
+              {(conTheoGoc.get(v.id) ?? []).map((c) => (
+                <div
+                  key={c.id}
+                  className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 border-l-2 border-accent/30 pl-3 ml-1 text-sm"
+                >
+                  <span className="font-medium">{c.loai ?? "—"}</span>
+                  <span className="rounded-full border border-accent/40 bg-accent-soft px-2 py-0.5 text-[11px] text-accent">
+                    phát sinh
+                  </span>
+                  {c.tienCong !== null && (
+                    <span className="text-xs text-fg-muted tabular-nums">{tien(c.tienCong)}đ</span>
+                  )}
+                  {c.thuKhach !== null && c.thuKhach > 0 && (
+                    <span className="text-xs text-emerald-700 tabular-nums">
+                      thu khách {tien(c.thuKhach)}đ
+                    </span>
+                  )}
+                  <span className="ml-auto flex flex-wrap items-center gap-2">
+                    <NutViec
+                      id={c.id}
+                      nguoiPhuTrachMaNV={c.nguoiPhuTrachMaNV}
+                      tenNguoiLam={c.tenNguoiLam}
+                      trangThai={c.trangThai}
+                      nhanVien={nhanVien}
+                      quanTri={quanTri}
+                      maToi={maToi}
+                    />
+                    <NutXoaPhatSinh id={c.id} />
+                  </span>
+                </div>
+              ))}
             </div>
           ))}
         </div>

@@ -1286,7 +1286,19 @@ model CongViec {
   ///
   /// De 0 = khong thu khach. Anh chot 01/12: moi phat sinh mang hai so rieng,
   /// de trong cai nao thi khong tinh cai do.
-  thuKhach       Int       @default(0)
+  thuKhach Int @default(0)
+
+  /// PHAT SINH NAY DE RA TU DAU VIEC NAO — anh yeu cau 01/12/2026
+  /// ("a muon viec phat sinh co the them tren tung dau viec").
+  ///
+  /// Ban dau phat sinh chi gan BUOI, nen mot buoi tiec co bon tho thi khong
+  /// biet 'them gio' la cua tho chup hay tho makeup — ma hai nguoi do nhan
+  /// tien khac nhau. Gan thang vao dau viec thi cau hoi ay tu tra loi, va
+  /// nguoi phu trach lay san tu viec goc chu khong phai chon lai.
+  ///
+  /// VAN LA null DUOC: phat sinh cua ca buoi (tien di pha, tien xe) khong
+  /// thuoc rieng viec nao. Luc do no chi gan `lichChupId` nhu truoc.
+  viecGocId      String?
   taoLuc         DateTime  @default(now())
   bamAppSheet    String?
   matBenAppSheet DateTime?
@@ -1295,8 +1307,16 @@ model CongViec {
   chiTiet  ChiTietHopDong? @relation(fields: [chiTietId], references: [id], onDelete: SetNull)
   lichChup LichChup?       @relation(fields: [lichChupId], references: [id], onDelete: SetNull)
 
+  /// SetNull chu KHONG Cascade: xoa dau viec goc thi phat sinh cua no PHAI
+  /// con lai, chi roi ve muc buoi. No mang tien that — tien da tra tho va
+  /// tien da tinh vao hop dong cua khach — nen khong duoc bien mat theo mot
+  /// thao tac don dep.
+  viecGoc  CongViec?  @relation("PhatSinhCuaViec", fields: [viecGocId], references: [id], onDelete: SetNull)
+  phatSinh CongViec[] @relation("PhatSinhCuaViec")
+
   @@index([hopDongId])
   @@index([lichChupId])
+  @@index([viecGocId])
   @@index([nguoiPhuTrachMaNV])
   @@index([thoiHan])
   @@index([trangThai])

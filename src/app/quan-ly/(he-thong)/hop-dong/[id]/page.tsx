@@ -102,6 +102,7 @@ export default async function ChiTietHopDongPage({ params }: Props) {
             ngayHoanThanh: true,
             laPhatSinh: true,
             thuKhach: true,
+            viecGocId: true,
           },
         },
       },
@@ -577,6 +578,7 @@ export default async function ChiTietHopDongPage({ params }: Props) {
               trangThai: v.trangThai,
               ngayHoanThanh: v.ngayHoanThanh,
               laPhatSinh: v.laPhatSinh,
+              viecGocId: v.viecGocId,
               /* Tiền thu khách cũng chỉ quản lý, cùng lẽ với tiền công. */
               thuKhach: quanTri ? v.thuKhach : null,
             }))}

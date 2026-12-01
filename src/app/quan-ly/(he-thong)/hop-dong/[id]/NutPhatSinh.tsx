@@ -29,11 +29,19 @@ export function NutPhatSinh({
   hopDongId,
   lichChupId,
   loai,
+  viecGocId,
+  tenViecGoc,
 }: {
   hopDongId: string;
   /** null = phát sinh của cả hợp đồng, không thuộc buổi nào. */
   lichChupId: string | null;
   loai: LoaiPhatSinh[];
+  /**
+   * Đầu việc đã đẻ ra phát sinh này — anh yêu cầu 01/12/2026.
+   * null = phát sinh của cả buổi, nút nằm ở chân khối như trước.
+   */
+  viecGocId?: string | null;
+  tenViecGoc?: string | null;
 }) {
   const router = useRouter();
   const [dang, batDau] = useTransition();
@@ -50,7 +58,7 @@ export function NutPhatSinh({
   const luu = () => {
     setLoi(null);
     batDau(async () => {
-      const kq = await themPhatSinhAction(hopDongId, lichChupId, chon, sl);
+      const kq = await themPhatSinhAction(hopDongId, lichChupId, chon, sl, viecGocId ?? null);
       if (kq.loi) setLoi(kq.loi);
       else {
         setMo(false);
@@ -62,17 +70,49 @@ export function NutPhatSinh({
   };
 
   if (!mo) {
+    /*
+      HAI DÁNG CHO HAI CHỖ ĐỨNG.
+
+      Gắn vào một đầu việc thì nút phải nhỏ và nằm trong hàng của việc ấy —
+      một nút `.btn` cao 44px chen vào giữa hàng sẽ đội cả hàng lên và kéo ô
+      chọn người lệch đi. Ở chân khối thì ngược lại: đứng một mình nên cần
+      đủ to để thấy.
+    */
+    if (viecGocId) {
+      return (
+        <button
+          type="button"
+          onClick={() => setMo(true)}
+          title={tenViecGoc ? `Thêm việc phát sinh cho ${tenViecGoc}` : "Thêm việc phát sinh"}
+          className="rounded-full border border-line px-2 py-0.5 text-xs text-fg-muted transition hover:border-accent hover:text-accent"
+        >
+          + phát sinh
+        </button>
+      );
+    }
     return (
       <div className="border-t border-line px-4 py-2">
         <button type="button" onClick={() => setMo(true)} className="btn btn-gon">
-          + Việc phát sinh
+          + Việc phát sinh của cả buổi
         </button>
       </div>
     );
   }
 
   return (
-    <div className="border-t border-line bg-bg-soft px-4 py-3">
+    <div
+      className={
+        viecGocId
+          ? "mt-2 w-full rounded-md border border-line bg-bg-soft px-3 py-3"
+          : "border-t border-line bg-bg-soft px-4 py-3"
+      }
+    >
+      {tenViecGoc && (
+        <p className="mb-2 text-xs text-fg-muted">
+          Phát sinh của <span className="font-medium text-fg">{tenViecGoc}</span> — người làm
+          việc này nhận luôn phần phát sinh.
+        </p>
+      )}
       <div className="flex flex-wrap items-end gap-2">
         <label className="min-w-0 flex-1">
           <span className="eyebrow">Việc phát sinh</span>

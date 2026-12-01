@@ -201,6 +201,14 @@ export async function themPhatSinhAction(
   lichChupId: string | null,
   loaiId: string,
   soLuong: number,
+  /**
+   * Đầu việc đã đẻ ra phát sinh này — anh yêu cầu 01/12/2026.
+   *
+   * Có thì phát sinh thuộc về đúng việc ấy, và LẤY LUÔN người đang làm nó:
+   * thợ chụp kéo dài giờ thì chính thợ ấy nhận tiền, không ai phải chọn lại.
+   * null = phát sinh của cả buổi (tiền phà, tiền xe), không của riêng ai.
+   */
+  viecGocId?: string | null,
 ): Promise<{ loi?: string; ok?: true }> {
   const nguoi = await nguoiSuaHopDong();
   if (!nguoi) return { loi: "Anh chị không có quyền thêm việc phát sinh." };
@@ -220,6 +228,24 @@ export async function themPhatSinhAction(
         })
       : Promise.resolve(null),
   ]);
+
+  /*
+    Việc gốc phải thuộc ĐÚNG hợp đồng đang mở — cùng lẽ với phép kiểm buổi
+    ngay dưới. Không kiểm thì gửi một id việc của nhà khác là tiền chạy nhầm
+    sang hợp đồng ấy.
+  */
+  const viecGoc = viecGocId
+    ? await prisma.congViec.findUnique({
+        where: { id: viecGocId },
+        select: { id: true, hopDongId: true, lichChupId: true, nguoiPhuTrachMaNV: true, laPhatSinh: true, loai: true },
+      })
+    : null;
+  if (viecGocId && (!viecGoc || viecGoc.hopDongId !== hopDongId)) {
+    return { loi: "Đầu việc này không thuộc hợp đồng đang mở." };
+  }
+  /* Không cho phát sinh đẻ ra phát sinh: một tầng là đủ để đọc, hai tầng thì
+     không ai nhìn ra tiền của ai nữa. */
+  if (viecGoc?.laPhatSinh) return { loi: "Không thêm phát sinh vào một việc phát sinh." };
   if (!hd) return { loi: "Hợp đồng này không còn." };
   if (!loai) return { loi: "Loại việc phát sinh này không còn." };
   /* Buổi phải thuộc ĐÚNG hợp đồng đang mở — không thì tiền rơi sang nhà khác. */
@@ -234,7 +260,11 @@ export async function themPhatSinhAction(
     await tx.congViec.create({
       data: {
         hopDongId,
-        lichChupId: lichChupId ?? null,
+        /* Theo buổi của việc gốc nếu có — hai thứ không được nói khác nhau. */
+        lichChupId: viecGoc?.lichChupId ?? lichChupId ?? null,
+        viecGocId: viecGoc?.id ?? null,
+        /* Người làm việc gốc nhận luôn phần phát sinh của nó. */
+        nguoiPhuTrachMaNV: viecGoc?.nguoiPhuTrachMaNV ?? null,
         /* Không gắn dòng dịch vụ nào: phát sinh vốn là thứ ngoài gói. */
         chiTietId: null,
         laPhatSinh: true,
@@ -261,6 +291,7 @@ export async function themPhatSinhAction(
       ten: hd.tenKhach ?? "",
       viec: loai.ten,
       so: { "số lượng": sl, "trả người làm": thanhTien, "thu khách": thuKhach },
+      ...(viecGoc?.loai ? { "của việc": viecGoc.loai } : {}),
       ...(buoi?.loai ? { thuMuc: buoi.loai } : {}),
     },
   });
