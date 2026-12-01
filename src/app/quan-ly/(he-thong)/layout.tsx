@@ -107,11 +107,29 @@ export default async function HeThongLayout({ children }: { children: React.Reac
     // việc ĐÓNG sự cố mới là của quản lý, chặn trong server action.
     { nhom: "Hệ thống", ten: "Sổ sự cố", href: "/quan-ly/su-co" },
     ...(quanTri
-      ? [
-          { nhom: "Hệ thống", ten: "Nhật ký thao tác", href: "/quan-ly/nhat-ky" },
-          { nhom: "Hệ thống", ten: "Quản lý album ảnh", href: "/admin" },
-        ]
+      ? [{ nhom: "Hệ thống", ten: "Nhật ký thao tác", href: "/quan-ly/nhat-ky" }]
       : []),
+    /*
+      QUẢN LÝ ALBUM ẢNH: AI ĐĂNG NHẬP ĐƯỢC CŨNG THẤY — anh chỉ ra 01/12/2026
+      ("trang này của nhân viên chưa có nút bấm quay lại xem phần album ảnh").
+
+      Trước đó mục này nằm trong khối chỉ dành cho quản trị, nhưng `quyenAlbum()`
+      cho MỌI tài khoản nhân viên đã đăng nhập vào /admin — studio chốt
+      16/09/2026, "cả tiệm làm album chứ không riêng sếp". Nghĩa là nhân viên
+      Media mở được trang ấy mà trong thanh bên không có đường nào dẫn tới, phải
+      tự gõ địa chỉ mới vào.
+
+      Đó là ngược hẳn nguyên tắc của chính thanh bên này, ghi ngay đầu hàm: menu
+      chỉ hiện mục người đó VÀO ĐƯỢC. Giấu một mục họ vào được là làm họ tưởng
+      mình không có quyền.
+
+      Điều kiện khớp ĐÚNG `quyenAlbum()`, không đoán lại: người đang cầm mật khẩu
+      tạm chưa đổi thì trang kia cũng chặn, nên bày mục ra chỉ để họ bấm vào một
+      cánh cửa khoá.
+    */
+    ...(nguoi.doiMatKhau
+      ? []
+      : [{ nhom: "Hệ thống", ten: "Quản lý album ảnh", href: "/admin" }]),
   ];
 
   return (
