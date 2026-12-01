@@ -159,6 +159,12 @@ export type ViecBuoi = {
   /** Tên người đang giữ việc — máy chủ tra sẵn, xem `NutViec`. */
   tenNguoiLam: string | null;
   trangThai: string | null;
+  /** Việc đẻ thêm ngoài gói — anh yêu cầu 01/12/2026. */
+  laPhatSinh: boolean;
+  /** Phát sinh này của đầu việc nào. null = của cả buổi. */
+  viecGocId: string | null;
+  /** Tiền khách trả thêm. null = người đang xem không được biết. */
+  thuKhach: number | null;
 };
 
 export type BuoiLich = {

@@ -238,6 +238,9 @@ export default async function LichPage({ searchParams }: Props) {
           soLuong: true,
           nguoiPhuTrachMaNV: true,
           trangThai: true,
+          laPhatSinh: true,
+          viecGocId: true,
+          thuKhach: true,
         },
         orderBy: [{ loai: "asc" }],
       })
@@ -266,6 +269,10 @@ export default async function LichPage({ searchParams }: Props) {
       ? (bangTen.get(v.nguoiPhuTrachMaNV.toLowerCase()) ?? null)
       : null,
     trangThai: v.trangThai,
+    laPhatSinh: v.laPhatSinh,
+    viecGocId: v.viecGocId,
+    /* Tiền thu khách cùng lẽ với tiền công: chỉ quản lý thấy. */
+    thuKhach: quanTri ? v.thuKhach : null,
   });
 
   /** Hợp đồng đã khai buổi cho việc — thuộc đường 1, xem chú thích trên. */

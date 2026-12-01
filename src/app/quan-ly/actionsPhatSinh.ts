@@ -5,6 +5,7 @@ import { Prisma } from "@/generated/prisma/client";
 import { getPrisma } from "@/lib/db";
 import { layNguoiDung, laQuanTri, xemHopDong } from "@/lib/phienNhanVien";
 import { ghiNhatKy } from "@/lib/nhatKy";
+import { khoaCuaToi } from "@/lib/hopDongMayChu";
 import { tinhLaiTien } from "@/lib/suaHopDong";
 
 /**
@@ -37,11 +38,42 @@ async function quanLy() {
   return nguoi && laQuanTri(nguoi) ? nguoi : null;
 }
 
-/** Ai được thêm phát sinh vào hợp đồng: cùng nhóm với người lập hợp đồng. */
+/** Ai được ĐẶT GIÁ: cùng nhóm với người lập hợp đồng (quản lý + sale). */
 async function nguoiSuaHopDong() {
   const nguoi = await layNguoiDung();
   if (!nguoi || nguoi.doiMatKhau) return null;
   return xemHopDong(nguoi) ? nguoi : null;
+}
+
+/**
+ * Ai được GHI NHẬN một phát sinh — anh yêu cầu 01/12/2026 ("nhân viên có thể
+ * tự thêm việc phát sinh trên đầu việc có tên mình").
+ *
+ * Rộng hơn `nguoiSuaHopDong` một bậc, và cố ý dừng đúng ở đó:
+ *
+ *   · quản lý và sale — thêm vào bất cứ việc nào, như trước
+ *   · nhân viên thường — CHỈ vào đầu việc đang ghi tên chính mình
+ *
+ * Vì sao nới: thợ đứng ở tiệc mới là người biết hôm nay kéo dài mấy giờ, mà
+ * quản lý thì không có mặt. Bắt họ nhắn tin rồi chờ người khác nhập hộ là
+ * đúng cách mà một khoản tiền bị quên.
+ *
+ * Vì sao KHÔNG nới thêm nữa: họ ghi nhận theo BẢNG GIÁ CÓ SẴN, không đặt giá.
+ * `suaPhatSinhAction` vẫn chỉ quản lý — sửa số tiền là quyết định giá, và đó
+ * là chỗ duy nhất một người có thể tự nâng tiền của mình lên bao nhiêu tuỳ ý.
+ *
+ * Mọi lượt thêm đều vào nhật ký kèm tên người bấm, nên quản lý soát lại được.
+ */
+async function nguoiGhiPhatSinh(viecGoc: { nguoiPhuTrachMaNV: string | null } | null) {
+  const nguoi = await layNguoiDung();
+  if (!nguoi || nguoi.doiMatKhau) return null;
+  if (xemHopDong(nguoi)) return nguoi;
+  /* Không có việc gốc thì không có gì để chứng minh đây là việc của họ. */
+  const toi = khoaCuaToi(nguoi);
+  if (!toi || !viecGoc?.nguoiPhuTrachMaNV) return null;
+  return viecGoc.nguoiPhuTrachMaNV.trim().toLowerCase() === toi.trim().toLowerCase()
+    ? nguoi
+    : null;
 }
 
 function kiemTen(ten: string): { loi: string } | { ten: string } {
@@ -210,9 +242,6 @@ export async function themPhatSinhAction(
    */
   viecGocId?: string | null,
 ): Promise<{ loi?: string; ok?: true }> {
-  const nguoi = await nguoiSuaHopDong();
-  if (!nguoi) return { loi: "Anh chị không có quyền thêm việc phát sinh." };
-
   const sl = Number(soLuong);
   if (!Number.isFinite(sl) || sl <= 0) return { loi: "Số lượng phải lớn hơn 0." };
   if (sl > 1000) return { loi: "Số lượng lớn bất thường, xem lại giúp em." };
@@ -246,6 +275,23 @@ export async function themPhatSinhAction(
   /* Không cho phát sinh đẻ ra phát sinh: một tầng là đủ để đọc, hai tầng thì
      không ai nhìn ra tiền của ai nữa. */
   if (viecGoc?.laPhatSinh) return { loi: "Không thêm phát sinh vào một việc phát sinh." };
+
+  /*
+    QUYỀN KIỂM Ở ĐÂY, không ở đầu hàm: nhân viên thường chỉ được thêm vào đầu
+    việc ghi tên mình, mà muốn biết việc ấy của ai thì phải đọc nó trước đã.
+
+    Thứ tự này cũng an toàn hơn chứ không chỉ tiện: phép kiểm hợp đồng và phép
+    chặn phát sinh-lồng-phát-sinh chạy TRƯỚC, nên dù có nới quyền thì vẫn không
+    ai gửi được một id việc của nhà khác để lách vào.
+  */
+  const nguoi = await nguoiGhiPhatSinh(viecGoc);
+  if (!nguoi) {
+    return {
+      loi: viecGoc
+        ? "Chỉ thêm được việc phát sinh vào đầu việc đang ghi tên anh chị."
+        : "Anh chị không có quyền thêm việc phát sinh cho cả buổi.",
+    };
+  }
   if (!hd) return { loi: "Hợp đồng này không còn." };
   if (!loai) return { loi: "Loại việc phát sinh này không còn." };
   /* Buổi phải thuộc ĐÚNG hợp đồng đang mở — không thì tiền rơi sang nhà khác. */
@@ -362,16 +408,29 @@ export async function suaPhatSinhAction(
 }
 
 export async function xoaPhatSinhAction(id: string): Promise<{ loi?: string; ok?: true }> {
-  const nguoi = await nguoiSuaHopDong();
-  if (!nguoi) return { loi: "Anh chị không có quyền xoá việc phát sinh." };
-
   const prisma = getPrisma();
   const cu = await prisma.congViec.findUnique({
     where: { id },
-    select: { id: true, hopDongId: true, laPhatSinh: true, loai: true, thanhTien: true, thuKhach: true },
+    select: {
+      id: true,
+      hopDongId: true,
+      laPhatSinh: true,
+      loai: true,
+      thanhTien: true,
+      thuKhach: true,
+      nguoiPhuTrachMaNV: true,
+    },
   });
   if (!cu) return { loi: "Dòng này không còn." };
   if (!cu.laPhatSinh) return { loi: "Dòng này không phải việc phát sinh." };
+
+  /*
+    Nhân viên gỡ được dòng CHÍNH MÌNH đang giữ — thêm nhầm thì tự sửa, không
+    phải đi nhờ. Xét theo người của chính dòng phát sinh chứ không theo việc
+    gốc: việc gốc có thể đã bị xoá (SetNull), lúc ấy dòng này vẫn phải gỡ được.
+  */
+  const nguoi = await nguoiGhiPhatSinh(cu);
+  if (!nguoi) return { loi: "Chỉ xoá được việc phát sinh đang ghi tên anh chị." };
 
   await prisma.$transaction(async (tx) => {
     await tx.congViec.delete({ where: { id } });
