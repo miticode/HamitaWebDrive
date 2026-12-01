@@ -10,6 +10,7 @@ import { LOP_NHOM, nhomCuaBuoi, type BuoiLich, type ViecBuoi } from "@/lib/lichC
 import { docMauTheoBuoi, mauTheoBuoi } from "@/lib/loaiBuoi";
 import { tenTheoMaNV } from "@/lib/hopDongMayChu";
 import { BangDongBo } from "../hop-dong/BangDongBo";
+import { ChipLoc, HangLoc, NganLoc, ThanhLoc } from "../_ui/ThanhLoc";
 import { LuoiLich } from "./LuoiLich";
 import { Bang, Hang, O, type CotBang } from "../_ui/Bang";
 import { NutThemViecLich } from "./NutViecLich";
@@ -320,10 +321,6 @@ export default async function LichPage({ searchParams }: Props) {
     for (const [k, v] of [...p.entries()]) if (!v) p.delete(k);
     return `/quan-ly/lich?${p}`;
   };
-  const lopChip = (bat: boolean) =>
-    `rounded-full border px-3 py-1 text-xs transition whitespace-nowrap ${
-      bat ? "border-accent bg-accent-soft text-accent" : "border-line text-fg-muted hover:border-line-strong"
-    }`;
   const nay = homNay();
 
   return (
@@ -346,36 +343,55 @@ export default async function LichPage({ searchParams }: Props) {
       </div>
       <BangDongBo quanTri={laQuanTri(nguoi)} />
 
-      <div className="mt-5 flex flex-wrap items-center gap-2">
-        <span className="mr-2 inline-flex items-center gap-1">
-          <Link href={link({ thang: doiThang(thang, -1) })} className="btn px-3" aria-label="Tháng trước">‹</Link>
-          <span className="min-w-32 text-center font-medium tabular-nums">
-            Tháng {String(thangSo).padStart(2, "0")}/{nam}
+      <ThanhLoc lop="mt-5">
+        {/*
+          HAI HÀNG, chia theo hai câu hỏi khác nhau: hàng trên là "xem tháng nào,
+          kiểu gì", hàng dưới là "lọc loại buổi nào". Gộp một hàng thì mười mấy
+          thứ nối đuôi nhau và nút sang tháng lẫn vào giữa đám chip loại.
+        */}
+        <HangLoc>
+          <span className="mr-2 inline-flex items-center gap-1">
+            <Link href={link({ thang: doiThang(thang, -1) })} className="btn px-3" aria-label="Tháng trước">‹</Link>
+            <span className="min-w-32 text-center font-medium tabular-nums">
+              Tháng {String(thangSo).padStart(2, "0")}/{nam}
+            </span>
+            <Link href={link({ thang: doiThang(thang, 1) })} className="btn px-3" aria-label="Tháng sau">›</Link>
           </span>
-          <Link href={link({ thang: doiThang(thang, 1) })} className="btn px-3" aria-label="Tháng sau">›</Link>
-        </span>
-        {/* Về tháng này — trước đây lùi năm tháng rồi muốn quay lại phải bấm › năm lần. */}
-        {thang !== thangNay() && (
-          <Link href={link({ thang: thangNay() })} className="btn px-3">
-            Hôm nay
-          </Link>
-        )}
-        <span className="mx-1 h-4 w-px bg-line" aria-hidden />
-        {/* Công tắc kiểu xem — từ 15/11/2026 hiện ở mọi cỡ, vì lưới chạy được cả trên điện thoại. */}
-        <span className="mr-2 inline-flex items-center gap-1">
-          <Link href={link({ xem: "" })} className={lopChip(xem === "luoi")}>Lưới tháng</Link>
-          <Link href={link({ xem: "ds" })} className={lopChip(xem === "ds")}>Danh sách</Link>
-        </span>
-        <Link href={link({ loai: "" })} className={lopChip(!loai)}>Mọi loại</Link>
-        {demLoai
-          .filter((d) => d.loai)
-          .sort((a, b) => b._count._all - a._count._all)
-          .map((d) => (
-            <Link key={d.loai} href={link({ loai: d.loai! })} className={lopChip(loai === d.loai)}>
-              {d.loai} <span className="tabular-nums opacity-70">{d._count._all}</span>
+          {/* Về tháng này — trước đây lùi năm tháng rồi muốn quay lại phải bấm › năm lần. */}
+          {thang !== thangNay() && (
+            <Link href={link({ thang: thangNay() })} className="btn px-3">
+              Hôm nay
             </Link>
-          ))}
-      </div>
+          )}
+          <NganLoc />
+          {/* Công tắc kiểu xem — từ 15/11/2026 hiện ở mọi cỡ, vì lưới chạy được cả trên điện thoại. */}
+          <ChipLoc href={link({ xem: "" })} bat={xem === "luoi"}>
+            Lưới tháng
+          </ChipLoc>
+          <ChipLoc href={link({ xem: "ds" })} bat={xem === "ds"}>
+            Danh sách
+          </ChipLoc>
+        </HangLoc>
+
+        <HangLoc>
+          <ChipLoc href={link({ loai: "" })} bat={!loai}>
+            Mọi loại
+          </ChipLoc>
+          {demLoai
+            .filter((d) => d.loai)
+            .sort((a, b) => b._count._all - a._count._all)
+            .map((d) => (
+              <ChipLoc
+                key={d.loai}
+                href={link({ loai: d.loai! })}
+                bat={loai === d.loai}
+                so={d._count._all}
+              >
+                {d.loai}
+              </ChipLoc>
+            ))}
+        </HangLoc>
+      </ThanhLoc>
 
       {/*
         Khu CHỜ XẾP NGÀY — đứng trên lưới vì nó là việc cần làm, còn lưới là

@@ -11,6 +11,7 @@ import { BUOC_HAU_KY, tenBuocHauKy } from "@/lib/hangChoHauKy";
 import { BangDongBo } from "../hop-dong/BangDongBo";
 import { NutViec } from "./NutViec";
 import { Bang, Hang, O, type CotBang } from "../_ui/Bang";
+import { ChipLoc, HangLoc, NganLoc, ThanhLoc } from "../_ui/ThanhLoc";
 
 export const dynamic = "force-dynamic";
 
@@ -340,10 +341,6 @@ export default async function CongViecPage({ searchParams }: Props) {
     for (const [k, v] of [...p.entries()]) if (!v || (k === "tt" && v === "chua-xong")) p.delete(k);
     return `/quan-ly/cong-viec?${p}`;
   };
-  const lopChip = (bat: boolean) =>
-    `rounded-full border px-3 py-1 text-xs transition whitespace-nowrap ${
-      bat ? "border-accent bg-accent-soft text-accent" : "border-line text-fg-muted hover:border-line-strong"
-    }`;
 
   return (
     <div>
@@ -371,80 +368,91 @@ export default async function CongViecPage({ searchParams }: Props) {
         Các ô ẩn giữ nguyên bộ lọc đang bật: gõ tên khách không được âm thầm
         kéo người ta về "mọi người, chưa xong".
       */}
-      <form action="/quan-ly/cong-viec" className="mt-5 flex flex-wrap items-center gap-2">
-        <input type="hidden" name="viec" value="1" />
-        {tt !== "chua-xong" && <input type="hidden" name="tt" value={tt} />}
-        {loc && <input type="hidden" name="nguoi" value={loc} />}
-        {nhom && <input type="hidden" name="nhom" value={nhom} />}
-        <input
-          id="tim-dau-viec"
-          name="q"
-          type="search"
-          autoComplete="off"
-          defaultValue={q}
-          placeholder="Tìm theo tên hợp đồng…"
-          className="input w-64"
-        />
-        <button type="submit" className="btn">Tìm</button>
-        {q && (
-          <Link href={link({ q: "" })} className="text-xs text-fg-muted underline underline-offset-2 hover:text-accent">
-            Bỏ tìm
-          </Link>
-        )}
-      </form>
-
-      <div className="mt-3 flex flex-wrap items-center gap-2">
-        <Link href={link({ tt: "chua-xong" })} className={lopChip(tt === "chua-xong")}>Chưa xong</Link>
-        <Link href={link({ tt: "qua-han" })} className={lopChip(tt === "qua-han")}>
-          Quá hạn <span className="tabular-nums opacity-70">{soQuaHan}</span>
-        </Link>
-        {/* Hôm nay đứng giữa "quá hạn" và "bảy ngày tới" — đúng trục thời gian. */}
-        <Link href={link({ tt: "hom-nay" })} className={lopChip(tt === "hom-nay")}>
-          Hôm nay <span className="tabular-nums opacity-70">{soHomNay}</span>
-        </Link>
-        <Link href={link({ tt: "sap-toi" })} className={lopChip(tt === "sap-toi")}>
-          Bảy ngày tới <span className="tabular-nums opacity-70">{soSapToi}</span>
-        </Link>
-        <Link href={link({ tt: "da-lam" })} className={lopChip(tt === "da-lam")}>Đã làm</Link>
-        <Link href={link({ tt: "tat-ca" })} className={lopChip(tt === "tat-ca")}>Tất cả</Link>
-
-        {/*
-          TRỤC KHÁC HẲN mấy chip bên trái, nên có vạch ngăn: bên trái lọc theo
-          THỜI HẠN, cái này lọc theo LOẠI VIỆC. Hai thứ chồng lên nhau được —
-          "hậu kỳ quá hạn" là câu hỏi có thật của phòng Media.
-
-          Bấm lại là tắt: một chip đứng một mình mà không có đường ra thì bật
-          xong phải tự sửa địa chỉ trang mới bỏ được.
-        */}
-        <span className="mx-1 h-4 w-px bg-line" aria-hidden />
-        <Link href={link({ nhom: nhom === "hau-ky" ? "" : "hau-ky" })} className={lopChip(nhom === "hau-ky")}>
-          {/*
-            "VIỆC hậu kỳ", không phải "Hậu kỳ" trần — ngay phía trên có khối
-            "Hợp đồng chờ chỉnh" cũng mang chữ hậu kỳ mà đếm thứ khác hẳn:
-            180 đầu việc so với 20 hợp đồng. Hai con số chênh nhau chín lần
-            dưới cùng một chữ thì người đọc phải dừng lại đoán.
-          */}
-          Việc hậu kỳ <span className="tabular-nums opacity-70">{soHauKy}</span>
-        </Link>
-
-        {quanTri && <span className="mx-1 h-4 w-px bg-line" aria-hidden />}
-        {quanTri && <Link href={link({ nguoi: "" })} className={lopChip(!loc)}>Mọi người</Link>}
-        {/* "Việc của tôi" chỉ hiện với quản lý — người khác vốn đã chỉ thấy việc mình. */}
-        {quanTri && khoaToi && (
-          <Link href={link({ nguoi: khoaToi })} className={lopChip(loc.toLowerCase() === khoaToi.toLowerCase())}>
-            Việc của tôi
-          </Link>
-        )}
-        {demNguoi
-          .filter((d) => d.nguoiPhuTrachMaNV)
-          .sort((a, b) => b._count._all - a._count._all)
-          .slice(0, 10)
-          .map((d) => (
-            <Link key={d.nguoiPhuTrachMaNV} href={link({ nguoi: d.nguoiPhuTrachMaNV! })} className={lopChip(loc === d.nguoiPhuTrachMaNV)}>
-              {tenNV(bangTen, d.nguoiPhuTrachMaNV)} <span className="tabular-nums opacity-70">{d._count._all}</span>
+      <ThanhLoc lop="mt-5">
+        <form action="/quan-ly/cong-viec" className="flex flex-wrap items-center gap-2">
+          <input type="hidden" name="viec" value="1" />
+          {tt !== "chua-xong" && <input type="hidden" name="tt" value={tt} />}
+          {loc && <input type="hidden" name="nguoi" value={loc} />}
+          {nhom && <input type="hidden" name="nhom" value={nhom} />}
+          <input
+            id="tim-dau-viec"
+            name="q"
+            type="search"
+            autoComplete="off"
+            defaultValue={q}
+            placeholder="Tìm theo tên hợp đồng…"
+            className="input min-w-0 flex-1 sm:w-64 sm:flex-none"
+          />
+          <button type="submit" className="btn">Tìm</button>
+          {q && (
+            <Link href={link({ q: "" })} className="text-xs text-fg-muted underline underline-offset-2 hover:text-accent">
+              Bỏ tìm
             </Link>
-          ))}
-      </div>
+          )}
+        </form>
+
+        <HangLoc>
+          <ChipLoc href={link({ tt: "chua-xong" })} bat={tt === "chua-xong"}>Chưa xong</ChipLoc>
+          <ChipLoc href={link({ tt: "qua-han" })} bat={tt === "qua-han"} so={soQuaHan}>
+            Quá hạn
+          </ChipLoc>
+          {/* Hôm nay đứng giữa "quá hạn" và "bảy ngày tới" — đúng trục thời gian. */}
+          <ChipLoc href={link({ tt: "hom-nay" })} bat={tt === "hom-nay"} so={soHomNay}>
+            Hôm nay
+          </ChipLoc>
+          <ChipLoc href={link({ tt: "sap-toi" })} bat={tt === "sap-toi"} so={soSapToi}>
+            Bảy ngày tới
+          </ChipLoc>
+          <ChipLoc href={link({ tt: "da-lam" })} bat={tt === "da-lam"}>Đã làm</ChipLoc>
+          <ChipLoc href={link({ tt: "tat-ca" })} bat={tt === "tat-ca"}>Tất cả</ChipLoc>
+
+          {/*
+            TRỤC KHÁC HẲN mấy chip bên trái, nên có vạch ngăn: bên trái lọc theo
+            THỜI HẠN, cái này lọc theo LOẠI VIỆC. Hai thứ chồng lên nhau được —
+            "hậu kỳ quá hạn" là câu hỏi có thật của phòng Media.
+
+            Bấm lại là tắt: một chip đứng một mình mà không có đường ra thì bật
+            xong phải tự sửa địa chỉ trang mới bỏ được.
+          */}
+          <NganLoc />
+          <ChipLoc href={link({ nhom: nhom === "hau-ky" ? "" : "hau-ky" })} bat={nhom === "hau-ky"} so={soHauKy}>
+            {/*
+              "VIỆC hậu kỳ", không phải "Hậu kỳ" trần — ngay phía trên có khối
+              "Hợp đồng chờ chỉnh" cũng mang chữ hậu kỳ mà đếm thứ khác hẳn:
+              180 đầu việc so với 20 hợp đồng. Hai con số chênh nhau chín lần
+              dưới cùng một chữ thì người đọc phải dừng lại đoán.
+            */}
+              Việc hậu kỳ
+          </ChipLoc>
+
+          {quanTri && <NganLoc />}
+          {quanTri && (
+            <ChipLoc href={link({ nguoi: "" })} bat={!loc}>
+              Mọi người
+            </ChipLoc>
+          )}
+          {/* "Việc của tôi" chỉ hiện với quản lý — người khác vốn đã chỉ thấy việc mình. */}
+          {quanTri && khoaToi && (
+            <ChipLoc href={link({ nguoi: khoaToi })} bat={loc.toLowerCase() === khoaToi.toLowerCase()}>
+              Việc của tôi
+            </ChipLoc>
+          )}
+          {demNguoi
+            .filter((d) => d.nguoiPhuTrachMaNV)
+            .sort((a, b) => b._count._all - a._count._all)
+            .slice(0, 10)
+            .map((d) => (
+              <ChipLoc
+                key={d.nguoiPhuTrachMaNV}
+                href={link({ nguoi: d.nguoiPhuTrachMaNV! })}
+                bat={loc === d.nguoiPhuTrachMaNV}
+                so={d._count._all}
+              >
+                {tenNV(bangTen, d.nguoiPhuTrachMaNV)}
+              </ChipLoc>
+            ))}
+        </HangLoc>
+      </ThanhLoc>
 
       <Bang
         lop="mt-5"

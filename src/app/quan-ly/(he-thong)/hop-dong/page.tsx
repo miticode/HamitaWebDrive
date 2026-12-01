@@ -6,6 +6,7 @@ import { batBuocDangNhap, batBuocQuyen, laQuanTri, lapHopDong, xemHopDong } from
 import { boDau } from "@/lib/dichVuChung";
 import { BUOC_CHO_KHACH, ngayVN, tachTrangThai } from "@/lib/hopDongChung";
 import { BangDongBo } from "./BangDongBo";
+import { ChipLoc, HangLoc, ThanhLoc } from "../_ui/ThanhLoc";
 import { NutLapHopDong } from "./NutLapHopDong";
 import { ChipTrangThai } from "./ChipTrangThai";
 import { ChonLoc } from "./ChonLoc";
@@ -143,11 +144,6 @@ export default async function HopDongPage({ searchParams }: Props) {
   const conMayNgay = (ngay: string): number =>
     Math.round((Date.parse(`${ngay}T00:00:00Z`) - Date.parse(`${nay}T00:00:00Z`)) / 86_400_000);
 
-  const lopChip = (bat: boolean) =>
-    `rounded-full border px-3 py-1 text-xs transition whitespace-nowrap ${
-      bat ? "border-accent bg-accent-soft text-accent" : "border-line text-fg-muted hover:border-line-strong"
-    }`;
-
   return (
     <div>
       <p className="eyebrow">Hợp đồng</p>
@@ -165,52 +161,57 @@ export default async function HopDongPage({ searchParams }: Props) {
       </div>
       <BangDongBo quanTri={laQuanTri(nguoi)} />
 
-      <form action="/quan-ly/hop-dong" className="mt-5 flex flex-wrap items-center gap-2">
-        {no && <input type="hidden" name="no" value="1" />}
-        <input
-          id="tim-hop-dong"
-          name="q"
-          type="search"
-          autoComplete="off"
-          defaultValue={q}
-          placeholder="Tìm tên khách, số điện thoại, mã HĐ…"
-          className="input w-64"
-        />
-        {/* Nút gửi form, dành cho ô gõ chữ — hai ô chọn bên dưới tự gửi khi đổi. */}
-        <button type="submit" className="btn">Tìm</button>
-        <ChonLoc
-          ten="tt"
-          nhan="Trạng thái"
-          giaTri={tt}
-          muc={[
-            { giaTri: "", chu: "Mọi trạng thái" },
-            { giaTri: "cho-khach", chu: `Đang chờ khách chọn / duyệt (${soChoKhach})` },
-            ...dsTrangThai
-              .filter((d) => d.buoc !== null)
-              .map((d) => ({ giaTri: String(d.buoc), chu: `${d.buoc}. ${d.ten} (${d.so})` })),
-          ]}
-        />
-        <ChonLoc
-          ten="loai"
-          nhan="Loại"
-          giaTri={loai}
-          muc={[
-            { giaTri: "", chu: "Mọi loại" },
-            ...dsLoai.map((d) => ({ giaTri: d.loaiDV!, chu: `${d.loaiDV} (${d._count._all})` })),
-          ]}
-        />
-      </form>
+      <ThanhLoc lop="mt-5">
+        <form action="/quan-ly/hop-dong" className="flex flex-wrap items-center gap-2">
+          {no && <input type="hidden" name="no" value="1" />}
+          <input
+            id="tim-hop-dong"
+            name="q"
+            type="search"
+            autoComplete="off"
+            defaultValue={q}
+            placeholder="Tìm tên khách, số điện thoại, mã HĐ…"
+            className="input min-w-0 flex-1 sm:w-64 sm:flex-none"
+          />
+          {/* Nút gửi form, dành cho ô gõ chữ — hai ô chọn bên dưới tự gửi khi đổi. */}
+          <button type="submit" className="btn">Tìm</button>
+          <ChonLoc
+            ten="tt"
+            nhan="Trạng thái"
+            giaTri={tt}
+            muc={[
+              { giaTri: "", chu: "Mọi trạng thái" },
+              { giaTri: "cho-khach", chu: `Đang chờ khách chọn / duyệt (${soChoKhach})` },
+              ...dsTrangThai
+                .filter((d) => d.buoc !== null)
+                .map((d) => ({ giaTri: String(d.buoc), chu: `${d.buoc}. ${d.ten} (${d.so})` })),
+            ]}
+          />
+          <ChonLoc
+            ten="loai"
+            nhan="Loại"
+            giaTri={loai}
+            muc={[
+              { giaTri: "", chu: "Mọi loại" },
+              ...dsLoai.map((d) => ({ giaTri: d.loaiDV!, chu: `${d.loaiDV} (${d._count._all})` })),
+            ]}
+          />
+        </form>
 
-      <div className="mt-3 flex flex-wrap items-center gap-2">
-        <Link href={link({ no: no ? "" : "1" })} className={lopChip(no)}>
-          Còn nợ · {tongNo._count._all} hợp đồng · {tien(tongNo._sum.conLai ?? 0)}đ
-        </Link>
-        {(q || tt || loai || no) && (
-          <Link href="/quan-ly/hop-dong" className="text-xs text-fg-muted underline underline-offset-2 hover:text-accent">
-            Bỏ lọc
-          </Link>
-        )}
-      </div>
+        <HangLoc>
+          <ChipLoc href={link({ no: no ? "" : "1" })} bat={no}>
+            Còn nợ · {tongNo._count._all} hợp đồng · {tien(tongNo._sum.conLai ?? 0)}đ
+          </ChipLoc>
+          {(q || tt || loai || no) && (
+            <Link
+              href="/quan-ly/hop-dong"
+              className="text-xs text-fg-muted underline underline-offset-2 hover:text-accent"
+            >
+              Bỏ lọc
+            </Link>
+          )}
+        </HangLoc>
+      </ThanhLoc>
 
       <Bang
         lop="mt-4"
