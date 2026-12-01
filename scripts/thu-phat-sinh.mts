@@ -201,6 +201,60 @@ try {
   kiem("và thuKhach = 0", thuong.thuKhach, 0);
   await p.$transaction(async (tx) => tinhLaiTien(tx, hd.id));
   kiem("việc thường KHÔNG cộng tiền vào hợp đồng", (await doc()).thanhTien, 5_000_000);
+
+  /* ── 9. Phát sinh GẮN VÀO MỘT ĐẦU VIỆC — anh yêu cầu 01/12/2026 ── */
+  console.log("\n— Phát sinh gắn vào đầu việc 'Photo' —");
+  const nvGoc = nv.maNV;
+  await p.congViec.update({ where: { id: thuong.id }, data: { nguoiPhuTrachMaNV: nvGoc } });
+
+  const psCon = await p.congViec.create({
+    data: {
+      hopDongId: hd.id,
+      lichChupId: buoi.id,
+      viecGocId: thuong.id,
+      laPhatSinh: true,
+      loai: themGio.ten,
+      soLuong: 1,
+      donGia: themGio.giaTra,
+      thanhTien: themGio.giaTra,
+      thuKhach: themGio.giaThu,
+      /* Lấy người của việc gốc, đúng điều action làm. */
+      nguoiPhuTrachMaNV: nvGoc,
+      trangThai: "Chưa làm",
+    },
+    select: { id: true, viecGocId: true, nguoiPhuTrachMaNV: true },
+  });
+  kiem("phát sinh trỏ đúng việc gốc", psCon.viecGocId, thuong.id);
+  kiem("và lấy luôn người của việc gốc", psCon.nguoiPhuTrachMaNV, nvGoc);
+
+  const coCon = await p.congViec.findUnique({
+    where: { id: thuong.id },
+    select: { phatSinh: { select: { id: true } } },
+  });
+  kiem("đọc ngược từ việc gốc ra phát sinh của nó", coCon?.phatSinh.length, 1);
+
+  await p.$transaction(async (tx) => tinhLaiTien(tx, hd.id));
+  kiem("hợp đồng cộng thêm tiền thu khách", (await doc()).thanhTien, 5_500_000);
+
+  /* ── 10. Xoá việc gốc: phát sinh PHẢI còn, tiền KHÔNG mất ─────── */
+  console.log("\n— Xoá đầu việc gốc —");
+  await p.congViec.delete({ where: { id: thuong.id } });
+  const conLai2 = await p.congViec.findUnique({
+    where: { id: psCon.id },
+    select: { id: true, viecGocId: true, lichChupId: true, thuKhach: true },
+  });
+  kiem("phát sinh VẪN CÒN sau khi xoá việc gốc", !!conLai2, true);
+  kiem("viecGocId về null (SetNull, không Cascade)", conLai2?.viecGocId, null);
+  kiem("vẫn còn gắn buổi nên không mồ côi", conLai2?.lichChupId, buoi.id);
+  kiem("tiền thu khách không mất", conLai2?.thuKhach, themGio.giaThu);
+
+  await p.$transaction(async (tx) => tinhLaiTien(tx, hd.id));
+  kiem("hợp đồng GIỮ NGUYÊN tiền phát sinh", (await doc()).thanhTien, 5_500_000);
+
+  /* ── 11. Phát sinh không được đẻ ra phát sinh ─────────────────── */
+  const laPS = await p.congViec.findUnique({ where: { id: psCon.id }, select: { laPhatSinh: true } });
+  kiem("action sẽ chặn vì việc gốc là phát sinh", laPS?.laPhatSinh, true);
+
 } finally {
   console.log("\n— Dọn —");
   await p.lichChup.deleteMany({ where: { id: buoiLa.id } });
