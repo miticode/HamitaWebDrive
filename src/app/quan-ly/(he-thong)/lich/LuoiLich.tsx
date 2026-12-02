@@ -3,9 +3,21 @@
 import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 import { ngayVN } from "@/lib/hopDongChung";
-import { LOP_NHOM, TEN_NHOM, THU_TU_NHOM, nhomCuaBuoi, type BuoiLich } from "@/lib/lichChung";
+import {
+  LOP_NHOM,
+  TEN_NHOM,
+  THU_TU_NHOM,
+  nhomCuaBuoi,
+  type BuoiLich,
+  type ViecBuoi,
+} from "@/lib/lichChung";
 import { NutSuaViecLich, NutThemViecLich } from "./NutViecLich";
 import { NutViec, type NhanVienGon } from "../cong-viec/NutViec";
+import {
+  NutPhatSinh,
+  NutXoaPhatSinh,
+  type LoaiPhatSinh,
+} from "../hop-dong/[id]/NutPhatSinh";
 import { tien } from "@/lib/constants";
 
 const THU = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
@@ -40,6 +52,7 @@ export function LuoiLich({
   nhanVien,
   quanTri,
   maToi,
+  loaiPhatSinh,
 }: {
   ds: BuoiLich[];
   /** "YYYY-MM" đang xem. */
@@ -52,6 +65,11 @@ export function LuoiLich({
   laQuanLy: boolean;
   /** Nhân viên còn làm, để ô chọn người của từng đầu việc có cái mà bày. */
   nhanVien: NhanVienGon[];
+  /**
+   * Danh mục việc phát sinh — anh yêu cầu 01/12/2026 ("nhân viên có thể tự
+   * thêm việc phát sinh trên đầu việc có tên mình"). Rỗng thì không hiện nút.
+   */
+  loaiPhatSinh: LoaiPhatSinh[];
   quanTri: boolean;
   /** Mã của chính người đang xem — người thường chỉ nhận việc về mình. */
   maToi: string | null;
@@ -104,6 +122,42 @@ export function LuoiLich({
     khối, trước khi phải đọc từng dòng.
   */
   const chuaGiao = (l: BuoiLich) => l.viec.filter((v) => !v.nguoiPhuTrachMaNV).length;
+
+  /*
+    VIỆC PHÁT SINH ĐỨNG DƯỚI ĐÚNG VIỆC ĐẺ RA NÓ — anh yêu cầu 01/12/2026.
+
+    Ba hàm dưới đây làm cùng một việc với `KhoiViec` ở trang hợp đồng, chỉ
+    khác chỗ dữ liệu vào. Không tách ra dùng chung vì hai bên nhận hai kiểu
+    khác nhau (`ViecBuoi` và `ViecHopDong`), mà gộp kiểu lại thì trang lịch
+    phải mang theo mấy trường nó không dùng tới.
+  */
+
+  /** Việc đứng ở hàng chính: việc trong gói, và phát sinh đã mất việc gốc. */
+  const chinhCuaBuoi = (l: BuoiLich) => {
+    const coTrongBuoi = new Set(l.viec.map((v) => v.id));
+    return l.viec.filter((v) => !v.viecGocId || !coTrongBuoi.has(v.viecGocId));
+  };
+
+  /** Phát sinh của một đầu việc cụ thể. */
+  const conCuaViec = (l: BuoiLich, gocId: string) =>
+    l.viec.filter((v) => v.viecGocId === gocId);
+
+  /*
+    Việc này có ghi tên người đang xem không.
+
+    Quản lý thì luôn đúng — họ thêm được vào mọi việc. Người thường phải khớp
+    mã, so sau khi hạ chữ thường vì mã bên AppSheet viết mỗi nơi một kiểu
+    ("Lqk1502" và "LQK1502" là một người).
+
+    Đây CHỈ để giấu nút cho đỡ bấm nhầm. Chặn thật nằm trong
+    `themPhatSinhAction`: nó đọc lại việc gốc từ database rồi mới quyết
+    (nguyên tắc 3).
+  */
+  const cuaToi = (v: ViecBuoi) =>
+    quanTri ||
+    (!!maToi &&
+      !!v.nguoiPhuTrachMaNV &&
+      v.nguoiPhuTrachMaNV.trim().toLowerCase() === maToi.trim().toLowerCase());
   const panel = useRef<HTMLDivElement>(null);
 
   /*
@@ -274,15 +328,21 @@ export function LuoiLich({
                               </span>
                             )}
                           </p>
-                          {l.viec.map((v) => (
+                          {chinhCuaBuoi(l).map((v) => (
                             <div
                               key={v.id}
                               className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-line pt-1.5 first:border-0 first:pt-0"
                             >
                               <span className="min-w-28 text-sm font-medium">{v.loai ?? "—"}</span>
+                              {v.laPhatSinh && <ChuPhatSinh />}
                               {v.tienCong !== null && (
                                 <span className="text-xs text-fg-muted tabular-nums">
                                   {tien(v.tienCong)}đ
+                                </span>
+                              )}
+                              {v.laPhatSinh && v.thuKhach !== null && v.thuKhach > 0 && (
+                                <span className="text-xs text-emerald-700 tabular-nums">
+                                  thu khách {tien(v.thuKhach)}đ
                                 </span>
                               )}
                               <span className="ml-auto flex flex-wrap items-center gap-2">
@@ -295,7 +355,59 @@ export function LuoiLich({
                                   quanTri={quanTri}
                                   maToi={maToi}
                                 />
+                                {v.laPhatSinh && cuaToi(v) && <NutXoaPhatSinh id={v.id} />}
+                                {/*
+                                  NÚT CHỈ HIỆN TRÊN VIỆC GHI TÊN MÌNH — anh yêu cầu
+                                  01/12/2026. Quản lý thì thấy ở mọi việc.
+
+                                  Cần `l.hopDongId`: phát sinh phải thuộc một hợp
+                                  đồng để tiền có chỗ mà cộng vào. Việc tự thêm vào
+                                  lịch (họp, giao hàng) không có hợp đồng nào nên
+                                  cũng không có phát sinh.
+                                */}
+                                {!v.laPhatSinh && l.hopDongId && cuaToi(v) && (
+                                  <NutPhatSinh
+                                    hopDongId={l.hopDongId}
+                                    lichChupId={l.id}
+                                    loai={loaiPhatSinh}
+                                    viecGocId={v.id}
+                                    tenViecGoc={v.loai}
+                                  />
+                                )}
                               </span>
+
+                              {/* Phát sinh của việc này, thụt vào, vạch màu đồng. */}
+                              {conCuaViec(l, v.id).map((c) => (
+                                <div
+                                  key={c.id}
+                                  className="ml-1 flex w-full flex-wrap items-center gap-x-3 gap-y-1 border-l-2 border-accent/30 pl-3"
+                                >
+                                  <span className="text-sm font-medium">{c.loai ?? "—"}</span>
+                                  <ChuPhatSinh />
+                                  {c.tienCong !== null && (
+                                    <span className="text-xs text-fg-muted tabular-nums">
+                                      {tien(c.tienCong)}đ
+                                    </span>
+                                  )}
+                                  {c.thuKhach !== null && c.thuKhach > 0 && (
+                                    <span className="text-xs text-emerald-700 tabular-nums">
+                                      thu khách {tien(c.thuKhach)}đ
+                                    </span>
+                                  )}
+                                  <span className="ml-auto flex flex-wrap items-center gap-2">
+                                    <NutViec
+                                      id={c.id}
+                                      nguoiPhuTrachMaNV={c.nguoiPhuTrachMaNV}
+                                      tenNguoiLam={c.tenNguoiLam}
+                                      trangThai={c.trangThai}
+                                      nhanVien={nhanVien}
+                                      quanTri={quanTri}
+                                      maToi={maToi}
+                                    />
+                                    {cuaToi(c) && <NutXoaPhatSinh id={c.id} />}
+                                  </span>
+                                </div>
+                              ))}
                             </div>
                           ))}
                         </div>
@@ -311,5 +423,14 @@ export function LuoiLich({
         )}
       </div>
     </>
+  );
+}
+
+/** Nhãn nhỏ cạnh tên việc, để phân biệt ngay với việc trong gói. */
+function ChuPhatSinh() {
+  return (
+    <span className="rounded-full border border-accent/40 bg-accent-soft px-2 py-0.5 text-[11px] text-accent">
+      phát sinh
+    </span>
   );
 }

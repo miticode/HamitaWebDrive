@@ -102,7 +102,7 @@ export default async function LichPage({ searchParams }: Props) {
   const khoaToi = khoaCuaToi(nguoi);
   const quanTri = laQuanTri(nguoi);
 
-  const [ds, demLoai, choNgay, dsNhanVien, mauBuoi, bangTen] = await Promise.all([
+  const [ds, demLoai, choNgay, dsNhanVien, mauBuoi, bangTen, loaiPhatSinh] = await Promise.all([
     prisma.lichChup.findMany({
       where,
       select: {
@@ -188,6 +188,16 @@ export default async function LichPage({ searchParams }: Props) {
       (anh yêu cầu 20/11/2026). `cache` của React nên cả trang chỉ hỏi một lần.
     */
     tenTheoMaNV(),
+    /*
+      Danh mục việc phát sinh cho nút trên từng đầu việc — anh yêu cầu
+      01/12/2026. Chỉ loại đang dùng: loại đã ngưng vẫn đọc được ở dòng cũ
+      (chúng chép sẵn tên rồi), nhưng không được mời thêm mới nữa.
+    */
+    prisma.viecPhatSinh.findMany({
+      where: { dangDung: true },
+      select: { id: true, ten: true, giaThu: true, giaTra: true, donVi: true },
+      orderBy: [{ thuTu: "asc" }, { ten: "asc" }],
+    }),
   ]);
 
   /** Màu của một buổi, gộp sẵn để ba chỗ vẽ không ai phải tự tra bảng. */
@@ -467,6 +477,7 @@ export default async function LichPage({ searchParams }: Props) {
           ds={buoi}
           thang={thang}
           nay={nay}
+          loaiPhatSinh={loaiPhatSinh}
           moHopDong={moHopDong}
           laQuanLy={quanTri}
           /*
