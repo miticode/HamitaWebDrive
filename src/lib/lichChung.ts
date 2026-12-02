@@ -165,6 +165,8 @@ export type ViecBuoi = {
   viecGocId: string | null;
   /** Tiền khách trả thêm. null = người đang xem không được biết. */
   thuKhach: number | null;
+  /** Thợ ghi tay mấy giờ tới mấy giờ — anh yêu cầu 02/12/2026. */
+  ghiChu: string | null;
 };
 
 export type BuoiLich = {

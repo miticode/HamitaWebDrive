@@ -376,6 +376,17 @@ export function LuoiLich({
                                 )}
                               </span>
 
+                              {/*
+                                GHI CHÚ chiếm trọn hàng dưới — anh yêu cầu
+                                02/12/2026. Thợ gõ khoảng giờ ở đây, nên chỗ
+                                hiện lại phải là chỗ họ vừa gõ vào.
+                              */}
+                              {v.ghiChu && (
+                                <span className="w-full text-xs whitespace-pre-line text-fg-muted">
+                                  {v.ghiChu}
+                                </span>
+                              )}
+
                               {/* Phát sinh của việc này, thụt vào, vạch màu đồng. */}
                               {conCuaViec(l, v.id).map((c) => (
                                 <div
@@ -406,6 +417,11 @@ export function LuoiLich({
                                     />
                                     {cuaToi(c) && <NutXoaPhatSinh id={c.id} />}
                                   </span>
+                                  {c.ghiChu && (
+                                    <span className="w-full text-xs whitespace-pre-line text-fg-muted">
+                                      {c.ghiChu}
+                                    </span>
+                                  )}
                                 </div>
                               ))}
                             </div>

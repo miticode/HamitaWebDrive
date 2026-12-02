@@ -241,10 +241,26 @@ export async function themPhatSinhAction(
    * null = phát sinh của cả buổi (tiền phà, tiền xe), không của riêng ai.
    */
   viecGocId?: string | null,
+  /**
+   * THỢ GHI TAY MẤY GIỜ TỚI MẤY GIỜ — anh yêu cầu 02/12/2026.
+   *
+   * Danh mục chỉ nói LOẠI việc ("Thêm giờ chụp") và số lượng ("2"), còn
+   * khoảng giờ thật thì không cột nào giữ. Mà lúc đối chiếu với khách thì
+   * đúng khoảng giờ ấy mới là thứ cãi nhau: "2 giờ" không chứng minh được
+   * gì, "18:00 → 20:30" thì có.
+   *
+   * Chữ tự do chứ không phải hai ô giờ: phát sinh còn có thứ không đo bằng
+   * giờ (makeup thêm ba khách, tiền phà hai lượt), mà ép ô giờ thì những
+   * dòng đó để trống trong khi vẫn cần một câu giải thích.
+   */
+  ghiChu?: string | null,
 ): Promise<{ loi?: string; ok?: true }> {
   const sl = Number(soLuong);
   if (!Number.isFinite(sl) || sl <= 0) return { loi: "Số lượng phải lớn hơn 0." };
   if (sl > 1000) return { loi: "Số lượng lớn bất thường, xem lại giúp em." };
+  /* Cắt khoảng trắng thừa rồi mới đo: gõ toàn dấu cách là không có ghi chú. */
+  const gc = (ghiChu ?? "").trim();
+  if (gc.length > 200) return { loi: "Ghi chú dài quá 200 chữ, rút gọn giúp em." };
 
   const prisma = getPrisma();
   const [hd, loai, buoi] = await Promise.all([
@@ -322,6 +338,7 @@ export async function themPhatSinhAction(
         /* Hạn theo ngày của buổi — phát sinh của tiệc nào thì xong trong ngày ấy. */
         thoiHan: buoi?.ngay ?? null,
         trangThai: "Chưa làm",
+        ghiChu: gc || null,
       },
     });
     /* Có thu khách thì số còn nợ của hợp đồng phải đổi theo ngay. */
@@ -337,6 +354,7 @@ export async function themPhatSinhAction(
       ten: hd.tenKhach ?? "",
       viec: loai.ten,
       so: { "số lượng": sl, "trả người làm": thanhTien, "thu khách": thuKhach },
+      ...(gc ? { "ghi chú": gc } : {}),
       ...(viecGoc?.loai ? { "của việc": viecGoc.loai } : {}),
       ...(buoi?.loai ? { thuMuc: buoi.loai } : {}),
     },

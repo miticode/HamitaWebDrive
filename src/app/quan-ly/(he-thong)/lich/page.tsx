@@ -251,6 +251,7 @@ export default async function LichPage({ searchParams }: Props) {
           laPhatSinh: true,
           viecGocId: true,
           thuKhach: true,
+          ghiChu: true,
         },
         orderBy: [{ loai: "asc" }],
       })
@@ -283,6 +284,7 @@ export default async function LichPage({ searchParams }: Props) {
     viecGocId: v.viecGocId,
     /* Tiền thu khách cùng lẽ với tiền công: chỉ quản lý thấy. */
     thuKhach: quanTri ? v.thuKhach : null,
+    ghiChu: v.ghiChu,
   });
 
   /** Hợp đồng đã khai buổi cho việc — thuộc đường 1, xem chú thích trên. */

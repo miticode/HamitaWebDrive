@@ -141,6 +141,7 @@ export async function docToHopDong(id: string): Promise<ToHopDong | null> {
             loai: true,
             soLuong: true,
             thuKhach: true,
+            ghiChu: true,
             viecGoc: { select: { loai: true } },
           },
         },
@@ -187,7 +188,16 @@ export async function docToHopDong(id: string): Promise<ToHopDong | null> {
       hd.congViec.map((v, i) => ({
         stt: hd.chiTiet.length + i + 1,
         ten: `${v.loai ?? "Việc phát sinh"} (phát sinh)`,
-        chiTiet: v.viecGoc?.loai ? [`Của ${v.viecGoc.loai}`] : [],
+        /*
+          Ghi chú của thợ in NGAY DƯỚI tên, cùng chỗ với chi tiết gói — anh
+          yêu cầu 02/12/2026. Đây là dòng khách đọc để biết mình trả thêm cho
+          cái gì: "18:00 → 20:30" nói được điều mà "Thêm giờ chụp × 2" không
+          nói. Mỗi dòng ghi chú một hàng, như mọi dòng chi tiết khác.
+        */
+        chiTiet: [
+          ...(v.viecGoc?.loai ? [`Của ${v.viecGoc.loai}`] : []),
+          ...(v.ghiChu ?? "").split("\n").map((x) => x.trim()).filter(Boolean),
+        ],
         soLuong: v.soLuong,
         /* Đơn giá suy ngược từ tiền thu: database chỉ giữ TỔNG thu khách. */
         donGia: v.soLuong > 0 ? Math.round(v.thuKhach / v.soLuong) : v.thuKhach,

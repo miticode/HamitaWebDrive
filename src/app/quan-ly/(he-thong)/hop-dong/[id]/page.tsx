@@ -103,6 +103,7 @@ export default async function ChiTietHopDongPage({ params }: Props) {
             laPhatSinh: true,
             thuKhach: true,
             viecGocId: true,
+            ghiChu: true,
           },
         },
       },
@@ -169,6 +170,7 @@ export default async function ChiTietHopDongPage({ params }: Props) {
         ten: v.loai ?? "Việc phát sinh",
         soLuong: v.soLuong,
         thuKhach: v.thuKhach,
+        ghiChu: v.ghiChu,
         ngay: buoiId ? (hd.lich.find((l) => l.id === buoiId)?.ngay ?? null) : null,
         tenGoc: goc?.loai ?? null,
       };
@@ -583,6 +585,16 @@ export default async function ChiTietHopDongPage({ params }: Props) {
                   {p.tenGoc && (
                     <span className="mt-0.5 block text-xs text-fg-muted">của {p.tenGoc}</span>
                   )}
+                  {/*
+                    GHI CHÚ CỦA THỢ — anh yêu cầu 02/12/2026. Để nguyên xuống
+                    dòng người ta gõ (`whitespace-pre-line`), giống hệt ô ghi
+                    chú của dòng dịch vụ ngay phía trên.
+                  */}
+                  {p.ghiChu && (
+                    <span className="mt-1 block rounded-sm bg-amber-50 px-1.5 py-1 text-xs whitespace-pre-line text-amber-900">
+                      {p.ghiChu}
+                    </span>
+                  )}
                 </O>
                 <O cot={COT_DV.sl} lop="tabular-nums">
                   {p.soLuong}
@@ -659,6 +671,7 @@ export default async function ChiTietHopDongPage({ params }: Props) {
               viecGocId: v.viecGocId,
               /* Tiền thu khách cũng chỉ quản lý, cùng lẽ với tiền công. */
               thuKhach: quanTri ? v.thuKhach : null,
+            ghiChu: v.ghiChu,
             }))}
             nhanVien={dsNhanVien
               .filter((n) => quanTri || khoaNguoi(n) === khoaCuaToi(nguoi))

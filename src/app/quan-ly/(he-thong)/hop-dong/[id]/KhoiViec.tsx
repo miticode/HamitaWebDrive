@@ -42,6 +42,8 @@ export type ViecHopDong = {
   viecGocId: string | null;
   /** Tiền khách trả thêm cho việc này. Chỉ quản lý thấy, như `tienCong`. */
   thuKhach: number | null;
+  /** Thợ ghi tay mấy giờ tới mấy giờ — anh yêu cầu 02/12/2026. */
+  ghiChu: string | null;
 };
 
 export type BuoiGon = {
@@ -269,6 +271,12 @@ function Khoi({
                     />
                     <NutXoaPhatSinh id={c.id} />
                   </span>
+                  {/* Ghi chú chiếm trọn hàng dưới, không chen vào hàng tiền. */}
+                  {c.ghiChu && (
+                    <span className="w-full text-xs whitespace-pre-line text-fg-muted">
+                      {c.ghiChu}
+                    </span>
+                  )}
                 </div>
               ))}
             </div>

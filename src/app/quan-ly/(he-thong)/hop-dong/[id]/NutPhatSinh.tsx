@@ -49,6 +49,7 @@ export function NutPhatSinh({
   const [loi, setLoi] = useState<string | null>(null);
   const [chon, setChon] = useState("");
   const [soLuong, setSoLuong] = useState("1");
+  const [ghiChu, setGhiChu] = useState("");
 
   if (loai.length === 0) return null;
 
@@ -58,12 +59,20 @@ export function NutPhatSinh({
   const luu = () => {
     setLoi(null);
     batDau(async () => {
-      const kq = await themPhatSinhAction(hopDongId, lichChupId, chon, sl, viecGocId ?? null);
+      const kq = await themPhatSinhAction(
+        hopDongId,
+        lichChupId,
+        chon,
+        sl,
+        viecGocId ?? null,
+        ghiChu,
+      );
       if (kq.loi) setLoi(kq.loi);
       else {
         setMo(false);
         setChon("");
         setSoLuong("1");
+        setGhiChu("");
         router.refresh();
       }
     });
@@ -114,7 +123,16 @@ export function NutPhatSinh({
         </p>
       )}
       <div className="flex flex-wrap items-end gap-2">
-        <label className="min-w-0 flex-1">
+        {/*
+          Ô CHỌN VIỆC CHIẾM TRỌN HÀNG DƯỚI 640px — đo 02/12/2026.
+
+          `flex-1` chia phần còn lại SAU khi ô số lượng và hai nút đã lấy
+          chỗ. Trên máy tính còn dư; ở 375px thì phần còn lại chỉ khoảng 40px,
+          nên ô chọn co thành một sợi và nhãn "Việc phát sinh" xuống ba dòng
+          đè lên nhãn "Số lượng". Lỗi có từ hôm dựng form, chỉ không thấy vì
+          lúc đó đo ở bề ngang máy tính.
+        */}
+        <label className="w-full sm:w-auto sm:min-w-0 sm:flex-1">
           <span className="eyebrow">Việc phát sinh</span>
           <select
             autoFocus
@@ -159,6 +177,28 @@ export function NutPhatSinh({
           Thôi
         </button>
       </div>
+
+      {/*
+        Ô GHI CHÚ XUỐNG HÀNG RIÊNG, không chen vào hàng trên — anh yêu cầu
+        02/12/2026 ("để thợ note từ mấy giờ tới mấy giờ").
+
+        Hàng trên đã có ô chọn việc co giãn, ô số lượng và hai nút; nhét thêm
+        một ô chữ nữa là ô chọn việc bị bóp lại còn vài chữ, mà tên loại phát
+        sinh thì dài. Xuống hàng thì ô ghi chú được trọn bề ngang — đúng thứ
+        một câu chữ cần.
+
+        Không bắt buộc: tiền phà, tiền xe thì tên loại đã nói đủ.
+      */}
+      <label className="mt-2 block">
+        <span className="eyebrow">Ghi chú</span>
+        <input
+          value={ghiChu}
+          onChange={(e) => setGhiChu(e.target.value)}
+          maxLength={200}
+          placeholder="VD: 18:00 → 20:30, chụp thêm ở nhà trai"
+          className="input mt-1"
+        />
+      </label>
 
       {/*
         Hai con số bày ra TRƯỚC khi bấm. Khoản nào bằng 0 thì nói thẳng là
