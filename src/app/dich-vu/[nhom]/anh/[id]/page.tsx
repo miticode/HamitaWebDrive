@@ -78,26 +78,64 @@ export default async function AnhThuMucPage({ params }: Props) {
               .
             </p>
           ) : (
-            /* Lưới cột báo, mỗi tấm đúng tỉ lệ gốc — cùng lý do với /phim-truong. */
-            <div className="columns-2 gap-2 sm:columns-3 sm:gap-4 lg:columns-4">
-              {du.anh.map((a, i) => (
-                <div key={a.id} className="mb-2 break-inside-avoid sm:mb-4">
-                  <FadeIn cham={i < 12 ? i * 50 : 0}>
-                    <div
-                      className="skeleton overflow-hidden rounded-sm"
-                      style={{ aspectRatio: a.width && a.height ? `${a.width} / ${a.height}` : "2 / 3" }}
-                    >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={duongDanAnh(a.id, 960)}
-                        alt={`Ảnh do ${STUDIO_NAME} chụp`}
-                        loading={i < 6 ? "eager" : "lazy"}
-                        className="size-full object-cover"
-                      />
-                    </div>
-                  </FadeIn>
-                </div>
-              ))}
+            /*
+              XẾP THEO HÀNG, KHÔNG THEO CỘT BÁO — anh yêu cầu 02/12/2026 ("hãy
+              sắp xếp ảnh theo dòng thời gian").
+
+              Ảnh GỬI XUỐNG đã đúng dòng thời gian rồi: `sapAnh()` trong
+              drive.ts sắp theo giờ chụp EXIF, đo 02/12 trên 34 thư mục của
+              trang giới thiệu thì 4.393/4.513 tấm (97%) còn giờ chụp và 29
+              thư mục đang sắp theo giờ. Thư mục anh chỉ — "File hoàn thiện
+              nhà gái", 100 tấm — có giờ đủ 100%, chạy từ 07:23 tới 11:32.
+
+              HỎNG Ở CHỖ BÀY RA. `columns-*` là cột báo: ảnh chảy DỌC hết cột
+              một rồi mới sang cột hai. Với 100 tấm bốn cột thì hàng trên cùng
+              là tấm 1, 26, 51, 76 — mắt đọc trái sang phải nên thấy cô dâu mặc
+              đồ (07:23), rồi thẳng tới bàn tiệc (gần 11:30), rồi lại lùi. Đúng
+              bốn tấm trong ảnh anh gửi.
+
+              Hàng flex-wrap thì trái→phải rồi mới xuống dòng, nên thứ tự nhìn
+              thấy ĐÚNG BẰNG thứ tự gửi xuống. Đây không phải cách làm mới: trang
+              khách đã đổi y hệt ngày 19/09/2026 vì anh báo "ảnh sắp xếp lộn
+              xộn" — xem chú thích dài trong `PhotoGrid.tsx`, chỗ này chép lại
+              cùng công thức.
+
+              Phần tử giả cuối (`after:grow-[999]`) nuốt chỗ trống của hàng lẻ
+              cuối, không để một hai tấm cuối bị kéo to bè ra.
+            */
+            <div className="flex flex-wrap gap-2 [--h:170px] after:grow-[999] after:content-[''] sm:gap-3 sm:[--h:220px] lg:[--h:280px]">
+              {du.anh.map((a, i) => {
+                /*
+                  Mỗi tấm giãn theo TỈ LỆ của nó quanh một chiều cao chuẩn
+                  `--h`, nên mọi tấm trong một hàng cao bằng nhau mà không tấm
+                  nào bị xén. Chặn hai đầu 0.5–2.2 và mặc định 3:4 giống hệt
+                  `PhotoGrid` — ảnh quá dài quá dẹt thì một tấm nuốt cả hàng.
+                */
+                const tiLe =
+                  a.width && a.height ? Math.min(2.2, Math.max(0.5, a.width / a.height)) : 0.75;
+                return (
+                  <div
+                    key={a.id}
+                    style={{
+                      flexGrow: tiLe,
+                      flexBasis: `calc(var(--h) * ${tiLe})`,
+                      aspectRatio: String(tiLe),
+                    }}
+                  >
+                    <FadeIn cham={i < 12 ? i * 50 : 0} className="size-full">
+                      <div className="skeleton size-full overflow-hidden rounded-sm">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={duongDanAnh(a.id, 960)}
+                          alt={`Ảnh do ${STUDIO_NAME} chụp`}
+                          loading={i < 6 ? "eager" : "lazy"}
+                          className="size-full object-cover"
+                        />
+                      </div>
+                    </FadeIn>
+                  </div>
+                );
+              })}
             </div>
           )}
         </div>
