@@ -137,6 +137,45 @@ export default async function ChiTietHopDongPage({ params }: Props) {
   if (!hd) notFound();
 
   /*
+    DÒNG PHÁT SINH HIỆN LUÔN TRONG BẢNG DỊCH VỤ — anh yêu cầu 02/12/2026
+    ("khi có việc phát sinh thì sẽ tự tạo trong hợp đồng thêm phần dịch vụ
+    phát sinh thêm").
+
+    Trước đó tiền phát sinh CHỈ chảy ngầm vào "Tiền hàng" qua `tinhLaiTien`,
+    nên bảng này cộng lại không ra con số ở khối Tiền: nhà tùnghamita có
+    20.170.000đ hai dòng dịch vụ mà Tiền hàng ghi 20.370.000đ, chênh đúng
+    200.000đ của một phát sinh không ai nhìn thấy ở đây.
+
+    DỰNG TỪ ĐẦU VIỆC, KHÔNG TẠO DÒNG `ChiTietHopDong` THẬT. Tạo dòng thật
+    nghe thuận tai hơn nhưng đẻ ra hai nguồn sự thật cho cùng một khoản tiền:
+    sửa giá phát sinh thì phải nhớ sửa cả hai, xoá sót một bên là hợp đồng
+    lệch mà không ai biết. Thêm nữa `ChiTietHopDong.maAppSheet` là cột bắt
+    buộc và duy nhất — muốn tạo dòng là phải bịa mã AppSheet cho thứ AppSheet
+    chưa từng có.
+
+    LỌC `thuKhach > 0` chứ không lấy mọi phát sinh: bảng này cộng lại phải
+    bằng đúng "Tiền hàng", mà `tinhLaiTien` chỉ cộng `thuKhach`. Phát sinh
+    chỉ trả thợ (tiền đi phà, tiền xe) là chi phí của tiệm, không phải thứ
+    khách mua — nó nằm ở khối Đầu việc và ở lương sản phẩm.
+  */
+  const phatSinhThu = hd.congViec
+    .filter((v) => v.laPhatSinh && v.thuKhach > 0)
+    .map((v) => {
+      const goc = v.viecGocId ? hd.congViec.find((g) => g.id === v.viecGocId) : null;
+      /* Buổi của chính nó; không có thì mượn buổi của việc gốc. */
+      const buoiId = v.lichChupId ?? goc?.lichChupId ?? null;
+      return {
+        id: v.id,
+        ten: v.loai ?? "Việc phát sinh",
+        soLuong: v.soLuong,
+        thuKhach: v.thuKhach,
+        ngay: buoiId ? (hd.lich.find((l) => l.id === buoiId)?.ngay ?? null) : null,
+        tenGoc: goc?.loai ?? null,
+      };
+    })
+    .sort((a, b) => (a.ngay ?? "9999-99-99").localeCompare(b.ngay ?? "9999-99-99"));
+
+  /*
     BƯỚC TIẾP THEO và AI LO — đợt soát UX, mục P1-5.
 
     Bảng `BuocHopDong` chép về 13/11 mang sẵn bước trước, bước sau và trách
@@ -475,9 +514,16 @@ export default async function ChiTietHopDongPage({ params }: Props) {
 
       <div className="grid min-w-0 grid-cols-1 gap-6 lg:col-start-1 lg:row-start-1">
       <section>
-        <TieuDeKhoi ten="Dịch vụ, trang phục" so={hd.chiTiet.length} />
+        <TieuDeKhoi ten="Dịch vụ, trang phục" so={hd.chiTiet.length + phatSinhThu.length} />
         <Bang lop="mt-3" cot={Object.values(COT_DV)} trong="Chưa có dòng nào.">
-          {hd.chiTiet.map((c) => (
+          {/*
+            MỘT mảng duy nhất chứ không phải hai biểu thức `.map` cạnh nhau:
+            `Bang` nhận ra bảng rỗng bằng `children.length === 0`, mà hai
+            mảng rỗng đặt cạnh nhau lại cho `children.length === 2` — bảng
+            trống trơn mà câu "Chưa có dòng nào." không bao giờ hiện.
+          */}
+          {[
+            ...hd.chiTiet.map((c) => (
             <Hang key={c.id} lop="align-top">
               <O cot={COT_DV.ngayChup} lop="whitespace-nowrap text-fg-muted tabular-nums">
                 {ngayVN(c.ngayChup) || "—"}
@@ -517,7 +563,39 @@ export default async function ChiTietHopDongPage({ params }: Props) {
                 {tien(c.thanhTien)}đ
               </O>
             </Hang>
-          ))}
+            )),
+            ...phatSinhThu.map((p) => (
+              <Hang key={p.id} lop="align-top">
+                <O cot={COT_DV.ngayChup} lop="whitespace-nowrap text-fg-muted tabular-nums">
+                  {ngayVN(p.ngay) || "—"}
+                </O>
+                <O cot={COT_DV.muc}>
+                  {/*
+                    Chip "phát sinh" đứng đúng chỗ dòng thường để mã dịch vụ:
+                    người đọc bảng cần tách ngay thứ khách mua từ đầu với thứ
+                    đẻ thêm trong ngày chạy tiệc — hai khoản ấy khác nhau ở
+                    chỗ đã hỏi khách chưa.
+                  */}
+                  <span className="chip-phat-sinh">
+                    phát sinh
+                  </span>
+                  <span className="mt-1 block font-medium">{p.ten}</span>
+                  {p.tenGoc && (
+                    <span className="mt-0.5 block text-xs text-fg-muted">của {p.tenGoc}</span>
+                  )}
+                </O>
+                <O cot={COT_DV.sl} lop="tabular-nums">
+                  {p.soLuong}
+                </O>
+                <O cot={COT_DV.donGia} lop="whitespace-nowrap tabular-nums">
+                  {p.soLuong > 0 ? `${tien(Math.round(p.thuKhach / p.soLuong))}đ` : "—"}
+                </O>
+                <O cot={COT_DV.thanhTien} lop="whitespace-nowrap tabular-nums">
+                  {tien(p.thuKhach)}đ
+                </O>
+              </Hang>
+            )),
+          ]}
         </Bang>
       </section>
 

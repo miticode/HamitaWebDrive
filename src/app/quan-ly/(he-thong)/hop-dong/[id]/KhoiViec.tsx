@@ -198,7 +198,7 @@ function Khoi({
                 cả về tiền lẫn về chuyện có hỏi khách chưa.
               */}
               {v.laPhatSinh && (
-                <span className="rounded-full border border-accent/40 bg-accent-soft px-2 py-0.5 text-[11px] text-accent">
+                <span className="chip-phat-sinh">
                   phát sinh
                 </span>
               )}
@@ -246,7 +246,7 @@ function Khoi({
                   className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 border-l-2 border-accent/30 pl-3 ml-1 text-sm"
                 >
                   <span className="font-medium">{c.loai ?? "—"}</span>
-                  <span className="rounded-full border border-accent/40 bg-accent-soft px-2 py-0.5 text-[11px] text-accent">
+                  <span className="chip-phat-sinh">
                     phát sinh
                   </span>
                   {c.tienCong !== null && (

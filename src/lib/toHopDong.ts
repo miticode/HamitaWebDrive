@@ -123,6 +123,27 @@ export async function docToHopDong(id: string): Promise<ToHopDong | null> {
           where: { matBenAppSheet: null },
           orderBy: [{ ngayChup: { sort: "asc", nulls: "last" } }, { taoLuc: "asc" }],
         },
+        /*
+          VIỆC PHÁT SINH CÓ THU KHÁCH — anh yêu cầu 02/12/2026.
+
+          Tờ giấy này in `hd.thanhTien` làm dòng "Tiền hàng", mà con số ấy đã
+          gồm cả `thuKhach` của phát sinh (xem `tinhLaiTien`). Chỉ in các dòng
+          `chiTiet` thì tờ hợp đồng đưa khách cộng lại KHÔNG ra tổng của chính
+          nó — thứ tệ nhất có thể xảy ra trên một tờ giấy có chữ ký.
+
+          `thuKhach: { gt: 0 }` chứ không lấy hết: phát sinh chỉ trả thợ (tiền
+          đi phà, tiền xe) là chi phí của tiệm, khách không mua và không trả.
+        */
+        congViec: {
+          where: { matBenAppSheet: null, laPhatSinh: true, thuKhach: { gt: 0 } },
+          orderBy: { taoLuc: "asc" },
+          select: {
+            loai: true,
+            soLuong: true,
+            thuKhach: true,
+            viecGoc: { select: { loai: true } },
+          },
+        },
       },
     }),
     tenTheoMaNV(),
@@ -154,7 +175,25 @@ export async function docToHopDong(id: string): Promise<ToHopDong | null> {
       soLuong: d.soLuong,
       donGia: d.donGia,
       thanhTien: d.thanhTien,
-    })),
+    })).concat(
+      /*
+        Phát sinh xuống CUỐI bảng, đánh số nối tiếp. Không trộn lẫn vào giữa:
+        phần trên là thứ khách chốt lúc ký, phần dưới là thứ đẻ thêm trong
+        ngày chạy tiệc — xếp liền nhau thì người đọc mất đường phân biệt.
+
+        Ghi thẳng chữ "(phát sinh)" vào tên: tờ giấy không có chip màu nào để
+        đánh dấu, mà bỏ dấu thì khách thấy một dòng lạ không nhớ đã đồng ý.
+      */
+      hd.congViec.map((v, i) => ({
+        stt: hd.chiTiet.length + i + 1,
+        ten: `${v.loai ?? "Việc phát sinh"} (phát sinh)`,
+        chiTiet: v.viecGoc?.loai ? [`Của ${v.viecGoc.loai}`] : [],
+        soLuong: v.soLuong,
+        /* Đơn giá suy ngược từ tiền thu: database chỉ giữ TỔNG thu khách. */
+        donGia: v.soLuong > 0 ? Math.round(v.thuKhach / v.soLuong) : v.thuKhach,
+        thanhTien: v.thuKhach,
+      })),
+    ),
     thanhTien: hd.thanhTien,
     khuyenMai: hd.khuyenMai,
     tongTien: hd.tongTien,

@@ -429,7 +429,7 @@ export function LuoiLich({
 /** Nhãn nhỏ cạnh tên việc, để phân biệt ngay với việc trong gói. */
 function ChuPhatSinh() {
   return (
-    <span className="rounded-full border border-accent/40 bg-accent-soft px-2 py-0.5 text-[11px] text-accent">
+    <span className="chip-phat-sinh">
       phát sinh
     </span>
   );
