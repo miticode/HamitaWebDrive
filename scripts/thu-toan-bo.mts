@@ -202,17 +202,28 @@ phan("D · Phiếu thu");
 const { themPhieuThu, duyetPhieuThu, xoaPhieuThu } = await import("../src/lib/suaHopDong");
 
 if (hdId) {
-  kiem("phiếu thu 0đ → chặn", chan(await themPhieuThu(hdId, { ngayThu: "2026-11-13", soTien: 0, hinhThuc: "Tiền mặt", noiDung: "Cọc", ghiChu: "" }, QUAN_LY)));
-  kiem("ngày thu sai → chặn", chan(await themPhieuThu(hdId, { ngayThu: "hôm nay", soTien: 1000, hinhThuc: "Tiền mặt", noiDung: "Cọc", ghiChu: "" }, QUAN_LY)));
+  kiem("phiếu thu 0đ → chặn", chan(await themPhieuThu(hdId, { ngayThu: "2026-11-13", soTien: 0, hinhThuc: "Tiền mặt", taiKhoan: "", noiDung: "Cọc", ghiChu: "" }, QUAN_LY)));
+  kiem("ngày thu sai → chặn", chan(await themPhieuThu(hdId, { ngayThu: "hôm nay", soTien: 1000, hinhThuc: "Tiền mặt", taiKhoan: "", noiDung: "Cọc", ghiChu: "" }, QUAN_LY)));
 
-  await themPhieuThu(hdId, { ngayThu: "2026-11-13", soTien: 2_000_000, hinhThuc: "Chuyển khoản", noiDung: "Cọc lần 2", ghiChu: "" }, SALE);
+  /*
+    TÀI KHOẢN NHẬN TIỀN — anh yêu cầu 02/12/2026. Form giấu ô tài khoản khi
+    chọn tiền mặt, nhưng server action là một đường mạng công khai nên phép
+    kiểm phải nằm ở máy chủ (nguyên tắc 3) — đo đúng chỗ đó ở đây.
+  */
+  kiem(
+    "tiền mặt mà kèm tài khoản → chặn",
+    chan(await themPhieuThu(hdId, { ngayThu: "2026-11-13", soTien: 1000, hinhThuc: "Tiền mặt", taiKhoan: "TK thử", noiDung: "Cọc", ghiChu: "" }, QUAN_LY)),
+  );
+
+  await themPhieuThu(hdId, { ngayThu: "2026-11-13", soTien: 2_000_000, hinhThuc: "Chuyển khoản", taiKhoan: "TK thử", noiDung: "Cọc lần 2", ghiChu: "" }, SALE);
   const choDuyet = await p.phieuThu.findFirst({ where: { hopDongId: hdId, soTien: 2_000_000 } });
   kiem("SALE lập phiếu → nằm Chờ duyệt", choDuyet?.trangThai === "Chờ duyệt", choDuyet?.trangThai ?? "");
+  kiem("chuyển khoản → lưu đúng tài khoản nhận", choDuyet?.taiKhoan === "TK thử", choDuyet?.taiKhoan ?? "null");
 
   let sau = await p.hopDong.findUnique({ where: { id: hdId } });
   kiem("đã thu CỘNG CẢ phiếu chờ duyệt (đúng cách AppSheet tính)", sau?.daThu === 5_000_000, `${sau?.daThu}`);
 
-  await themPhieuThu(hdId, { ngayThu: "2026-11-13", soTien: 1_000_000, hinhThuc: "Tiền mặt", noiDung: "Đủ", ghiChu: "" }, QUAN_LY);
+  await themPhieuThu(hdId, { ngayThu: "2026-11-13", soTien: 1_000_000, hinhThuc: "Tiền mặt", taiKhoan: "", noiDung: "Đủ", ghiChu: "" }, QUAN_LY);
   const cuaQL = await p.phieuThu.findFirst({ where: { hopDongId: hdId, soTien: 1_000_000 } });
   kiem("QUẢN LÝ lập phiếu → ghi thẳng đã thu", cuaQL?.trangThai === "Đã thu tiền mặt", cuaQL?.trangThai ?? "");
 

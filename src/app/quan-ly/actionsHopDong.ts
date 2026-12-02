@@ -20,6 +20,7 @@ import { coGiaoAnh, taoThuMucVaAlbum } from "@/lib/thuMucHopDong";
 import { docLoaiBuoi } from "@/lib/loaiBuoi";
 import { docBaDanhMuc } from "@/lib/danhMuc";
 import { docMaAlbum } from "@/lib/docMaAlbum";
+import { docTaiKhoan } from "@/lib/studioNoiBo";
 import { lapHopDongMoi, maNguoiLap, type NguoiLap } from "@/lib/taoHopDong";
 import {
   LY_DO_TRONG_NGAY,
@@ -613,6 +614,12 @@ export type DuLieuFormHopDong = {
   danhMuc: { loaiHopDong: string[]; hinhThucThu: string[]; noiDungThu: string[] };
   /** Bộ mã album, đọc từ bảng `MaAlbum`. */
   boMa: { ma: string; nghia: string | null }[];
+  /**
+   * Số tài khoản của tiệm, cho ô "Vào tài khoản" của phiếu cọc — anh yêu cầu
+   * 02/12/2026. Cùng cái bẫy ghi ở `buoi` phía trên: thiếu dòng khai này thì
+   * TypeScript lặng lẽ cắt trường đi và cửa sổ mất ô chọn mà không ai báo.
+   */
+  taiKhoan: string[];
   /** maDV → số lần đã dùng trong hợp đồng; xếp danh sách lúc duyệt. */
   luotDung: Record<string, number>;
   homNay: string;
@@ -637,7 +644,7 @@ export async function duLieuFormHopDongAction(): Promise<{ loi: string } | DuLie
   if (!nguoi) return { loi: "Tài khoản này chưa được lập hợp đồng, hoặc phiên đăng nhập đã hết." };
 
   const prisma = getPrisma();
-  const [dichVu, giaHangMuc, luotDung, cacBuoc, loaiBuoi, danhMuc, boMa] = await Promise.all([
+  const [dichVu, giaHangMuc, luotDung, cacBuoc, loaiBuoi, danhMuc, boMa, tt] = await Promise.all([
     prisma.dichVu.findMany({
       where: { dangDung: true },
       orderBy: [{ loai: "asc" }, { ten: "asc" }],
@@ -656,6 +663,10 @@ export async function duLieuFormHopDongAction(): Promise<{ loi: string } | DuLie
     docLoaiBuoi(),
     docBaDanhMuc(),
     docMaAlbum(),
+    prisma.thongTinStudio.findUnique({
+      where: { id: "studio" },
+      select: { soTaiKhoan: true },
+    }),
   ]);
 
   return {
@@ -666,6 +677,7 @@ export async function duLieuFormHopDongAction(): Promise<{ loi: string } | DuLie
     loaiBuoi,
     danhMuc,
     boMa,
+    taiKhoan: docTaiKhoan(tt?.soTaiKhoan),
     // Hôm nay theo giờ studio, không theo giờ máy khách (nguyên tắc 35).
     homNay: new Intl.DateTimeFormat("en-CA", {
       timeZone: MUI_GIO,

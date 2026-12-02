@@ -617,16 +617,12 @@ model NhatKy {
 model ThongTinStudio {
   id              String   @id @default("studio")
   nguoiDaiDien    String?
-  /// KHONG CON HIEN TREN FORM tu 02/12/2026 — xem `soTaiKhoan` ngay duoi.
-  /// Giu cot lai lam ban luu: xoa cot la thao tac khong lui duoc.
-  soTaiKhoan1     String?
-  /// Nhu `soTaiKhoan1`.
-  soTaiKhoan2     String?
   /// DANH SACH SO TAI KHOAN, moi dong mot cai — anh yeu cau 02/12/2026
   /// ("hay them cho a nut them so tai khoan").
   ///
-  /// Truoc do la dung hai cot cung `soTaiKhoan1`/`soTaiKhoan2`, nen tiem mo
-  /// them tai khoan thu ba la phai sua ma nguon.
+  /// Truoc do la hai cot cung `soTaiKhoan1`/`soTaiKhoan2`, nen tiem mo them
+  /// tai khoan thu ba la phai sua ma nguon. HAI COT DO DA XOA 02/12 theo yeu
+  /// cau cua anh, sau khi chep gia tri sang day va do lai thay khop.
   ///
   /// MOT COT CHU chu khong phai bang rieng: hai gia tri dang co ("9797722972
   /// vcb", "hamita bidv") la CHU TU DO, khong co ma, khong ai tham chieu toi —
@@ -637,8 +633,7 @@ model ThongTinStudio {
   /// Tach dong bang "\n". O nhap mot dong khong go duoc xuong dong nen dau
   /// tach nay khong the dung do du lieu.
   ///
-  /// null = CHUA TUNG LUU bang form moi; luc do trang tu doc hai cot cu ra
-  /// lam danh sach ban dau. Khong phai chay lenh chuyen doi nao ca.
+  /// null = chua khai so tai khoan nao.
   soTaiKhoan      String?
   /// "HH:MM" gio studio. Dung de tinh di tre khi cham cong (dot 4).
   gioBatDau       String?

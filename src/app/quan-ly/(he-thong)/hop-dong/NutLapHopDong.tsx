@@ -128,6 +128,7 @@ export function NutLapHopDong() {
                   cacBuoc={du.cacBuoc}
                   loaiBuoi={du.loaiBuoi}
                   danhMuc={du.danhMuc}
+                  taiKhoan={du.taiKhoan}
                   boMa={du.boMa}
                   onThoi={dong}
                   onXong={(id) => {

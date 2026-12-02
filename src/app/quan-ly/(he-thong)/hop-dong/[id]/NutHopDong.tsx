@@ -27,19 +27,27 @@ export function ThemPhieuThu({
   hopDongId,
   homNay,
   laQuanLy,
+  taiKhoan,
 }: {
   hopDongId: string;
   homNay: string;
   /** Quản lý thu thì ghi thẳng "đã thu"; sale thì phiếu nằm chờ duyệt. */
   laQuanLy: boolean;
+  /**
+   * Số tài khoản của tiệm — anh yêu cầu 02/12/2026. Rỗng (hoặc thiếu) thì ô
+   * "Vào tài khoản" không mọc ra; xem thêm ở `FormHopDongMoi`.
+   */
+  taiKhoan?: string[];
 }) {
   const router = useRouter();
   const [mo, setMo] = useState(false);
   const [dangLuu, start] = useTransition();
   const [loi, setLoi] = useState<string | null>(null);
+  const dsTaiKhoan = taiKhoan ?? [];
   const [du, setDu] = useState({
     soTien: 0,
     hinhThuc: HINH_THUC_THU[0] as string,
+    taiKhoan: "",
     noiDung: NOI_DUNG_THU[3] as string,
     ngayThu: homNay,
     ghiChu: "",
@@ -89,7 +97,14 @@ export function ThemPhieuThu({
           <span className="eyebrow block">Hình thức</span>
           <select
             value={du.hinhThuc}
-            onChange={(e) => setDu((c) => ({ ...c, hinhThuc: e.target.value }))}
+            /* Đổi sang tiền mặt là xoá tài khoản đã chọn — xem `FormHopDongMoi`. */
+            onChange={(e) =>
+              setDu((c) => ({
+                ...c,
+                hinhThuc: e.target.value,
+                taiKhoan: e.target.value === "Tiền mặt" ? "" : c.taiKhoan,
+              }))
+            }
             className="input mt-1.5"
           >
             {HINH_THUC_THU.map((h) => (
@@ -130,6 +145,24 @@ export function ThemPhieuThu({
             className="input mt-1.5"
           />
         </label>
+        {/* Ô tài khoản chỉ mọc khi chuyển khoản — xem `FormHopDongMoi`. */}
+        {du.hinhThuc !== "Tiền mặt" && dsTaiKhoan.length > 0 && (
+          <label className="block sm:col-span-2">
+            <span className="eyebrow block">Vào tài khoản</span>
+            <select
+              value={du.taiKhoan}
+              onChange={(e) => setDu((c) => ({ ...c, taiKhoan: e.target.value }))}
+              className="input mt-1.5"
+            >
+              <option value="">— chưa chọn —</option>
+              {dsTaiKhoan.map((tk) => (
+                <option key={tk} value={tk}>
+                  {tk}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
       </div>
 
       {loi && <p className="rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800">{loi}</p>}

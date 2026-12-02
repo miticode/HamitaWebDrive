@@ -174,6 +174,16 @@ export type DongDichVuMoi = {
 export type DongThuMoi = {
   soTien: number;
   hinhThuc: string;
+  /**
+   * TIỀN CHUYỂN VÀO TÀI KHOẢN NÀO — anh yêu cầu 02/12/2026.
+   *
+   * Chuỗi tự do chép sẵn từ danh sách ở Thông tin studio, KHÔNG phải khoá
+   * ngoại: tiệm đổi hay bỏ một tài khoản thì phiếu cũ vẫn phải đọc được
+   * đúng chỗ tiền đã vào. Cùng lẽ với `tenDV` chép sẵn trên dòng hợp đồng.
+   *
+   * Rỗng khi thu tiền mặt — lúc đó không có tài khoản nào để nói tới.
+   */
+  taiKhoan: string;
   noiDung: string;
   ngayThu: string;
   ghiChu: string;
@@ -354,9 +364,12 @@ export function kiemHopDongMoi(
     if (!(HINH_THUC_THU as readonly string[]).includes(hinhThuc)) return { loi: "Hình thức thu chưa đúng." };
     const ngayThu = gon(t.ngayThu);
     if (ngayThu && !NGAY_RE.test(ngayThu)) return { loi: `Ngày thu phiếu ${i + 1} chưa đúng.` };
+    const tk = kiemTaiKhoanThu(hinhThuc, t.taiKhoan);
+    if ("loi" in tk) return { loi: `Phiếu thu ${i + 1}: ${tk.loi}` };
     thu.push({
       soTien,
       hinhThuc,
+      taiKhoan: tk.taiKhoan,
       noiDung: gon(t.noiDung) || "Cọc",
       ngayThu: ngayThu || ngayDat,
       ghiChu: gon(t.ghiChu),
@@ -533,10 +546,33 @@ export function kiemSuaHopDong(
   };
 }
 
+/**
+ * Tài khoản nhận tiền của một phiếu thu — anh yêu cầu 02/12/2026.
+ *
+ * CẮT Ở MÁY CHỦ chứ không chỉ ẩn ô (nguyên tắc 3): form giấu ô tài khoản khi
+ * chọn tiền mặt, nhưng người gửi thẳng lệnh vẫn kèm được. Tiền mặt mà mang
+ * theo một số tài khoản thì sổ quỹ sau này đọc ra hai câu chuyện khác nhau.
+ *
+ * KHÔNG ép phải nằm trong danh sách đang khai: 1.000+ phiếu chép từ AppSheet
+ * mang tên tài khoản cũ, mà tiệm thì bỏ bớt tài khoản lúc nào cũng được —
+ * ép nằm trong danh sách là một ngày nào đó không sửa nổi phiếu cũ.
+ */
+export function kiemTaiKhoanThu(
+  hinhThuc: string,
+  taiKhoan: unknown,
+): { loi: string } | { taiKhoan: string } {
+  const tk = gon(String(taiKhoan ?? ""));
+  if (!tk) return { taiKhoan: "" };
+  if (hinhThuc === "Tiền mặt") return { loi: "Thu tiền mặt thì không ghi tài khoản." };
+  if (tk.length > 200) return { loi: "Tên tài khoản dài quá." };
+  return { taiKhoan: tk };
+}
+
 /** Dữ liệu một phiếu thu gõ ở trang hợp đồng. */
 export type DuLieuPhieuThu = {
   soTien: number;
   hinhThuc: string;
+  taiKhoan: string;
   noiDung: string;
   ngayThu: string;
   ghiChu: string;
@@ -551,9 +587,12 @@ export function kiemPhieuThu(du: DuLieuPhieuThu): { loi: string } | DongThuMoi {
   if (!(HINH_THUC_THU as readonly string[]).includes(hinhThuc)) return { loi: "Hình thức thu chưa đúng." };
   const ngayThu = String(du.ngayThu ?? "").trim();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(ngayThu)) return { loi: "Ngày thu chưa đúng." };
+  const tk = kiemTaiKhoanThu(hinhThuc, du.taiKhoan);
+  if ("loi" in tk) return tk;
   return {
     soTien,
     hinhThuc,
+    taiKhoan: tk.taiKhoan,
     noiDung: String(du.noiDung ?? "").trim() || "Thu thêm",
     ngayThu,
     ghiChu: String(du.ghiChu ?? "").trim(),

@@ -13,6 +13,7 @@ import { docLoaiBuoi } from "@/lib/loaiBuoi";
 import { NHOM, docDanhMuc } from "@/lib/danhMuc";
 import { docMaAlbum } from "@/lib/docMaAlbum";
 import { coGiaoAnh } from "@/lib/thuMucHopDong";
+import { docTaiKhoan } from "@/lib/studioNoiBo";
 import { NutTaoThuMuc } from "./NutTaoThuMuc";
 import { buocTiepTheo, docBuocDayDu, laBuocXong } from "@/lib/buocHopDong";
 import { NutPhieuThu, NutXoaHopDong, ThemPhieuThu } from "./NutHopDong";
@@ -219,6 +220,25 @@ export default async function ChiTietHopDongPage({ params }: Props) {
   */
   const daChonXong = album.find((a) => a.xongLuc);
   const nhacChuyenBuoc = daChonXong && (hd.buoc === 4 || hd.buoc === 13);
+
+  /*
+    SỐ TÀI KHOẢN CỦA TIỆM, cho ô "Vào tài khoản" của phiếu thu — anh yêu cầu
+    02/12/2026.
+
+    CHỈ HỎI KHI NGƯỜI ĐANG XEM SỬA ĐƯỢC: người chỉ-xem không có nút "Thêm
+    phiếu thu" nào để mà chọn tài khoản, hỏi thêm một câu nữa là tốn thời gian
+    database thức không để làm gì (nguyên tắc 53).
+  */
+  const dsTaiKhoan = duocSua
+    ? docTaiKhoan(
+        (
+          await prisma.thongTinStudio.findUnique({
+            where: { id: "studio" },
+            select: { soTaiKhoan: true },
+          })
+        )?.soTaiKhoan,
+      )
+    : [];
 
   const choDuyet = hd.phieuThu.filter((p) => p.trangThai === "Chờ duyệt");
 
@@ -685,7 +705,9 @@ export default async function ChiTietHopDongPage({ params }: Props) {
       <section>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <TieuDeKhoi ten="Phiếu thu" so={hd.phieuThu.length} />
-          {duocSua && <ThemPhieuThu hopDongId={hd.id} homNay={homNay()} laQuanLy={quanTri} />}
+          {duocSua && (
+            <ThemPhieuThu hopDongId={hd.id} homNay={homNay()} laQuanLy={quanTri} taiKhoan={dsTaiKhoan} />
+          )}
         </div>
         <Bang
           lop="mt-3"

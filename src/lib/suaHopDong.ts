@@ -199,6 +199,7 @@ export async function themPhieuThu(
       data: {
         hopDongId,
         hinhThuc: kq.hinhThuc,
+        taiKhoan: kq.taiKhoan || null,
         noiDung: kq.noiDung,
         ngayThu: kq.ngayThu,
         soTien: kq.soTien,

@@ -181,6 +181,7 @@ async function ghiHopDong(sach: HopDongSach, nguoi: NguoiLap, luc: Date, so: num
         data: sach.thu.map((t) => ({
           hopDongId: hd.id,
           hinhThuc: t.hinhThuc,
+          taiKhoan: t.taiKhoan || null,
           noiDung: t.noiDung,
           ngayThu: t.ngayThu,
           soTien: t.soTien,

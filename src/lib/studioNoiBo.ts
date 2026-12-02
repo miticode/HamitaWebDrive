@@ -50,6 +50,20 @@ export function docTien(s: string): number | null {
 */
 export const TRAN_SO_TAI_KHOAN = 20;
 
+/**
+ * Cot `ThongTinStudio.soTaiKhoan` -> danh sach. Moi dong mot so tai khoan.
+ *
+ * Mot cho duy nhat tach chuoi nay: trang Thong tin studio doc de do vao form,
+ * form lap hop dong doc de dung lam o chon "vao tai khoan nao". Hai noi tu
+ * tach lay la som muon cung lech nhau mot khoang trang.
+ */
+export function docTaiKhoan(s: string | null | undefined): string[] {
+  return (s ?? "")
+    .split("\n")
+    .map((x) => x.trim())
+    .filter(Boolean);
+}
+
 export function cheSo(s: string | null | undefined): string {
   const x = String(s ?? "");
   if (!x) return "—";

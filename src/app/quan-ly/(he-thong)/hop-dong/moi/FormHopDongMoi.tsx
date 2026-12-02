@@ -45,6 +45,7 @@ export function FormHopDongMoi({
   cacBuoc = CAC_BUOC,
   loaiBuoi,
   danhMuc,
+  taiKhoan,
   boMa = MA_ALBUM,
   onThoi,
   onXong,
@@ -71,6 +72,15 @@ export function FormHopDongMoi({
    * Thiếu thì dùng bảng cứng — ô chọn không bao giờ được phép rỗng.
    */
   danhMuc?: { loaiHopDong: string[]; hinhThucThu: string[]; noiDungThu: string[]; lyDoTrongNgay?: string[] };
+  /**
+   * SỐ TÀI KHOẢN CỦA TIỆM, đọc từ bảng `ThongTinStudio` — anh yêu cầu
+   * 02/12/2026 ("nếu chọn cọc thì hãy cho chọn cọc vào số tài khoản nào").
+   *
+   * KHÔNG có bảng cứng đỡ lưng như `cacBuoc` hay `boMa`: số tài khoản là
+   * thứ chỉ tiệm biết, bịa một dãy số vào ô chọn là mời người ta chuyển tiền
+   * sai chỗ. Chưa khai số nào thì ô không mọc ra — xem `dsTaiKhoan`.
+   */
+  taiKhoan?: string[];
   /**
    * Bộ mã album, đọc từ bảng `MaAlbum` (anh yêu cầu 19/11/2026).
    * Thiếu thì dùng bộ cứng — ô chọn không bao giờ được phép rỗng.
@@ -154,7 +164,7 @@ export function FormHopDongMoi({
   // ── Các dòng ────────────────────────────────────────────────────────────
   const [dong, setDong] = useState<DongDichVuMoi[]>([]);
   const [thu, setThu] = useState<DongThuMoi[]>([
-    { soTien: 0, hinhThuc: HINH_THUC_THU[0], noiDung: NOI_DUNG_THU[0], ngayThu: homNay, ghiChu: "" },
+    { soTien: 0, hinhThuc: HINH_THUC_THU[0], taiKhoan: "", noiDung: NOI_DUNG_THU[0], ngayThu: homNay, ghiChu: "" },
   ]);
   const [lich, setLich] = useState<DongLichMoi[]>([]);
   /** Đầu việc người lập bỏ tick — lưu theo khoá dòng|tên việc. */
@@ -218,6 +228,7 @@ export function FormHopDongMoi({
   const dsLoaiHD = danhMuc?.loaiHopDong?.length ? danhMuc.loaiHopDong : [...LOAI_DV_HD];
   const dsHinhThuc = danhMuc?.hinhThucThu?.length ? danhMuc.hinhThucThu : [...HINH_THUC_THU];
   const dsNoiDung = danhMuc?.noiDungThu?.length ? danhMuc.noiDungThu : [...NOI_DUNG_THU];
+  const dsTaiKhoan = taiKhoan ?? [];
   const dsLyDo = danhMuc?.lyDoTrongNgay?.length ? danhMuc.lyDoTrongNgay : [...LY_DO_TRONG_NGAY];
   const maTheoLoai = useMemo(() => {
     const m = new Map<string, string>();
@@ -989,7 +1000,26 @@ export function FormHopDongMoi({
               <O nhan="Hình thức">
                 <select
                   value={t.hinhThuc}
-                  onChange={(e) => setThu((ds) => ds.map((x, j) => (i === j ? { ...x, hinhThuc: e.target.value } : x)))}
+                  onChange={(e) =>
+                    setThu((ds) =>
+                      ds.map((x, j) =>
+                        i === j
+                          ? {
+                              ...x,
+                              hinhThuc: e.target.value,
+                              /*
+                                Đổi sang tiền mặt là XOÁ LUÔN tài khoản đã chọn.
+                                Để lại thì ô biến mất mà giá trị còn nằm đó, bấm
+                                Lưu ra một phiếu tiền mặt mang tên tài khoản —
+                                `kiemTaiKhoanThu` chặn đúng, nhưng chặn ở đây
+                                thì không ai phải đọc một câu lỗi khó hiểu.
+                              */
+                              taiKhoan: e.target.value === "Tiền mặt" ? "" : x.taiKhoan,
+                            }
+                          : x,
+                      ),
+                    )
+                  }
                   className="input"
                 >
                   {dsHinhThuc.map((h) => (
@@ -1027,6 +1057,39 @@ export function FormHopDongMoi({
                   className="input"
                 />
               </O>
+              {/*
+                Ô TÀI KHOẢN CHỈ MỌC KHI CHUYỂN KHOẢN — anh yêu cầu 02/12/2026
+                ("nếu chọn cọc thì hãy cho chọn cọc vào số tài khoản nào").
+
+                Thu tiền mặt thì không có tài khoản nào để nói tới, mà để một ô
+                trống nằm đó là mời người ta chọn nhầm. Tiệm chưa khai số nào
+                thì ô cũng không mọc.
+
+                Nằm CUỐI và chiếm hai cột, nên nó xuống hàng riêng dưới năm ô
+                kia chứ không bóp cả hàng thành sáu cột: chuỗi tài khoản (dãy
+                số kèm tên ngân hàng) dài hơn mọi ô còn lại, nhét vào một phần
+                sáu bề ngang là đọc không ra.
+              */}
+              {t.hinhThuc !== "Tiền mặt" && dsTaiKhoan.length > 0 && (
+                <div className="sm:col-span-2">
+                  <O nhan="Vào tài khoản">
+                    <select
+                      value={t.taiKhoan}
+                      onChange={(e) =>
+                        setThu((ds) => ds.map((x, j) => (i === j ? { ...x, taiKhoan: e.target.value } : x)))
+                      }
+                      className="input"
+                    >
+                      <option value="">— chưa chọn —</option>
+                      {dsTaiKhoan.map((tk) => (
+                        <option key={tk} value={tk}>
+                          {tk}
+                        </option>
+                      ))}
+                    </select>
+                  </O>
+                </div>
+              )}
             </div>
           ))}
         </div>
@@ -1036,7 +1099,7 @@ export function FormHopDongMoi({
           onClick={() =>
             setThu((ds) => [
               ...ds,
-              { soTien: 0, hinhThuc: HINH_THUC_THU[0], noiDung: NOI_DUNG_THU[1], ngayThu: ngayDat, ghiChu: "" },
+              { soTien: 0, hinhThuc: HINH_THUC_THU[0], taiKhoan: "", noiDung: NOI_DUNG_THU[1], ngayThu: ngayDat, ghiChu: "" },
             ])
           }
         >
