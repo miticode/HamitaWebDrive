@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { getPrisma } from "@/lib/db";
 import { laQuanTri, layNguoiDung } from "@/lib/phienNhanVien";
 import { ghiNhatKy } from "@/lib/nhatKy";
-import { chuanGio, chuanToaDo, cheSo, docTien } from "@/lib/studioNoiBo";
+import { chuanGio, chuanToaDo, cheSo, docTien, TRAN_SO_TAI_KHOAN } from "@/lib/studioNoiBo";
 
 /**
  * Thao tác của hai mục "Thông tin studio" và "Nội quy". Tách khỏi actions.ts
@@ -16,8 +16,8 @@ import { chuanGio, chuanToaDo, cheSo, docTien } from "@/lib/studioNoiBo";
 
 export type DuLieuThongTin = {
   nguoiDaiDien: string;
-  soTaiKhoan1: string;
-  soTaiKhoan2: string;
+  /** Mỗi phần tử một số tài khoản — anh yêu cầu 02/12/2026. */
+  soTaiKhoan: string[];
   gioBatDau: string;
   gioKetThuc: string;
   gioNghiGiuaBuoi: string;
@@ -28,8 +28,7 @@ export type DuLieuThongTin = {
 
 const CHU_THONG_TIN: Record<keyof DuLieuThongTin, string> = {
   nguoiDaiDien: "người đại diện",
-  soTaiKhoan1: "số tài khoản 1",
-  soTaiKhoan2: "số tài khoản 2",
+  soTaiKhoan: "số tài khoản",
   gioBatDau: "giờ bắt đầu",
   gioKetThuc: "giờ kết thúc",
   gioNghiGiuaBuoi: "giờ nghỉ giữa buổi",
@@ -72,14 +71,22 @@ export async function suaThongTinStudioAction(du: DuLieuThongTin): Promise<{ loi
   if (!rong(du.toaDo2) && !toaDo2) {
     return { loi: "Toạ độ Hami Baby chưa đúng — dạng “vĩ độ, kinh độ”, ví dụ 10.438454, 106.472579." };
   }
-  for (const k of ["nguoiDaiDien", "soTaiKhoan1", "soTaiKhoan2"] as const) {
-    if (du[k].length > 200) return { loi: `Ô ${CHU_THONG_TIN[k]} dài quá.` };
+  if (du.nguoiDaiDien.length > 200) return { loi: "Ô người đại diện dài quá." };
+
+  /*
+    Bỏ dòng trống rồi mới đếm: thêm một ô mà chưa gõ gì thì không phải một số
+    tài khoản, và cũng không đáng chặn người ta bấm Lưu.
+  */
+  const dsTaiKhoan = du.soTaiKhoan.map((x) => x.trim()).filter(Boolean);
+  if (dsTaiKhoan.length > TRAN_SO_TAI_KHOAN) {
+    return { loi: `Nhiều nhất ${TRAN_SO_TAI_KHOAN} số tài khoản thôi anh chị ạ.` };
   }
+  if (dsTaiKhoan.some((x) => x.length > 200)) return { loi: "Một ô số tài khoản dài quá." };
 
   const moi = {
     nguoiDaiDien: du.nguoiDaiDien.trim() || null,
-    soTaiKhoan1: du.soTaiKhoan1.trim() || null,
-    soTaiKhoan2: du.soTaiKhoan2.trim() || null,
+    /* Hết sạch thì lưu null, khỏi giữ một chuỗi rỗng mang nghĩa y hệt. */
+    soTaiKhoan: dsTaiKhoan.join("\n") || null,
     gioBatDau,
     gioKetThuc,
     gioNghiGiuaBuoi: nghi,
@@ -99,10 +106,19 @@ export async function suaThongTinStudioAction(du: DuLieuThongTin): Promise<{ loi
   for (const k of Object.keys(moi) as (keyof typeof moi)[]) {
     const truoc = cu ? cu[k] : null;
     if (truoc === moi[k]) continue;
-    const laSoTK = k === "soTaiKhoan1" || k === "soTaiKhoan2";
+    /*
+      Che số tài khoản TỪNG DÒNG, không che cả khối: che cả khối thì nhật ký
+      chỉ nói "97…khác", đọc xong không biết đã thêm hay đã bớt cái nào.
+    */
+    const che = (v: unknown) =>
+      String(v ?? "")
+        .split("\n")
+        .filter(Boolean)
+        .map(cheSo)
+        .join(" · ") || null;
     doi[CHU_THONG_TIN[k]] = {
-      truoc: laSoTK ? cheSo(truoc as string | null) : truoc,
-      sau: laSoTK ? cheSo(moi[k] as string | null) : moi[k],
+      truoc: k === "soTaiKhoan" ? che(truoc) : truoc,
+      sau: k === "soTaiKhoan" ? che(moi[k]) : moi[k],
     };
   }
   if (Object.keys(doi).length === 0) return {};

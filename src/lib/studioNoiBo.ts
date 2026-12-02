@@ -41,6 +41,15 @@ export function docTien(s: string): number | null {
 }
 
 /** Che bớt số tài khoản cho nhật ký: "9701234567vcb" → "97…vcb". */
+/*
+  TRAN SO TAI KHOAN — anh yeu cau 02/12/2026.
+
+  Dat o day chu khong o `actionsStudio.ts`: tep do mang "use server", ma tep
+  "use server" chi duoc export HAM ASYNC — export mot hang so la Next tu choi
+  dung bang (da gap that 02/12). Form va action deu doc duoc tu day.
+*/
+export const TRAN_SO_TAI_KHOAN = 20;
+
 export function cheSo(s: string | null | undefined): string {
   const x = String(s ?? "");
   if (!x) return "—";

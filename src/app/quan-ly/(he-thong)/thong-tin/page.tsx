@@ -51,8 +51,13 @@ export default async function ThongTinPage() {
           <FormThongTin
             banDau={{
               nguoiDaiDien: tt?.nguoiDaiDien ?? "",
-              soTaiKhoan1: tt?.soTaiKhoan1 ?? "",
-              soTaiKhoan2: tt?.soTaiKhoan2 ?? "",
+              /*
+                CHƯA TỪNG LƯU BẰNG FORM MỚI thì đọc hai cột cũ ra — anh yêu cầu
+                02/12/2026. Nhờ vậy không phải chạy lệnh chuyển đổi nào: hai số
+                tài khoản đang có hiện ra ngay ở lần mở đầu tiên, và hai cột cũ
+                nằm nguyên đó làm bản lưu.
+              */
+              soTaiKhoan: taiKhoanBanDau(tt),
               gioBatDau: tt?.gioBatDau ?? "",
               gioKetThuc: tt?.gioKetThuc ?? "",
               gioNghiGiuaBuoi: tt?.gioNghiGiuaBuoi?.toString() ?? "",
@@ -90,4 +95,21 @@ export default async function ThongTinPage() {
       </section>
     </div>
   );
+}
+
+/**
+ * Danh sách số tài khoản để đổ vào form.
+ *
+ * Cột `soTaiKhoan` là nguồn chính. Còn null nghĩa là quản lý chưa bấm Lưu
+ * lần nào từ khi đổi sang danh sách (02/12/2026) — lúc đó lấy hai cột cũ,
+ * cùng cách `danhMuc.ts` quay về bảng cứng khi bảng mới còn rỗng.
+ */
+function taiKhoanBanDau(
+  tt: { soTaiKhoan: string | null; soTaiKhoan1: string | null; soTaiKhoan2: string | null } | null,
+): string[] {
+  if (!tt) return [];
+  if (tt.soTaiKhoan !== null) {
+    return tt.soTaiKhoan.split("\n").map((x) => x.trim()).filter(Boolean);
+  }
+  return [tt.soTaiKhoan1, tt.soTaiKhoan2].map((x) => (x ?? "").trim()).filter(Boolean);
 }
