@@ -220,13 +220,38 @@ export function KhoAnh({
         </div>
       )}
 
+      {/*
+        SẮP TỚI HẠN — THU GỌN LẠI, anh yêu cầu 08/12/2026 ("hãy ẩn đi phần này
+        cho a, nó quá dài").
+
+        Trước đó nó in thẳng cả danh sách ra, mà tiệm đang có hàng chục nhà rơi
+        vào 30 ngày tới, nên nó thành một khối chữ dài hơn cả phần "quá hạn"
+        nằm ngay trên — tức là thứ CHƯA phải làm gì lại chiếm chỗ của thứ ĐANG
+        phải dọn.
+
+        KHÔNG xoá hẳn: đây là lời báo trước để khỏi bị động, mất nó thì album
+        chỉ còn được biết lúc đã quá hạn. Thu gọn thì vẫn còn, mà không ai phải
+        cuộn qua nó mỗi lần mở trang.
+
+        Dùng <details> của HTML, không dùng state React — y như khối Drive và
+        khối Kho ảnh CRM: mở ra không tốn dòng JavaScript nào.
+      */}
       {sapHetHan.length > 0 && (
-        <p className="mt-4 text-xs text-fg-muted">
-          Sắp tới hạn trong 30 ngày:{" "}
-          {sapHetHan
-            .map((a) => `${a.ten} (còn ${a.soNgay} ngày)`)
-            .join(" · ")}
-        </p>
+        <details className="group mt-4">
+          <summary className="inline-flex cursor-pointer list-none items-center gap-2 text-xs text-fg-muted transition hover:text-fg">
+            <span>
+              {sapHetHan.length} album sắp tới hạn trong 30 ngày
+            </span>
+            <span aria-hidden className="transition group-open:rotate-180">
+              ⌄
+            </span>
+          </summary>
+          <p className="mt-2 text-xs leading-relaxed text-fg-muted">
+            {sapHetHan
+              .map((a) => `${a.ten} (còn ${a.soNgay} ngày)`)
+              .join(" · ")}
+          </p>
+        </details>
       )}
     </section>
   );
