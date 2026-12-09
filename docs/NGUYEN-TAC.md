@@ -173,6 +173,22 @@ gọi route này từ máy chủ ngay sau khi tạo/làm mới album, không g�
 đó. Bot xem trước link (Facebook, Zalo) cũng vậy. Siết chặt thêm ở đây sẽ phá
 tính năng "link sống" hoặc phá ảnh xem trước khi khách gửi link cho nhau.
 
+*Từ 09/12/2026 phép kiểm đọc **Referer trước**, chỉ khi không có Referer mới
+lấy `Sec-Fetch-Dest` + `Sec-Fetch-Site` ra xét — đúng cách Worker đang làm ở
+`worker/src/anhXem.ts`.* Trước đó nó đọc một mình `Sec-Fetch-Site`: thấy
+`cross-site` là chặn, khỏi xét gì thêm. Nghe thì chặt, nhưng nó **giết luôn
+đường lui của Worker** (nguyên tắc 19): Worker nằm ở `workers.dev`, trả 302 về
+`/api/img`, mà trình duyệt **không đặt lại `Sec-Fetch-Site` sau mỗi chặng** —
+cross-site một lần là cross-site đến hết chuỗi chuyển hướng, kể cả khi chặng
+cuối đã về đúng tên miền của mình. Đo thật trên một ảnh còn sống, URL chưa nằm
+trong cache CDN: có `Sec-Fetch-Site: cross-site` → **403**, bỏ header đó →
+**200**. Nghĩa là suốt thời gian ấy, hễ Drive trục trặc là ảnh trắng chứ không
+lui về Vercel như thiết kế. Cách mới không lỏng hơn bao nhiêu: kẻ nhúng trộm
+giấu nguồn bằng `referrerpolicy="no-referrer"` thì rơi đúng vào nhánh thứ hai
+và vẫn bị chặn, còn kẻ khai Referer thật thì khai ra tên miền của chính họ.
+Danh sách `HOST_NHA` trong route **phải khớp** `HOST_CHO_PHEP` trong
+`worker/wrangler.toml`.
+
 **17. Mọi slug album đều có đuôi ngẫu nhiên 6 ký tự** (`le-han-k7m2xq`), không
 phải chỉ khi trùng tên.
 Trước đây slug lấy thẳng tên khách bỏ dấu, nghĩa là ai biết tên cô dâu chú rể
