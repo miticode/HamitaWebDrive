@@ -1,7 +1,7 @@
 "use client";
 
 import { useDeferredValue, useMemo, useState, type ReactNode } from "react";
-import { boDau as bo_dau } from "@/lib/constants";
+import { boDau as bo_dau, soNgayToiHan } from "@/lib/constants";
 import { MA_ALBUM, type MaAlbum } from "@/lib/maAlbum";
 import type { BiaMuc, Gallery, GoiMuc, ListCount, MucXong } from "@/lib/store";
 import { GalleryCard } from "./GalleryCard";
@@ -37,6 +37,51 @@ const TIEN_DO: { key: TienDo; ten: string }[] = [
 
 function tienDoCua(g: Gallery, mucXong: MucXong[]): TienDo {
   return mucXong.some((m) => m.galleryId === g.id) ? "xong" : "chua";
+}
+
+/*
+  LỌC THEO HẠN TRẢ ẢNH KHÁCH HẸN — anh yêu cầu 14/12/2026.
+
+  Nguồn là `MucXong.hanLay`: ngày khách tự khai lúc bấm "đã chọn xong" ở thư
+  mục file gốc hình cổng / album (nguyên tắc 66). Đây là thứ KHÁCH hẹn, khác
+  hẳn `Gallery.expiresAt` ("Hạn giữ ảnh") vốn là mốc studio định dọn Drive —
+  hai cái đó trước giờ hay bị gọi lẫn, nên ghi rõ ở đây.
+
+  Nhà nào chưa báo xong thì chưa được hỏi ngày, nên không có hạn và không rơi
+  vào nút nào cả. Đó không phải thiếu sót: chưa chọn xong thì chưa có gì để
+  trả, nhóm "Chưa chọn xong" bên trái mới là chỗ nhìn mấy nhà đó.
+
+  Ba nút chứ không nhiều hơn: hàng này đã mang 2 nút tiến độ và hơn chục mã
+  album, nhồi thêm "trong 7 ngày", "tháng này"… là hàng lọc dài hơn cả lưới
+  thẻ. Ngưỡng 3 ngày lấy đúng ngưỡng vàng của trang Hậu kỳ, để hai trang nói
+  cùng một thứ tiếng.
+*/
+type HanLoc = "tre" | "gap" | "co";
+const HAN_LOC: { key: HanLoc; ten: string; cham: string }[] = [
+  { key: "tre", ten: "Trễ hạn", cham: "bg-red-500" },
+  { key: "gap", ten: "Trong 3 ngày", cham: "bg-amber-500" },
+  { key: "co", ten: "Có hẹn hạn", cham: "bg-fg-faint" },
+];
+
+/**
+ * Hạn SỚM NHẤT trong các thư mục nhà này đã hẹn; null = chưa hẹn ngày nào.
+ *
+ * Một album nhiều thư mục có thể mang nhiều hạn — lấy cái gần nhất, vì đó là
+ * mốc phải chạy theo. Bày mốc xa hơn ra là tự ru ngủ (cùng lẽ với trang Hậu kỳ).
+ */
+function hanCua(g: Gallery, mucXong: MucXong[]): string | null {
+  const ds = mucXong
+    .filter((m) => m.galleryId === g.id && m.hanLay)
+    .map((m) => m.hanLay as string)
+    .sort();
+  return ds[0] ?? null;
+}
+
+function hopHan(han: string | null, loc: HanLoc): boolean {
+  if (!han) return false;
+  if (loc === "co") return true;
+  const n = soNgayToiHan(han);
+  return loc === "tre" ? n < 0 : n >= 0 && n <= 3;
 }
 
 /** Hien bao nhieu the truoc khi phai bam "xem them". */
@@ -117,6 +162,7 @@ export function AlbumList({
   const [nhan, setNhan] = useState<string | null>(null);
   const [moc, setMoc] = useState<MocLoc>(null);
   const [tienDo, setTienDo] = useState<TienDo | null>(null);
+  const [hanLoc, setHanLoc] = useState<HanLoc | null>(null);
   const [hienBaoNhieu, setHienBaoNhieu] = useState(TRANG);
 
   // Go nhanh tren danh sach dai thi de giat; deferred cho phan go muot truoc,
@@ -130,6 +176,7 @@ export function AlbumList({
         chu: kho_chu(g),
         tu: cac_tu(g),
         tienDo: tienDoCua(g, mucXong),
+        han: hanCua(g, mucXong),
       })),
     [galleries, mucXong],
   );
@@ -159,6 +206,17 @@ export function AlbumList({
 
     if (tienDo) ds = ds.filter((m) => m.tienDo === tienDo);
 
+    if (hanLoc) {
+      ds = ds.filter((m) => hopHan(m.han, hanLoc));
+      /*
+        Bật lọc hạn thì XẾP THEO HẠN GẦN NHẤT, không giữ thứ tự ngày tạo link.
+        Lọc ra hai chục nhà rồi bày theo ngày tạo thì vẫn phải dò từng thẻ xem
+        nhà nào gấp — đúng câu hỏi vừa bấm nút để hỏi. Chỉ đổi thứ tự khi nút
+        này đang bật; bỏ nút ra là về đúng thứ tự cũ.
+      */
+      ds = [...ds].sort((a, b) => (a.han ?? "").localeCompare(b.han ?? ""));
+    }
+
     if (nhan) {
       // So khop theo dau tu, khong phai chuoi con: "hc" khop "hc Ngọc Thơ"
       // nhung khong khop "thach" — tranh ket qua thua.
@@ -173,7 +231,17 @@ export function AlbumList({
     }
 
     return ds.map((m) => m.g);
-  }, [chiMuc, moc, nhan, tienDo, tuKhoaCho]);
+  }, [chiMuc, moc, nhan, tienDo, hanLoc, tuKhoaCho]);
+
+  /* Số trên từng nút hạn — đếm trên cả kho, không đếm sau các bộ lọc khác, để
+     con số không nhảy mỗi lần bấm một mã album. Giống hệt hàng tiến độ. */
+  const soTheoHan = useMemo(
+    () =>
+      Object.fromEntries(
+        HAN_LOC.map((h) => [h.key, chiMuc.filter((m) => hopHan(m.han, h.key)).length]),
+      ) as Record<HanLoc, number>,
+    [chiMuc],
+  );
 
   const countsOf = (galleryId: string) =>
     counts.filter((c) => c.galleryId === galleryId);
@@ -181,11 +249,13 @@ export function AlbumList({
     Boolean(nhan) ||
     Boolean(moc) ||
     Boolean(tienDo) ||
+    Boolean(hanLoc) ||
     tuKhoa.trim().length > 0;
 
   const boHetLoc = () => {
     setNhan(null);
     setTienDo(null);
+    setHanLoc(null);
     setTuKhoa("");
     doiMoc(null);
   };
@@ -302,6 +372,44 @@ export function AlbumList({
               </button>
             );
           })}
+          {/*
+            Nút nào đếm ra 0 thì KHÔNG dựng — hàng lọc này vốn đã dài. Không
+            nhà nào trễ hạn là tin tốt, đừng chiếm một ô để nói điều đó; và
+            tiệm chưa có nhà nào hẹn ngày thì cả ba nút biến mất, hàng lọc y
+            như trước khi có tính năng này. Cùng cách hàng mã album đang làm.
+          */}
+          {soTheoHan.co > 0 && (
+            <span aria-hidden className="mx-1 h-5 w-px bg-line-strong" />
+          )}
+          {HAN_LOC.filter((h) => soTheoHan[h.key] > 0).map((h) => {
+            const dang = hanLoc === h.key;
+            return (
+              <button
+                key={h.key}
+                type="button"
+                aria-pressed={dang}
+                title={
+                  h.key === "co"
+                    ? "Nhà đã hẹn ngày cần lấy hình"
+                    : h.key === "tre"
+                      ? "Đã qua ngày khách hẹn lấy hình"
+                      : "Khách hẹn lấy hình trong 3 ngày tới"
+                }
+                onClick={() => {
+                  setHanLoc(dang ? null : h.key);
+                  setHienBaoNhieu(TRANG);
+                }}
+                className={`flex min-h-8 items-center gap-1.5 rounded-full border px-3 text-xs tracking-wide transition ${
+                  dang
+                    ? "border-transparent bg-fg text-bg"
+                    : "border-line-strong bg-bg-raised text-fg-muted hover:border-accent hover:text-fg"
+                }`}
+              >
+                <span aria-hidden className={`size-1.5 rounded-full ${h.cham}`} />
+                {h.ten} <span className="opacity-60">{soTheoHan[h.key]}</span>
+              </button>
+            );
+          })}
           {nhanCoDung.length > 0 && (
             <span aria-hidden className="mx-1 h-5 w-px bg-line-strong" />
           )}
@@ -351,8 +459,8 @@ export function AlbumList({
             <div className="mt-10 text-center">
               <p className="font-display text-2xl">Không tìm thấy album nào</p>
               <p className="mt-2 text-sm text-fg-muted">
-                Thử gõ ít chữ hơn, bỏ mã lọc hay nút tiến độ, hoặc chọn tháng
-                khác. Ô tìm không cần gõ dấu.
+                Thử gõ ít chữ hơn, bỏ mã lọc, nút tiến độ hay nút hạn trả ảnh,
+                hoặc chọn tháng khác. Ô tìm không cần gõ dấu.
               </p>
               {dangLoc && (
                 <button type="button" onClick={boHetLoc} className="btn mt-5">
