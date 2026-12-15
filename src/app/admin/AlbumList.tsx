@@ -1,6 +1,6 @@
 "use client";
 
-import { useDeferredValue, useMemo, useState, type ReactNode } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { boDau as bo_dau, soNgayToiHan } from "@/lib/constants";
 import { MA_ALBUM, type MaAlbum } from "@/lib/maAlbum";
 import type { BiaMuc, Gallery, GoiMuc, ListCount, MucXong } from "@/lib/store";
@@ -243,6 +243,39 @@ export function AlbumList({
     [chiMuc],
   );
 
+  /*
+    DẢI MỜ Ở MÉP TRÊN Ô CUỘN — anh yêu cầu 15/12/2026.
+
+    Thẻ album cuộn lên bị mép ô cuộn chặt phẳng ngang giữa ảnh bìa, nhìn như
+    thẻ bị cắt cụt. Cho nó mờ dần vào mép thì mắt hiểu ngay là "còn nữa ở
+    trên", không phải thẻ hỏng.
+
+    BẬT THEO TRẠNG THÁI CUỘN, không bật sẵn: để sẵn thì lúc chưa cuộn hàng
+    thẻ đầu tiên cũng bị mờ mép trên — mờ một thứ không hề bị che.
+
+    Ghi vào `data-da-cuon` qua ref chứ không qua `useState`: đặt state ở đây
+    là mỗi lần vượt mốc lại dựng lại cả 24 thẻ `GalleryCard`.
+
+    Lớp mask khoá sau `2xl:` vì dưới 1536px ô này KHÔNG cuộn — cả trang cuộn,
+    hàng nút trôi theo, không có gì bị che nên không có gì phải làm mờ. Thiếu
+    `2xl:` thì cuộn ở màn rộng rồi thu nhỏ cửa sổ là dải mờ dính lại trên một
+    lưới đứng yên.
+  */
+  const oCuon = useRef<HTMLDivElement>(null);
+  const doCuon = () => {
+    const d = oCuon.current;
+    if (d) d.dataset.daCuon = d.scrollTop > 4 ? "1" : "";
+  };
+  /*
+    Lọc lại làm danh sách ngắn đi thì trình duyệt tự kéo `scrollTop` xuống,
+    nhưng không phải lúc nào cũng bắn `scroll` — đo lại cho chắc, không thì
+    dải mờ kẹt lại trên một lưới đang ở đầu.
+  */
+  useEffect(() => {
+    const d = oCuon.current;
+    if (d) d.dataset.daCuon = d.scrollTop > 4 ? "1" : "";
+  }, [ketQua]);
+
   const countsOf = (galleryId: string) =>
     counts.filter((c) => c.galleryId === galleryId);
   const dangLoc =
@@ -460,7 +493,11 @@ export function AlbumList({
           cắt ngang ảnh bìa ngay dưới chữ. Đặt ngoài thì khoảng trống đứng yên
           dù cuộn tới đâu.
         */}
-        <div className="mt-5 2xl:min-h-0 2xl:flex-1 2xl:overflow-y-auto 2xl:pr-1 2xl:pb-2">
+        <div
+          ref={oCuon}
+          onScroll={doCuon}
+          className="mt-5 2xl:data-[da-cuon=1]:[mask-image:linear-gradient(to_bottom,transparent_0,#000_28px)] 2xl:min-h-0 2xl:flex-1 2xl:overflow-y-auto 2xl:pr-1 2xl:pb-2"
+        >
           {ketQua.length === 0 ? (
             <div className="mt-5 text-center">
               <p className="font-display text-2xl">Không tìm thấy album nào</p>
