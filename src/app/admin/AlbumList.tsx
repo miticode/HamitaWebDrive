@@ -453,10 +453,16 @@ export function AlbumList({
 
           `pr-1` chừa chỗ cho thanh cuộn khỏi đè lên mép thẻ; `pb-2` để hàng
           thẻ cuối không dính sát đáy.
+
+          KHOẢNG CÁCH VỚI HÀNG NÚT nằm Ở ĐÂY, ngoài ô cuộn — anh báo 15/12/2026.
+          Trước nó là `mt-5` của chính lưới thẻ, tức NẰM TRONG vùng cuộn: cuộn
+          xuống một cái là nó trôi lên mất, thẻ dính thẳng vào hàng nút và bị
+          cắt ngang ảnh bìa ngay dưới chữ. Đặt ngoài thì khoảng trống đứng yên
+          dù cuộn tới đâu.
         */}
-        <div className="2xl:min-h-0 2xl:flex-1 2xl:overflow-y-auto 2xl:pr-1 2xl:pb-2">
+        <div className="mt-5 2xl:min-h-0 2xl:flex-1 2xl:overflow-y-auto 2xl:pr-1 2xl:pb-2">
           {ketQua.length === 0 ? (
-            <div className="mt-10 text-center">
+            <div className="mt-5 text-center">
               <p className="font-display text-2xl">Không tìm thấy album nào</p>
               <p className="mt-2 text-sm text-fg-muted">
                 Thử gõ ít chữ hơn, bỏ mã lọc, nút tiến độ hay nút hạn trả ảnh,
@@ -470,7 +476,7 @@ export function AlbumList({
             </div>
           ) : (
             <>
-              <div className="mt-5 grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
+              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
                 {ketQua.slice(0, hienBaoNhieu).map((g) => (
                   <GalleryCard
                     key={g.id}
