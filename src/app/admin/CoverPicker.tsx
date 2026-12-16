@@ -201,7 +201,7 @@ export function CoverPicker({
           hon ca hop thoai.
         */}
         {mucs.length > 0 && (
-          <div className="overflow-x-auto border-b border-line px-5 py-3">
+          <div className="shrink-0 overflow-x-auto border-b border-line px-5 py-3">
             <div className="flex w-max items-center gap-2">
               <span className="shrink-0 pr-1 text-xs text-fg-muted">Đặt bìa cho</span>
               {[{ id: CA_ALBUM, ten: "Cả album", soAnh: total }, ...mucs].map((m) => {
