@@ -1,10 +1,10 @@
 import { createHash } from "node:crypto";
 import { getPrisma } from "@/lib/db";
-import { chu, docAppSheet, giaTri, lucSuaFileAppSheet } from "@/lib/appsheet";
+import { chu, docAppSheet, giaTri } from "@/lib/appsheet";
 import { chuanSoDienThoai } from "@/lib/nhanVienChung";
 import { loaiTuAppSheet } from "@/lib/dichVuChung";
 import { tachTrangThai } from "@/lib/hopDongChung";
-import { docMoc, ghiMoc } from "@/lib/moc";
+import { ghiMoc } from "@/lib/moc";
 import { ghiNhatKy } from "@/lib/nhatKy";
 import { sinhDauViecKhiDongBo, type SoSinhViec } from "@/lib/sinhDauViec";
 
@@ -28,12 +28,47 @@ import { sinhDauViecKhiDongBo, type SoSinhViec } from "@/lib/sinhDauViec";
  *
  * Mã dịch vụ mới bên AppSheet thì THÊM vào bảng Dịch vụ, không sửa mục đã có
  * (bảng đó sửa được trên web).
+ *
+ * ━━ ĐỒNG BỘ AN TOÀN — anh yêu cầu 16/12/2026 ━━
+ *
+ * Bản cũ: bên AppSheet sửa dòng nào là chép đè nguyên dòng đó lên web, bất kể
+ * web đã sửa gì. Đo 16/12 nếu bấm thì 154 hợp đồng, 213 đầu việc, 37 dòng
+ * lương bị đè; 15 hợp đồng vừa đổi bước trên web bị kéo về bước cũ (có nhà
+ * lùi từ bước 10 về bước 2). Anh kể lần trước bấm là "mất hết phải làm lại".
+ *
+ * Giờ có BA CHẾ ĐỘ (`CheDo`):
+ *  - "xem"      — chỉ đọc, đếm. Nút "Đồng bộ ngay" luôn chạy chế độ này trước
+ *                 rồi mới hỏi anh.
+ *  - "them"     — CHỈ THÊM dòng mới. Không sửa dòng nào, không đánh dấu mất.
+ *  - "them-sua" — thêm, và cập nhật những dòng AppSheet sửa mà WEB CHƯA ĐỤNG.
+ *
+ * Ở CẢ HAI chế độ ghi, dòng web đã sửa KHÔNG BAO GIỜ bị đè. Biết web đã sửa
+ * hay chưa mà không cần thêm cột: `bamAppSheet` là vân tay bản AppSheet lúc
+ * chép. Tính vân tay của bản ĐANG NẰM TRÊN WEB theo đúng các cột ấy — trùng
+ * thì web chưa đụng, lệch thì có người đã sửa (`banWeb`). Lệch vì lý do kỹ
+ * thuật nào đó (kiểu dữ liệu khác) thì cũng rơi vào "giữ bản web" — sai về
+ * phía an toàn.
  */
 
-export type SoDongBo = { them: number; sua: number; mat: number; boQua: number };
+export type CheDo = "xem" | "them" | "them-sua";
+
+export type SoDongBo = {
+  /** Dòng mới bên AppSheet (xem trước: SẼ thêm). */
+  them: number;
+  /** Đã cập nhật — chỉ chế độ "them-sua". */
+  sua: number;
+  /** AppSheet đã sửa, web chưa đụng — cập nhật được nếu chọn "them-sua". */
+  choSua: number;
+  /** AppSheet đã sửa mà web CŨNG đã sửa — giữ bản web, không đè. */
+  giuWeb: number;
+  /** Dòng mới trùng một dòng làm tay trên web (chấm công cùng người cùng ngày) — bỏ. */
+  trungWeb: number;
+  /** Biến mất bên AppSheet — chỉ "them-sua" mới đánh dấu. */
+  mat: number;
+  boQua: number;
+};
 export type KetQuaDongBo = {
-  /** File AppSheet không đổi từ lần chép trước — không tải, không ghi gì. */
-  khongDoi: boolean;
+  che: CheDo;
   dichVuThem: number;
   bang: {
     khachHang: SoDongBo;
@@ -59,7 +94,6 @@ export type KetQuaDongBo = {
   giay: number;
 };
 
-const KHONG: SoDongBo = { them: 0, sua: 0, mat: 0, boQua: 0 };
 
 /* ── Chuyển ô AppSheet ─────────────────────────────────────────────────── */
 
@@ -100,10 +134,22 @@ type Nguon<T> = { ma: string; data: T };
 type DongCu = { id: string; ma: string | null; bamAppSheet: string | null; matBenAppSheet: Date | null };
 /** Ba thao tác Prisma dùng tới — mỗi bảng một kiểu nên nhận lỏng ở đây. */
 type UyQuyen = {
+  findMany(a: unknown): Promise<Record<string, unknown>[]>;
   createMany(a: unknown): Promise<unknown>;
   update(a: unknown): Promise<unknown>;
   updateMany(a: unknown): Promise<unknown>;
 };
+
+/**
+ * Bản ĐANG NẰM TRÊN WEB của một dòng, rút đúng những cột bản AppSheet có và
+ * cùng thứ tự — để `bam()` của nó so được với `bamAppSheet`. Cột bản AppSheet
+ * để trống (`undefined`) thì bỏ, y như `JSON.stringify` bỏ khi tính vân tay.
+ */
+function banWeb(dong: Record<string, unknown>, data: object): Record<string, unknown> {
+  const o: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(data)) if (v !== undefined) o[k] = dong[k] ?? null;
+  return o;
+}
 
 async function chepBang<T extends object>(
   uy: UyQuyen,
@@ -111,14 +157,17 @@ async function chepBang<T extends object>(
   nguon: Nguon<T>[],
   cu: DongCu[],
   bay: Date,
+  che: CheDo,
   boQua = 0,
-): Promise<SoDongBo> {
+  trungWeb?: (data: T) => boolean,
+): Promise<SoDongBo & { moi: string[] }> {
   const cuTheoMa = new Map<string, DongCu>();
   for (const c of cu) if (c.ma) cuTheoMa.set(c.ma, c);
 
   const daThay = new Set<string>();
   const them: { ma: string; data: T; bam: string }[] = [];
-  const sua: { id: string; data: T; bam: string }[] = [];
+  const doiBenAS: { c: DongCu; data: T; bam: string }[] = [];
+  let trung = 0;
   for (const n of nguon) {
     if (daThay.has(n.ma)) {
       boQua++;
@@ -127,64 +176,109 @@ async function chepBang<T extends object>(
     daThay.add(n.ma);
     const b = bam(n.data);
     const c = cuTheoMa.get(n.ma);
-    if (!c) them.push({ ma: n.ma, data: n.data, bam: b });
-    else if (c.bamAppSheet !== b || c.matBenAppSheet) sua.push({ id: c.id, data: n.data, bam: b });
+    if (!c) {
+      if (trungWeb?.(n.data)) trung++;
+      else them.push({ ma: n.ma, data: n.data, bam: b });
+    } else if (c.bamAppSheet !== b || c.matBenAppSheet) doiBenAS.push({ c, data: n.data, bam: b });
   }
   const mat = cu.filter((c) => c.ma && c.bamAppSheet && !c.matBenAppSheet && !daThay.has(c.ma)).map((c) => c.id);
 
-  for (let i = 0; i < them.length; i += 1000) {
-    await uy.createMany({
-      data: them.slice(i, i + 1000).map((x) => ({ ...x.data, [khoa]: x.ma, bamAppSheet: x.bam })),
-      // Hai lượt chạy chồng nhau (lịch đêm + nút bấm) thì lượt sau tự bỏ dòng đã có.
-      skipDuplicates: true,
-    });
+  /*
+    Dòng AppSheet đã đổi: đọc bản web của đúng những dòng đó để chia ba nhóm.
+    Chỉ đọc nhóm này, không đọc cả bảng — thường vài chục tới vài trăm dòng.
+  */
+  const banTrenWeb = new Map<string, Record<string, unknown>>();
+  for (let i = 0; i < doiBenAS.length; i += 1000) {
+    const ids = doiBenAS.slice(i, i + 1000).map((x) => x.c.id);
+    for (const d of await uy.findMany({ where: { id: { in: ids } } })) banTrenWeb.set(d.id as string, d);
   }
-  for (let i = 0; i < sua.length; i += 10) {
-    await Promise.all(
-      sua.slice(i, i + 10).map((x) =>
-        uy.update({ where: { id: x.id }, data: { ...x.data, bamAppSheet: x.bam, matBenAppSheet: null } }),
-      ),
-    );
+  /** Web đã y như bản AppSheet mới — chỉ cần ghi lại vân tay, nội dung không đổi. */
+  const dauVet: { id: string; bam: string }[] = [];
+  const choSua: { id: string; data: T; bam: string }[] = [];
+  let giuWeb = 0;
+  for (const x of doiBenAS) {
+    const dong = banTrenWeb.get(x.c.id);
+    const vanTayWeb = dong ? bam(banWeb(dong, x.data)) : null;
+    if (vanTayWeb === x.bam) dauVet.push({ id: x.c.id, bam: x.bam });
+    else if (vanTayWeb && vanTayWeb === x.c.bamAppSheet) choSua.push({ id: x.c.id, data: x.data, bam: x.bam });
+    else giuWeb++;
   }
-  for (let i = 0; i < mat.length; i += 1000) {
-    await uy.updateMany({ where: { id: { in: mat.slice(i, i + 1000) } }, data: { matBenAppSheet: bay } });
+
+  if (che !== "xem") {
+    for (let i = 0; i < them.length; i += 1000) {
+      await uy.createMany({
+        data: them.slice(i, i + 1000).map((x) => ({ ...x.data, [khoa]: x.ma, bamAppSheet: x.bam })),
+        // Hai lượt bấm chồng nhau thì lượt sau tự bỏ dòng đã có.
+        skipDuplicates: true,
+      });
+    }
+    /* Nội dung không đổi gì — an toàn ở cả hai chế độ ghi. */
+    for (let i = 0; i < dauVet.length; i += 10) {
+      await Promise.all(
+        dauVet.slice(i, i + 10).map((x) =>
+          uy.update({ where: { id: x.id }, data: { bamAppSheet: x.bam, matBenAppSheet: null } }),
+        ),
+      );
+    }
   }
-  return { them: them.length, sua: sua.length, mat: mat.length, boQua };
+  if (che === "them-sua") {
+    for (let i = 0; i < choSua.length; i += 10) {
+      await Promise.all(
+        choSua.slice(i, i + 10).map((x) =>
+          uy.update({ where: { id: x.id }, data: { ...x.data, bamAppSheet: x.bam, matBenAppSheet: null } }),
+        ),
+      );
+    }
+    for (let i = 0; i < mat.length; i += 1000) {
+      await uy.updateMany({ where: { id: { in: mat.slice(i, i + 1000) } }, data: { matBenAppSheet: bay } });
+    }
+  }
+  return {
+    them: them.length,
+    sua: che === "them-sua" ? choSua.length : 0,
+    choSua: choSua.length,
+    giuWeb,
+    trungWeb: trung,
+    mat: mat.length,
+    boQua,
+    moi: them.map((x) => x.ma),
+  };
 }
 
 /* ── Chạy ──────────────────────────────────────────────────────────────── */
 
-export async function dongBoAppSheet(nguoiTen = "Đồng bộ tự động"): Promise<KetQuaDongBo> {
+export async function dongBoAppSheet(
+  che: CheDo,
+  nguoiTen = "Quản lý bấm đồng bộ",
+): Promise<KetQuaDongBo> {
   const batDau = Date.now();
+  const ghi = che !== "xem";
 
   /*
-    Không đổi thì thôi. Lịch chạy mỗi giờ mà lượt nào cũng tải cả tệp 30.000
-    dòng về chỉ để so ra "y như cũ" thì phí — hỏi Drive đúng một câu "file sửa
-    lần cuối lúc nào" là biết. Hỏi không được (mất mạng, mất quyền) thì cứ chép
-    như thường: thà làm thừa còn hơn bỏ sót hợp đồng mới.
+    BỎ LỐI TẮT "file AppSheet không đổi thì thôi" (16/12/2026). Lối tắt ấy so
+    giờ sửa file với mốc lần chép trước — mà giờ một lượt "chỉ thêm" vẫn đặt
+    mốc, nên lượt "thêm + cập nhật" sau đó sẽ tưởng không có gì để làm. Nút chỉ
+    còn bấm tay nên tải file mỗi lần (đo 16/12: 7 giây) là chấp nhận được.
   */
-  const lucSua = await lucSuaFileAppSheet();
-  const lanTruoc = await docMoc("dongBoAppSheet");
-  if (lucSua && lanTruoc && lucSua <= lanTruoc) {
-    /*
-      VẪN SINH ĐẦU VIỆC dù tệp AppSheet không đổi — đây đúng là cảnh hay gặp:
-      anh vừa khai xong bảng đầu việc cho một gói rồi bấm "Đồng bộ ngay". Bỏ
-      qua ở nhánh này thì bảng vừa khai không sinh được gì, nhìn như hỏng.
-
-      Rẻ: không có gì để làm thì chỉ tốn hai câu hỏi database.
-    */
-    return {
-      khongDoi: true,
-      dichVuThem: 0,
-      viecTuSinh: await sinhDauViecKhiDongBo(),
-      bang: { khachHang: KHONG, hopDong: KHONG, chiTiet: KHONG, phieuThu: KHONG, lich: KHONG, congViec: KHONG, chi: KHONG, chamCong: KHONG, donTu: KHONG, danhGia: KHONG, kyLuong: KHONG, luongNV: KHONG, tiemNang: KHONG, buoc: KHONG, taiLieu: KHONG, suCo: KHONG },
-      giay: Math.round((Date.now() - batDau) / 1000),
-    };
-  }
-
   const bang = await docAppSheet();
   const prisma = getPrisma();
   const bay = new Date();
+  const chep = <T extends object>(
+    uy: UyQuyen,
+    khoa: "maAppSheet" | "maHD",
+    nguon: Nguon<T>[],
+    cu: DongCu[],
+    boQua = 0,
+    trungWeb?: (data: T) => boolean,
+  ) => chepBang(uy, khoa, nguon, cu, bay, che, boQua, trungWeb);
+  /**
+   * Lúc XEM TRƯỚC, dòng mới chưa nằm trong database nên tra mã ra không có
+   * id — dòng con của nó (chi tiết của hợp đồng mới…) sẽ bị đếm nhầm là
+   * "không ghép được". Gán tạm một id giả cho đủ phép đếm; không bao giờ ghi.
+   */
+  const giaId = (m: Map<string | null, string>, moi: string[]) => {
+    if (!ghi) for (const x of moi) m.set(x, `xem:${x}`);
+  };
 
   /* 0. Mã dịch vụ mới — chỉ thêm. */
   const dvCo = new Set((await prisma.dichVu.findMany({ select: { maDV: true } })).map((d) => d.maDV));
@@ -205,7 +299,7 @@ export async function dongBoAppSheet(nguoiTen = "Đồng bộ tự động"): Pr
       hinhAppSheet: chu(d["Hình ảnh"]),
     });
   }
-  if (dvMoi.length) await prisma.dichVu.createMany({ data: dvMoi, skipDuplicates: true });
+  if (ghi && dvMoi.length) await prisma.dichVu.createMany({ data: dvMoi, skipDuplicates: true });
   const dvTheoMa = new Map((await prisma.dichVu.findMany({ select: { id: true, maDV: true } })).map((d) => [d.maDV, d.id]));
 
   /* 1. Khách hàng. */
@@ -225,18 +319,18 @@ export async function dongBoAppSheet(nguoiTen = "Đồng bộ tự động"): Pr
       },
     }];
   });
-  const kh = await chepBang(
+  const kh = await chep(
     prisma.khachHang as unknown as UyQuyen,
     "maAppSheet",
     nguonKH,
     (await prisma.khachHang.findMany({ select: { id: true, maAppSheet: true, bamAppSheet: true, matBenAppSheet: true } }))
       .map((c) => ({ ...c, ma: c.maAppSheet })),
-    bay,
   );
   const khTheoMa = new Map(
     (await prisma.khachHang.findMany({ where: { maAppSheet: { not: null } }, select: { id: true, maAppSheet: true } }))
       .map((k) => [k.maAppSheet!, k.id]),
-  );
+  ) as Map<string | null, string>;
+  giaId(khTheoMa, kh.moi);
 
   /* 2. Hợp đồng. */
   const nguonHD = bang("Hợp đồng").flatMap((d) => {
@@ -266,15 +360,15 @@ export async function dongBoAppSheet(nguoiTen = "Đồng bộ tự động"): Pr
       },
     }];
   });
-  const hd = await chepBang(
+  const hd = await chep(
     prisma.hopDong as unknown as UyQuyen,
     "maHD",
     nguonHD,
     (await prisma.hopDong.findMany({ select: { id: true, maHD: true, bamAppSheet: true, matBenAppSheet: true } }))
       .map((c) => ({ ...c, ma: c.maHD })),
-    bay,
   );
-  const hdTheoMa = new Map((await prisma.hopDong.findMany({ select: { id: true, maHD: true } })).map((h) => [h.maHD, h.id]));
+  const hdTheoMa = new Map((await prisma.hopDong.findMany({ select: { id: true, maHD: true } })).map((h) => [h.maHD, h.id])) as Map<string | null, string>;
+  giaId(hdTheoMa, hd.moi);
 
   /* 3. Chi tiết hợp đồng — dòng không ghép được hợp đồng thì bỏ (bên AppSheet có 2 dòng trống mã HĐ). */
   let ctBoQua = 0;
@@ -306,13 +400,12 @@ export async function dongBoAppSheet(nguoiTen = "Đồng bộ tự động"): Pr
       },
     }];
   });
-  const ct = await chepBang(
+  const ct = await chep(
     prisma.chiTietHopDong as unknown as UyQuyen,
     "maAppSheet",
     nguonCT,
     (await prisma.chiTietHopDong.findMany({ select: { id: true, maAppSheet: true, bamAppSheet: true, matBenAppSheet: true } }))
       .map((c) => ({ ...c, ma: c.maAppSheet })),
-    bay,
     ctBoQua,
   );
 
@@ -338,13 +431,12 @@ export async function dongBoAppSheet(nguoiTen = "Đồng bộ tự động"): Pr
       },
     }];
   });
-  const thu = await chepBang(
+  const thu = await chep(
     prisma.phieuThu as unknown as UyQuyen,
     "maAppSheet",
     nguonThu,
     (await prisma.phieuThu.findMany({ select: { id: true, maAppSheet: true, bamAppSheet: true, matBenAppSheet: true } }))
       .map((c) => ({ ...c, ma: c.maAppSheet })),
-    bay,
   );
 
   /* 5. Lịch chụp. */
@@ -365,19 +457,19 @@ export async function dongBoAppSheet(nguoiTen = "Đồng bộ tự động"): Pr
       },
     }];
   });
-  const lich = await chepBang(
+  const lich = await chep(
     prisma.lichChup as unknown as UyQuyen,
     "maAppSheet",
     nguonLich,
     (await prisma.lichChup.findMany({ select: { id: true, maAppSheet: true, bamAppSheet: true, matBenAppSheet: true } }))
       .map((c) => ({ ...c, ma: c.maAppSheet })),
-    bay,
   );
 
   /* 6. Đầu việc — ghép về dòng chi tiết hợp đồng đã chép ở bước 3. */
   const ctTheoMa = new Map(
     (await prisma.chiTietHopDong.findMany({ select: { id: true, maAppSheet: true } })).map((c) => [c.maAppSheet, c.id]),
-  );
+  ) as Map<string | null, string>;
+  giaId(ctTheoMa, ct.moi);
   const nguonViec = bang("Tiến độ công việc").flatMap((d) => {
     const m = ma(d["ID"]);
     if (!m) return [];
@@ -401,13 +493,12 @@ export async function dongBoAppSheet(nguoiTen = "Đồng bộ tự động"): Pr
       },
     }];
   });
-  const congViec = await chepBang(
+  const congViec = await chep(
     prisma.congViec as unknown as UyQuyen,
     "maAppSheet",
     nguonViec,
     (await prisma.congViec.findMany({ select: { id: true, maAppSheet: true, bamAppSheet: true, matBenAppSheet: true } }))
       .map((c) => ({ ...c, ma: c.maAppSheet })),
-    bay,
   );
 
   /*
@@ -440,13 +531,12 @@ export async function dongBoAppSheet(nguoiTen = "Đồng bộ tự động"): Pr
       },
     }];
   });
-  const chi = await chepBang(
+  const chi = await chep(
     prisma.chiTieu as unknown as UyQuyen,
     "maAppSheet",
     nguonChi,
     (await prisma.chiTieu.findMany({ select: { id: true, maAppSheet: true, bamAppSheet: true, matBenAppSheet: true } }))
       .map((c) => ({ ...c, ma: c.maAppSheet })),
-    bay,
   );
 
   /*
@@ -482,13 +572,23 @@ export async function dongBoAppSheet(nguoiTen = "Đồng bộ tự động"): Pr
       },
     }];
   });
-  const chamCong = await chepBang(
+  /*
+    Chấm công làm TRÊN WEB (không mã AppSheet) — thêm 16/12/2026. Người nào
+    ngày nào đã chấm trên web thì lượt chấm bên AppSheet cùng người cùng ngày
+    KHÔNG chép sang nữa: chép là ngày đó tính công hai lần, lương sai.
+  */
+  const chamTrenWeb = new Set(
+    (await prisma.chamCong.findMany({ where: { maAppSheet: null }, select: { maNV: true, ngay: true } }))
+      .map((c) => `${c.maNV}|${c.ngay}`),
+  );
+  const chamCong = await chep(
     prisma.chamCong as unknown as UyQuyen,
     "maAppSheet",
     nguonCham,
     (await prisma.chamCong.findMany({ select: { id: true, maAppSheet: true, bamAppSheet: true, matBenAppSheet: true } }))
       .map((c) => ({ ...c, ma: c.maAppSheet })),
-    bay,
+    0,
+    (d) => !!d.maNV && chamTrenWeb.has(`${d.maNV}|${d.ngay}`),
   );
 
   /* 9–12. Bon bang NHAN SU (them 13/11/2026 — dot 5). */
@@ -520,11 +620,10 @@ export async function dongBoAppSheet(nguoiTen = "Đồng bộ tự động"): Pr
       },
     }];
   });
-  const donTu = await chepBang(
+  const donTu = await chep(
     prisma.donTu as unknown as UyQuyen, "maAppSheet", nguonDon,
     (await prisma.donTu.findMany({ select: { id: true, maAppSheet: true, bamAppSheet: true, matBenAppSheet: true } }))
       .map((c) => ({ ...c, ma: c.maAppSheet })),
-    bay,
   );
 
   const nguonDG = bang("Đánh giá").flatMap((d) => {
@@ -546,11 +645,10 @@ export async function dongBoAppSheet(nguoiTen = "Đồng bộ tự động"): Pr
       },
     }];
   });
-  const danhGia = await chepBang(
+  const danhGia = await chep(
     prisma.danhGia as unknown as UyQuyen, "maAppSheet", nguonDG,
     (await prisma.danhGia.findMany({ select: { id: true, maAppSheet: true, bamAppSheet: true, matBenAppSheet: true } }))
       .map((c) => ({ ...c, ma: c.maAppSheet })),
-    bay,
   );
 
   /*
@@ -580,11 +678,10 @@ export async function dongBoAppSheet(nguoiTen = "Đồng bộ tự động"): Pr
       },
     }];
   });
-  const kyLuong = await chepBang(
+  const kyLuong = await chep(
     prisma.kyLuong as unknown as UyQuyen, "maAppSheet", nguonKy,
     (await prisma.kyLuong.findMany({ select: { id: true, maAppSheet: true, bamAppSheet: true, matBenAppSheet: true } }))
       .map((c) => ({ ...c, ma: c.maAppSheet })),
-    bay,
   );
 
   const nguonLNV = bang("Lương nhân viên").flatMap((d) => {
@@ -615,11 +712,10 @@ export async function dongBoAppSheet(nguoiTen = "Đồng bộ tự động"): Pr
       },
     }];
   });
-  const luongNV = await chepBang(
+  const luongNV = await chep(
     prisma.luongNhanVien as unknown as UyQuyen, "maAppSheet", nguonLNV,
     (await prisma.luongNhanVien.findMany({ select: { id: true, maAppSheet: true, bamAppSheet: true, matBenAppSheet: true } }))
       .map((c) => ({ ...c, ma: c.maAppSheet })),
-    bay,
   );
 
   /* 13–16. Bon bang nho con lai (them 13/11/2026 — dot 6). */
@@ -653,11 +749,10 @@ export async function dongBoAppSheet(nguoiTen = "Đồng bộ tự động"): Pr
       },
     }];
   });
-  const tiemNang = await chepBang(
+  const tiemNang = await chep(
     prisma.khachTiemNang as unknown as UyQuyen, "maAppSheet", nguonTN,
     (await prisma.khachTiemNang.findMany({ select: { id: true, maAppSheet: true, bamAppSheet: true, matBenAppSheet: true } }))
       .map((c) => ({ ...c, ma: c.maAppSheet })),
-    bay,
   );
 
   /*
@@ -689,17 +784,21 @@ export async function dongBoAppSheet(nguoiTen = "Đồng bộ tự động"): Pr
     };
     const cu = buocCo.get(ten);
     if (!cu) {
-      await prisma.buocHopDong.create({ data: { ten, ...data } });
+      if (ghi) await prisma.buocHopDong.create({ data: { ten, ...data } });
       buocThem++;
     } else if (
       cu.thuTu !== data.thuTu || cu.truoc !== data.truoc || cu.sau !== data.sau ||
       cu.trachNhiem !== data.trachNhiem || cu.moTa !== data.moTa
     ) {
-      await prisma.buocHopDong.update({ where: { id: cu.id }, data });
+      /*
+        KHÔNG SỬA nữa (16/12/2026): web đổi tên, thứ tự, người chịu trách nhiệm
+        của bước được (`actionsDanhMuc.ts`), mà bảng này không có vân tay để
+        biết bên nào sửa. Lệch thì giữ bản web.
+      */
       buocSua++;
     } else buocBoQua++;
   }
-  const buoc: SoDongBo = { them: buocThem, sua: buocSua, mat: 0, boQua: buocBoQua };
+  const buoc: SoDongBo = { them: buocThem, sua: 0, choSua: 0, giuWeb: buocSua, trungWeb: 0, mat: 0, boQua: buocBoQua };
 
   /* 15. Tai lieu — khoa la cot "id" ben AppSheet. */
   const nguonTL = bang("Tài liệu").flatMap((d) => {
@@ -726,11 +825,10 @@ export async function dongBoAppSheet(nguoiTen = "Đồng bộ tự động"): Pr
       },
     }];
   });
-  const taiLieu = await chepBang(
+  const taiLieu = await chep(
     prisma.taiLieu as unknown as UyQuyen, "maAppSheet", nguonTL,
     (await prisma.taiLieu.findMany({ select: { id: true, maAppSheet: true, bamAppSheet: true, matBenAppSheet: true } }))
       .map((c) => ({ ...c, ma: c.maAppSheet })),
-    bay,
   );
 
   /*
@@ -757,11 +855,10 @@ export async function dongBoAppSheet(nguoiTen = "Đồng bộ tự động"): Pr
       },
     }];
   });
-  const suCo = await chepBang(
+  const suCo = await chep(
     prisma.suCo as unknown as UyQuyen, "maAppSheet", nguonSC,
     (await prisma.suCo.findMany({ select: { id: true, maAppSheet: true, bamAppSheet: true, matBenAppSheet: true } }))
       .map((c) => ({ ...c, ma: c.maAppSheet })),
-    bay,
     suCoBoQua,
   );
 
@@ -771,16 +868,33 @@ export async function dongBoAppSheet(nguoiTen = "Đồng bộ tự động"): Pr
     Đặt ở đây chứ không sớm hơn: nó cần cả hợp đồng, cả dòng chi tiết, cả lịch
     của lần chép này đã nằm trong database rồi mới tính đúng buổi được.
   */
-  const viecTuSinh = await sinhDauViecKhiDongBo();
+  /*
+    Xem trước: hợp đồng nào SẼ có đầu việc AppSheet sau lượt này — để phép
+    đếm dọn/sinh khớp với lúc ghi thật (xem `sinhDauViecKhiDongBo`).
+  */
+  const viecMoi = new Set(congViec.moi);
+  const hdSeCoViec = [
+    ...new Set(
+      nguonViec
+        .filter((n) => viecMoi.has(n.ma) && n.data.hopDongId && !n.data.hopDongId.startsWith("xem:"))
+        .map((n) => n.data.hopDongId as string),
+    ),
+  ];
+  const viecTuSinh = await sinhDauViecKhiDongBo(ghi ? undefined : { hdSeCoViec });
 
   const kq: KetQuaDongBo = {
-    khongDoi: false,
+    che,
     dichVuThem: dvMoi.length,
     viecTuSinh,
-    bang: { khachHang: kh, hopDong: hd, chiTiet: ct, phieuThu: thu, lich, congViec, chi, chamCong, donTu, danhGia, kyLuong, luongNV, tiemNang, buoc, taiLieu, suCo },
+    /* `moi` (danh sách mã dòng mới) chỉ dùng trong hàm này — không gửi ra trình duyệt. */
+    bang: Object.fromEntries(
+      Object.entries({ khachHang: kh, hopDong: hd, chiTiet: ct, phieuThu: thu, lich, congViec, chi, chamCong, donTu, danhGia, kyLuong, luongNV, tiemNang, buoc, taiLieu, suCo })
+        .map(([k, x]) => [k, { them: x.them, sua: x.sua, choSua: x.choSua, giuWeb: x.giuWeb, trungWeb: x.trungWeb, mat: x.mat, boQua: x.boQua }]),
+    ) as KetQuaDongBo["bang"],
     giay: Math.round((Date.now() - batDau) / 1000),
   };
 
+  if (!ghi) return kq;
   await ghiMoc("dongBoAppSheet", new Date());
 
   // Nhật ký chỉ ghi khi CÓ đổi — đêm nào cũng một dòng "không đổi gì" thì nhật ký ngập.
@@ -809,14 +923,16 @@ export async function dongBoAppSheet(nguoiTen = "Đồng bộ tự động"): Pr
   for (const [k, s] of Object.entries(kq.bang) as [keyof typeof CHU, SoDongBo][]) {
     if (s.them) so[`${CHU[k]} thêm`] = s.them;
     if (s.sua) so[`${CHU[k]} sửa`] = s.sua;
-    if (s.mat) so[`${CHU[k]} mất bên AppSheet`] = s.mat;
+    if (s.mat && che === "them-sua") so[`${CHU[k]} mất bên AppSheet`] = s.mat;
+    if (s.giuWeb) so[`${CHU[k]} giữ bản web`] = s.giuWeb;
+    if (s.trungWeb) so[`${CHU[k]} trùng web, bỏ`] = s.trungWeb;
   }
   if (Object.keys(so).length) {
     await ghiNhatKy({
       nguoi: { id: null, ten: nguoiTen },
       hanhDong: "dong-bo-appsheet",
       doiTuong: "HopDong",
-      chiTiet: { so },
+      chiTiet: { so, che },
     });
   }
   return kq;

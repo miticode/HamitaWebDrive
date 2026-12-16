@@ -129,9 +129,8 @@ function KhungKhach({
           */}
           {chepTuAppSheet && (
             <>
-              {" "}Nhà này <span className="text-fg-muted">chép từ AppSheet</span> — sửa ở đây giữ
-              được, nhưng nếu bên AppSheet cũng sửa nhà này thì lần bấm “Đồng bộ ngay” sau sẽ lấy
-              bản bên đó.
+              {" "}Nhà này <span className="text-fg-muted">chép từ AppSheet</span> — sửa ở đây thì
+              giữ luôn, “Đồng bộ ngay” không đè lên nhà đã sửa trên web.
             </>
           )}
         </p>

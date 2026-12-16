@@ -150,9 +150,9 @@ export function FormSuaHopDong({
       }}
     >
       {chepTuAppSheet && (
-        <p className="rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-900">
-          Hợp đồng này <b>chép từ AppSheet</b>. Sửa ở đây giữ được — trừ khi bên AppSheet cũng sửa
-          đúng hợp đồng này, rồi có người bấm “Đồng bộ ngay”: lúc đó bản bên kia thắng.
+        <p className="rounded-md border border-line bg-bg-soft px-4 py-3 text-sm leading-relaxed text-fg-muted">
+          Hợp đồng này <b className="text-fg">chép từ AppSheet</b>. Sửa ở đây thì giữ luôn — từ 16/12/2026
+          nút “Đồng bộ ngay” không đè lên hợp đồng đã sửa trên web nữa, kể cả khi bên AppSheet cũng sửa.
         </p>
       )}
 

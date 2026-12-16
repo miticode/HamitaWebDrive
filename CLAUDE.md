@@ -177,6 +177,7 @@ khi thật sự sửa đúng chỗ đó.
 - **65.** Thư mục ảnh đã chỉnh có HAI lối ra: "Đã ok" và "Cần chỉnh lại".
 - **66.** Thư mục file gốc hình cổng / album hỏi NGÀY CẦN LẤY HÌNH khi khách báo xong.
 - **67.** Album TỰ LÀM MỚI khi Drive có ảnh mới — lịch 5 phút, 7h–22h, lượt rỗng KHÔNG chạm database.
+- **68.** Đồng bộ AppSheet: XEM TRƯỚC rồi mới ghi — dòng web đã sửa KHÔNG BAO GIỜ bị đè.
 
 ## Ranh giới khi thao tác
 

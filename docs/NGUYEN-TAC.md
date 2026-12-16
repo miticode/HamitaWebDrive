@@ -2456,6 +2456,40 @@ thư mục, làm mới 5 album trong 11,7 giây — trong đó album *Minh Tiế
 Trinh* nhảy từ 2.938 lên **3.138 ảnh**: 200 tấm đã nằm trên Drive mà thẻ quản
 lý không biết, số liệu chụp lần cuối từ 12/10.
 
+### 68. Đồng bộ AppSheet: XEM TRƯỚC rồi mới ghi — dòng web đã sửa KHÔNG BAO GIỜ bị đè
+
+Anh yêu cầu 16/12/2026 sau khi hỏi "ấn vào có mất dữ liệu trên web không".
+Đo hôm đó: bản cũ bấm một cái là đè 154 hợp đồng, 213 đầu việc, 37 dòng
+lương; 15 hợp đồng vừa đổi bước trên web bị kéo về bước cũ (có nhà lùi từ
+bước 10 về bước 2); bước dọn trùng xoá cả đầu việc đã giao và việc PHÁT SINH
+(có tiền thu khách). Anh kể lần trước bấm là "mất hết phải làm lại".
+
+**Cách chạy bây giờ** (`src/lib/dongBoAppSheet.ts`, ba chế độ `CheDo`):
+
+- Bấm "Đồng bộ ngay" = **chỉ đọc** (GET), hiện bảng: dòng mới · AppSheet sửa
+  mà web chưa đụng · web đã sửa (giữ) · trùng web (bỏ).
+- Anh chọn **"Chỉ thêm dòng mới"** (mặc định) hoặc **"Thêm + cập nhật dòng web
+  chưa sửa"** (POST kèm `che`). POST thiếu `che` thì từ chối.
+- Script tay `scripts/dong-bo-appsheet.mts` cũng mặc định CHỈ XEM.
+
+**Năm điều đừng phá:**
+
+- **Biết web đã sửa bằng VÂN TAY, không thêm cột.** `bamAppSheet` = vân tay
+  bản AppSheet lúc chép. Tính vân tay bản ĐANG TRÊN WEB theo đúng các cột ấy
+  (`banWeb`): trùng thì web chưa đụng, lệch thì đã sửa → giữ bản web. Lệch vì
+  lý do kỹ thuật cũng rơi vào "giữ" — sai về phía an toàn. Đo 16/12 khớp nhật
+  ký: 15 hợp đồng giữ = 15 hợp đồng đổi bước trên web; 4 lịch giữ = 4 lần
+  "sửa lịch chụp".
+- **Dọn đầu việc trùng CHỈ xoá việc chưa ai đụng** (`CHUA_AI_DUNG` trong
+  `sinhDauViec.ts`): chưa giao ai, trạng thái "Chưa giao việc", chưa có ngày
+  xử lý/hoàn thành, không phải phát sinh.
+- **Chấm công:** người nào ngày nào đã chấm trên web thì không chép lượt
+  AppSheet cùng người cùng ngày — chép là tính công hai lần.
+- **Bước hợp đồng chỉ THÊM, không sửa** — web sửa được bước, bảng này không có
+  vân tay.
+- **"Chỉ thêm" không đánh dấu "mất bên AppSheet"** — dòng bị đánh dấu thì trang
+  đầu việc ẩn đi, với người dùng thì như mất.
+
 ## Đã thử và bị loại — đừng đề xuất lại
 
 - **Nhận diện khách bằng số điện thoại** → đã code xong rồi bỏ theo yêu cầu.

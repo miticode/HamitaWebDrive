@@ -191,7 +191,35 @@ function ngayLui(n: number): string {
   return t.toISOString().slice(0, 10);
 }
 
-export type SoSinhViec = { hopDong: number; them: number; don: number };
+export type SoSinhViec = {
+  hopDong: number;
+  them: number;
+  don: number;
+  /** Việc web sinh mà ĐÃ có người đụng (giao, làm, phát sinh) — giữ lại, không dọn. */
+  giu: number;
+};
+
+/**
+ * Việc web tự sinh mà CHƯA AI ĐỤNG — chỉ những việc này mới được dọn.
+ *
+ * Thêm 16/12/2026. Bản cũ dọn MỌI việc không mã AppSheet trên hợp đồng chép
+ * từ AppSheet, dựa vào quy ước "web chưa có đường thêm việc tay". Quy ước ấy
+ * gãy từ khi có nút thêm VIỆC PHÁT SINH (`actionsPhatSinh.ts` — việc ngoài
+ * gói, có tiền thu khách) và từ khi web giao việc cho người: bấm "Đồng bộ
+ * ngay" là xoá luôn việc đã giao, việc đang làm dở, việc phát sinh.
+ *
+ * Giờ chỉ dọn việc còn nguyên như lúc web sinh ra: chưa giao ai, chưa đổi
+ * trạng thái, không phải phát sinh. Việc đã đụng thì giữ, chấp nhận hợp đồng
+ * đó mang hai bộ việc — thừa một dòng thì xoá tay được, mất một dòng đã giao
+ * thì không ai biết mà tìm lại.
+ */
+const CHUA_AI_DUNG = {
+  laPhatSinh: false,
+  trangThai: "Chưa giao việc",
+  nguoiPhuTrachMaNV: null,
+  ngayXuLy: null,
+  ngayHoanThanh: null,
+} as const;
 
 /**
  * Chạy ngay sau mỗi lần chép từ AppSheet — anh chốt 24/11/2026.
@@ -200,7 +228,7 @@ export type SoSinhViec = { hopDong: number; them: number; don: number };
  *
  * 1. DỌN TRÙNG trước. Hợp đồng nào web đã sinh việc giùm mà nay bên AppSheet
  *    đã có đầu việc thật thì bỏ phần web sinh đi — người làm bên kia mới là
- *    bản chính. Không dọn thì một hợp đồng mang hai bộ việc y hệt nhau.
+ *    bản chính. CHỈ dọn việc chưa ai đụng (`CHUA_AI_DUNG`, sửa 16/12/2026).
  *
  * 2. SINH cho hợp đồng còn trống.
  *
@@ -208,26 +236,29 @@ export type SoSinhViec = { hopDong: number; them: number; don: number };
  * thì CÓ. Hợp đồng lập thẳng trên web cũng có việc không mã, nhưng hợp đồng
  * ấy tự nó không mã nên không lọt vào phép lọc này.
  *
- * Quy ước ấy chỉ đứng vững chừng nào web chưa có đường thêm đầu việc tay vào
- * một hợp đồng chép từ AppSheet (24/11/2026: chưa có — nút "Thêm việc vào
- * lịch" tạo dòng LỊCH, không tạo đầu việc). Ngày nào làm nút ấy thì phải thêm
- * một cột đánh dấu, đừng dựa tiếp vào chỗ này.
+ * `xemTruoc` (16/12/2026): chỉ ĐẾM, không xoá không thêm — cho bảng xem trước
+ * của nút "Đồng bộ ngay". Lúc xem trước, đầu việc AppSheet của lượt này chưa
+ * nằm trong database, nên người gọi đưa sẵn danh sách hợp đồng SẼ có việc
+ * AppSheet (`hdSeCoViec`) để phép đếm khớp với lúc ghi thật.
  */
-export async function sinhDauViecKhiDongBo(): Promise<SoSinhViec> {
+export async function sinhDauViecKhiDongBo(
+  xemTruoc?: { hdSeCoViec: string[] },
+): Promise<SoSinhViec> {
   const prisma = getPrisma();
 
   /* 1. Dọn: hợp đồng vừa có việc web sinh, vừa có việc thật từ AppSheet. */
-  const don = (
-    await prisma.congViec.deleteMany({
-      where: {
-        bamAppSheet: null,
-        hopDong: {
-          bamAppSheet: { not: null },
-          congViec: { some: { bamAppSheet: { not: null } } },
-        },
-      },
-    })
-  ).count;
+  const coViecAS = {
+    OR: [
+      { hopDong: { bamAppSheet: { not: null }, congViec: { some: { bamAppSheet: { not: null } } } } },
+      ...(xemTruoc ? [{ hopDongId: { in: xemTruoc.hdSeCoViec } }] : []),
+    ],
+  };
+  const tatCa = { bamAppSheet: null, ...coViecAS };
+  const nenDon = { ...tatCa, ...CHUA_AI_DUNG };
+  const giu = (await prisma.congViec.count({ where: tatCa })) - (await prisma.congViec.count({ where: nenDon }));
+  const don = xemTruoc
+    ? await prisma.congViec.count({ where: nenDon })
+    : (await prisma.congViec.deleteMany({ where: nenDon })).count;
 
   /* 2. Sinh cho hợp đồng còn trống và còn trong tầm làm việc. */
   const can = await prisma.hopDong.findMany({
@@ -235,6 +266,7 @@ export async function sinhDauViecKhiDongBo(): Promise<SoSinhViec> {
       bamAppSheet: { not: null },
       congViec: { none: {} },
       chiTiet: { some: { ngayChup: { gte: ngayLui(NGAY_CON_LAM) } } },
+      ...(xemTruoc ? { id: { notIn: xemTruoc.hdSeCoViec } } : {}),
     },
     select: { id: true },
   });
@@ -242,20 +274,22 @@ export async function sinhDauViecKhiDongBo(): Promise<SoSinhViec> {
 
   let them = 0;
   for (const [hopDongId, ds] of tinh) {
-    await prisma.congViec.createMany({
-      data: ds.map((v) => ({
-        hopDongId,
-        chiTietId: v.chiTietId,
-        lichChupId: v.lichChupId,
-        loai: v.loai,
-        soLuong: v.soLuong,
-        donGia: v.donGia,
-        thanhTien: v.thanhTien,
-        thoiHan: v.thoiHan,
-        trangThai: "Chưa giao việc",
-      })),
-    });
+    if (!xemTruoc) {
+      await prisma.congViec.createMany({
+        data: ds.map((v) => ({
+          hopDongId,
+          chiTietId: v.chiTietId,
+          lichChupId: v.lichChupId,
+          loai: v.loai,
+          soLuong: v.soLuong,
+          donGia: v.donGia,
+          thanhTien: v.thanhTien,
+          thoiHan: v.thoiHan,
+          trangThai: "Chưa giao việc",
+        })),
+      });
+    }
     them += ds.length;
   }
-  return { hopDong: tinh.size, them, don };
+  return { hopDong: tinh.size, them, don, giu };
 }

@@ -3,62 +3,181 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
-type SoDongBo = { them: number; sua: number; mat: number };
-type SoSinhViec = { hopDong: number; them: number; don: number };
+type So = { them: number; sua: number; choSua: number; giuWeb: number; trungWeb: number; mat: number };
+type SoSinhViec = { hopDong: number; them: number; don: number; giu: number };
+type KetQua = { bang: Record<string, So>; viecTuSinh: SoSinhViec; giay: number };
 
-/** Nút "Đồng bộ ngay" của quản lý — gọi đúng đường lịch chạy đêm gọi. */
+const TEN: Record<string, string> = {
+  khachHang: "Khách hàng",
+  hopDong: "Hợp đồng",
+  chiTiet: "Dòng dịch vụ",
+  phieuThu: "Phiếu thu",
+  lich: "Lịch chụp",
+  congViec: "Đầu việc",
+  chi: "Khoản chi",
+  chamCong: "Chấm công",
+  donTu: "Đơn từ",
+  danhGia: "Đánh giá",
+  kyLuong: "Kỳ lương",
+  luongNV: "Lương nhân viên",
+  tiemNang: "Khách tiềm năng",
+  buoc: "Bước hợp đồng",
+  taiLieu: "Tài liệu",
+  suCo: "Sự cố",
+};
+
+const cong = (kq: KetQua, k: keyof So) => Object.values(kq.bang).reduce((s, b) => s + b[k], 0);
+
+/**
+ * Nút "Đồng bộ ngay" — XEM TRƯỚC RỒI MỚI GHI (viết lại 16/12/2026).
+ *
+ * Bản cũ bấm một cái là chép đè ngay: đo 16/12 thì một lần bấm sẽ đè 154 hợp
+ * đồng, kéo 15 hợp đồng vừa đổi bước trên web về bước cũ, và xoá cả đầu việc
+ * đã giao. Anh kể lần trước bấm là "mất hết phải làm lại".
+ *
+ * Giờ bấm chỉ ĐỌC và hiện bảng số; anh chọn một trong hai cách ghi:
+ *  - "Chỉ thêm dòng mới" — mặc định, không sửa dòng nào trên web.
+ *  - "Thêm + cập nhật" — cập nhật thêm những dòng AppSheet sửa mà web CHƯA
+ *    ĐỤNG. Dòng web đã sửa thì không cách nào bị đè.
+ */
 export function NutDongBo() {
   const router = useRouter();
-  const [dang, setDang] = useState(false);
+  const [dang, setDang] = useState<null | "doc" | "them" | "them-sua">(null);
+  const [xem, setXem] = useState<KetQua | null>(null);
   const [bao, setBao] = useState<string | null>(null);
 
-  async function chay() {
-    setDang(true);
+  async function docTruoc() {
+    setDang("doc");
     setBao(null);
+    setXem(null);
     try {
       const r = await fetch("/api/cron/dong-bo", { cache: "no-store" });
       const j = await r.json().catch(() => ({}));
-      if (!r.ok || !j.ok) {
-        setBao(j.error ?? "Chưa đồng bộ được, anh thử lại giúp em.");
-        return;
-      }
-      /*
-        Đầu việc web tự sinh nói riêng, không gộp vào con số "thêm" — nó là
-        việc của WEB chứ không phải thứ chép về, mà lại là thứ anh đang chờ
-        xem có chạy không sau khi khai bảng đầu việc cho một gói.
-      */
-      const tuSinh = (j.ketQua.viecTuSinh ?? { hopDong: 0, them: 0, don: 0 }) as SoSinhViec;
-      const cauViec = tuSinh.them
-        ? ` Web tự sinh ${tuSinh.them} đầu việc cho ${tuSinh.hopDong} hợp đồng.`
-        : "";
-      const cauDon = tuSinh.don ? ` Dọn ${tuSinh.don} đầu việc trùng.` : "";
-
-      if (j.ketQua.khongDoi) {
-        setBao(`Bên AppSheet không có gì mới.${cauViec}${cauDon}`);
-        return;
-      }
-      const bang = Object.values(j.ketQua.bang as Record<string, SoDongBo>);
-      const them = bang.reduce((s, b) => s + b.them, 0);
-      const sua = bang.reduce((s, b) => s + b.sua, 0);
-      setBao(
-        them || sua
-          ? `Xong: thêm ${them}, cập nhật ${sua} dòng.${cauViec}${cauDon}`
-          : `Xong: không có gì mới.${cauViec}${cauDon}`,
-      );
-      router.refresh();
+      if (!r.ok || !j.ok) setBao(j.error ?? "Chưa đọc được AppSheet, anh thử lại giúp em.");
+      else setXem(j.ketQua as KetQua);
     } catch {
       setBao("Mất kết nối giữa chừng, anh thử lại giúp em.");
     } finally {
-      setDang(false);
+      setDang(null);
     }
   }
 
+  async function ghi(che: "them" | "them-sua") {
+    setDang(che);
+    setBao(null);
+    try {
+      const r = await fetch("/api/cron/dong-bo", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ che }),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.ok) {
+        setBao(j.error ?? "Chưa ghi được, anh thử lại giúp em.");
+        return;
+      }
+      const kq = j.ketQua as KetQua;
+      const phan = [`thêm ${cong(kq, "them")} dòng`];
+      if (che === "them-sua") phan.push(`cập nhật ${cong(kq, "sua")} dòng`);
+      if (kq.viecTuSinh.them) phan.push(`sinh ${kq.viecTuSinh.them} đầu việc`);
+      const giu = cong(kq, "giuWeb");
+      setBao(`Xong: ${phan.join(", ")}.${giu ? ` Giữ nguyên ${giu} dòng web đã sửa.` : ""}`);
+      setXem(null);
+      router.refresh();
+    } catch {
+      setBao("Mất kết nối giữa chừng — anh bấm lại để xem đã ghi tới đâu.");
+    } finally {
+      setDang(null);
+    }
+  }
+
+  const dongBang = xem
+    ? Object.entries(xem.bang).filter(([, s]) => s.them || s.choSua || s.giuWeb || s.trungWeb)
+    : [];
+  const soMoi = xem ? cong(xem, "them") : 0;
+  const soChoSua = xem ? cong(xem, "choSua") : 0;
+  const v = xem?.viecTuSinh;
+
   return (
-    <span className="inline-flex flex-wrap items-center gap-3">
-      <button type="button" className="btn" disabled={dang} onClick={chay}>
-        {dang ? "Đang chép… (khoảng nửa phút)" : "Đồng bộ ngay"}
-      </button>
-      {bao && <span className="text-xs" role="status">{bao}</span>}
-    </span>
+    <>
+      <span className="inline-flex flex-wrap items-center gap-3">
+        <button type="button" className="btn" disabled={!!dang} onClick={docTruoc}>
+          {dang === "doc" ? "Đang đọc AppSheet… (khoảng 10 giây)" : "Đồng bộ ngay"}
+        </button>
+        {bao && <span className="text-xs" role="status">{bao}</span>}
+      </span>
+
+      {xem && (
+        <div className="min-w-0 basis-full rounded-md border border-line bg-bg px-4 py-3.5 text-fg">
+          {dongBang.length === 0 && !v?.them ? (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm">Bên AppSheet không có gì mới.</p>
+              <button type="button" className="btn" onClick={() => setXem(null)}>Đóng</button>
+            </div>
+          ) : (
+            <>
+              <p className="text-sm font-medium">Chưa ghi gì — đây là những gì bên AppSheet có:</p>
+
+              <div className="mt-3 overflow-x-auto">
+                <table className="w-full min-w-[34rem] text-sm tabular-nums">
+                  <thead>
+                    <tr className="border-b border-line text-left text-xs text-fg-muted">
+                      <th className="py-1.5 pr-3 font-normal">Bảng</th>
+                      <th className="py-1.5 pr-3 text-right font-normal">Dòng mới</th>
+                      <th className="py-1.5 pr-3 text-right font-normal">AppSheet sửa, web chưa đụng</th>
+                      <th className="py-1.5 pr-3 text-right font-normal">Web đã sửa — giữ bản web</th>
+                      <th className="py-1.5 text-right font-normal">Trùng web — bỏ</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {dongBang.map(([k, s]) => (
+                      <tr key={k} className="border-b border-line last:border-0">
+                        <td className="py-1.5 pr-3">{TEN[k] ?? k}</td>
+                        <td className="py-1.5 pr-3 text-right">{s.them || "—"}</td>
+                        <td className="py-1.5 pr-3 text-right">{s.choSua || "—"}</td>
+                        <td className="py-1.5 pr-3 text-right">{s.giuWeb || "—"}</td>
+                        <td className="py-1.5 text-right">{s.trungWeb || "—"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              <ul className="mt-3 space-y-1 text-xs leading-relaxed text-fg-muted">
+                <li>
+                  Dòng <b className="text-fg">web đã sửa</b> thì không cách nào bị đè, dù chọn cách ghi nào.
+                </li>
+                {v && (v.them > 0 || v.don > 0) && (
+                  <li>
+                    Đầu việc: web sinh {v.them} việc cho {v.hopDong} hợp đồng chưa có việc
+                    {v.don > 0 && <>, dọn {v.don} việc web tự sinh <b className="text-fg">chưa ai đụng</b> vì bên AppSheet đã có việc thật</>}
+                    {v.giu > 0 && <> — {v.giu} việc đã giao hoặc phát sinh thì giữ</>}.
+                  </li>
+                )}
+              </ul>
+
+              <div className="mt-3.5 flex flex-wrap items-center gap-2.5">
+                <button type="button" className="btn btn-primary" disabled={!!dang} onClick={() => ghi("them")}>
+                  {dang === "them" ? "Đang ghi…" : `Chỉ thêm ${soMoi} dòng mới`}
+                </button>
+                {soChoSua > 0 && (
+                  <button type="button" className="btn" disabled={!!dang} onClick={() => ghi("them-sua")}>
+                    {dang === "them-sua" ? "Đang ghi…" : `Thêm + cập nhật ${soChoSua} dòng web chưa sửa`}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="px-2 text-sm text-fg-muted underline underline-offset-2 hover:text-fg"
+                  disabled={!!dang}
+                  onClick={() => setXem(null)}
+                >
+                  Thôi
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+      )}
+    </>
   );
 }
