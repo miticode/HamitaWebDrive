@@ -40,6 +40,8 @@ type Album = {
   slug: string;
   daChon: number;
   mucXong: MucXong[];
+  /** Thiếu ở bản máy chủ cũ — đừng coi thiếu là "đã đổi". */
+  syncedAt?: string | null;
 };
 
 type Tin = {
@@ -121,8 +123,22 @@ export function TheoDoiKhach() {
           }
         }
 
+        /*
+          Số liệu Drive của album nào vừa được chụp lại — do ai đó bấm "Làm
+          mới", hoặc do lịch tự làm mới thấy ảnh mới (16/12/2026). Vẽ lại để
+          thẻ hiện số ảnh, số thư mục, ảnh bìa mới mà KHÔNG bật thẻ nổi nào:
+          đây là việc trong nhà, không phải tin khách. Đi nhờ đúng vòng hỏi
+          này nên không thêm lượt gọi database nào (nguyên tắc 53).
+        */
+        const doiSoLieu = [...nay].some(([id, a]) => {
+          const b = cu.get(id);
+          return !!b && a.syncedAt !== undefined && a.syncedAt !== b.syncedAt;
+        });
+
         if (moi.length > 0) {
           setTin((truocDo) => [...moi, ...truocDo].slice(0, 4));
+        }
+        if (moi.length > 0 || doiSoLieu) {
           // Vẽ lại trang để thẻ album cập nhật theo, không chỉ có thông báo suông.
           router.refresh();
         }

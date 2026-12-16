@@ -176,6 +176,7 @@ khi thật sự sửa đúng chỗ đó.
 - **64.** Mỗi thư mục có nút "Chép mã số" riêng; nút ở đầu trang nói rõ là CẢ ALBUM.
 - **65.** Thư mục ảnh đã chỉnh có HAI lối ra: "Đã ok" và "Cần chỉnh lại".
 - **66.** Thư mục file gốc hình cổng / album hỏi NGÀY CẦN LẤY HÌNH khi khách báo xong.
+- **67.** Album TỰ LÀM MỚI khi Drive có ảnh mới — lịch 5 phút, 7h–22h, lượt rỗng KHÔNG chạm database.
 
 ## Ranh giới khi thao tác
 

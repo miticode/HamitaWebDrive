@@ -459,3 +459,63 @@ async function mapLimit<T, R>(
 
 
 export { mapLimit };
+
+/* ── Theo dõi Drive thay cho nút "Làm mới" (anh yêu cầu 16/12/2026) ─────── */
+
+/**
+ * Những ẢNH và THƯ MỤC vừa xuất hiện (hoặc vừa sửa) trên Drive kể từ `tu`.
+ *
+ * Hỏi theo khung thời gian chứ không dùng sổ thay đổi của Drive
+ * (`changes.list`): sổ đó bắt phải nhớ "đã đọc tới trang nào" giữa hai lượt,
+ * tức phải ghi vào database mỗi 5 phút — đúng thứ làm Neon không bao giờ được
+ * ngủ (nguyên tắc 53). Hỏi theo giờ thì không phải nhớ gì: lượt nào không có
+ * gì mới là xong, KHÔNG chạm database.
+ *
+ * Lấy cả `createdTime` lẫn `modifiedTime`: up bằng Drive cho máy tính thì
+ * `modifiedTime` có thể là giờ sửa tệp trên máy (cũ hơn nhiều), còn
+ * `createdTime` mới là lúc tệp lên Drive.
+ *
+ * Chỉ ảnh và thư mục — tệp PSD, video, bảng tính trong Drive không liên quan
+ * album, đếm vào chỉ tốn thêm lượt dò ngược.
+ */
+export async function anhMoiTuLuc(tu: Date): Promise<{ id: string; parents: string[] }[]> {
+  const moc = tu.toISOString();
+  const out: { id: string; parents: string[] }[] = [];
+  let pageToken: string | undefined;
+  do {
+    const res = await driveFetch("/files", {
+      q:
+        `(createdTime > '${moc}' or modifiedTime > '${moc}') and trashed = false and ` +
+        `(mimeType contains 'image/' or mimeType = '${FOLDER_MIME}')`,
+      fields: "nextPageToken, files(id,parents)",
+      pageSize: "1000",
+      supportsAllDrives: "true",
+      includeItemsFromAllDrives: "true",
+      ...(pageToken ? { pageToken } : {}),
+    });
+    const data = (await res.json()) as {
+      nextPageToken?: string;
+      files?: { id: string; parents?: string[] }[];
+    };
+    for (const f of data.files ?? []) out.push({ id: f.id, parents: f.parents ?? [] });
+    pageToken = data.nextPageToken;
+  } while (pageToken);
+  return out;
+}
+
+/**
+ * Thư mục cha của một thư mục. Rỗng = đã tới gốc Drive, hoặc thư mục cha nằm
+ * ở chỗ tài khoản này không xem được — cả hai đều là "dừng dò ngược ở đây".
+ */
+export async function thuMucCha(id: string): Promise<string[]> {
+  try {
+    const res = await driveFetch(`/files/${id}`, {
+      fields: "parents",
+      supportsAllDrives: "true",
+    });
+    const data = (await res.json()) as { parents?: string[] };
+    return data.parents ?? [];
+  } catch {
+    return [];
+  }
+}

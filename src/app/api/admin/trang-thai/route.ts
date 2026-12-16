@@ -50,6 +50,12 @@ export async function GET() {
         slug: g.slug,
         daChon: soDaChon.get(g.id) ?? 0,
         mucXong: xongTheoAlbum.get(g.id) ?? [],
+        /*
+          Lần cuối số liệu album được chụp lại từ Drive — đổi khi bấm "Làm mới"
+          HOẶC khi lịch tự làm mới thấy ảnh mới (16/12/2026). Trang quản lý so
+          mốc này để tự vẽ lại thẻ, khỏi phải F5 mới thấy số ảnh mới.
+        */
+        syncedAt: g.syncedAt,
       })),
     },
     // Không được để CDN giữ lại: hỏi để biết cái mới nhất mà nhận bản cũ thì vô nghĩa.

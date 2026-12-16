@@ -2423,6 +2423,39 @@ Studio thấy hạn ở **hai chỗ**, cố ý viết hai kiểu khác nhau:
 
 ---
 
+### 67. Album TỰ LÀM MỚI khi Drive có ảnh mới — lịch 5 phút, 7h–22h, lượt rỗng KHÔNG chạm database
+
+Anh yêu cầu 16/12/2026: up ảnh lên Drive mà không phải bấm "Làm mới". Lịch
+Vercel gọi `/api/cron/drive-moi` (`*/5 0-14 * * *` theo giờ UTC = 7h00–21h55
+giờ Việt Nam), mã ở `src/lib/theoDoiDrive.ts`. Mỗi lượt hỏi Drive có ảnh hay
+thư mục nào mới trong 10 phút qua, dò ngược lên xem nằm trong album nào, rồi
+làm đúng việc của nút "Làm mới" cho riêng album đó.
+
+**Năm điều đừng phá:**
+
+- **Lượt không có gì mới KHÔNG được chạm database** (nguyên tắc 53). Vì thế
+  hỏi Drive theo KHUNG GIỜ (`createdTime`/`modifiedTime`), không dùng sổ thay
+  đổi `changes.list` — sổ đó bắt phải ghi "đã đọc tới đâu" vào database mỗi 5
+  phút, giữ Neon thức suốt. Route cũng kiểm `CRON_SECRET` TRƯỚC, chỉ thiếu mã
+  mới hỏi phiên đăng nhập (phiên đọc database).
+- **Không tự gửi thông báo cho khách** (nguyên tắc 34).
+- **Nút "Làm mới" vẫn giữ** — cho lúc cần thấy ngay, và cho hai thứ lịch
+  không bắt được: ảnh bị XOÁ (kể cả bỏ thùng rác), và album dựng bằng lối tắt
+  sang thư mục ở chỗ khác.
+- **Lượt đầu ngày (7h00–7h04) nhìn lại tới 21h50 tối trước** — thợ hay up
+  khuya, lịch thì nghỉ đêm.
+- **Chỉ chạy 7h–22h.** Chạy cả đêm thì database không bao giờ ngủ, thêm
+  khoảng 2 CU-giờ/ngày (~$7/tháng).
+
+Tab quản lý đang mở tự vẽ lại khi `syncedAt` của album nào đổi — đi nhờ vòng
+hỏi 60 giây sẵn có của `TheoDoiKhach`, không thêm lượt gọi nào.
+
+**Đo lúc làm (16/12/2026, Drive thật):** khung 10 phút không có gì mới → 1,3
+giây, không đụng database. Khung từ 21h50 tối trước: 327 tệp mới, dò ngược 18
+thư mục, làm mới 5 album trong 11,7 giây — trong đó album *Minh Tiến & Kiều
+Trinh* nhảy từ 2.938 lên **3.138 ảnh**: 200 tấm đã nằm trên Drive mà thẻ quản
+lý không biết, số liệu chụp lần cuối từ 12/10.
+
 ## Đã thử và bị loại — đừng đề xuất lại
 
 - **Nhận diện khách bằng số điện thoại** → đã code xong rồi bỏ theo yêu cầu.
