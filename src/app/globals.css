@@ -251,10 +251,13 @@ body {
   */
   .mau-ma {
     --ma: var(--ma-sang);
-    --ma-nhat: color-mix(in srgb, var(--ma) 12%, var(--bg-raised));
+    --ma-nhat: var(--ma-nen-sang, color-mix(in srgb, var(--ma) 12%, var(--bg-raised)));
+    --ma-cham: var(--ma-cham-sang, var(--ma));
   }
   [data-admin-theme="dark"] .mau-ma {
     --ma: var(--ma-toi);
+    --ma-nhat: color-mix(in srgb, var(--ma) 12%, var(--bg-raised));
+    --ma-cham: var(--ma);
   }
   .vien-ma {
     display: inline-flex;

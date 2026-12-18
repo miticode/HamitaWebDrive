@@ -17,22 +17,36 @@
  */
 import { MA_ALBUM, type MaAlbum } from "./maAlbum";
 
-type Cap = readonly [sang: string, toi: string];
+/** [chữ tông sáng, chữ tông tối, nền viên tông sáng (tuỳ chọn)]. Không có nền
+    thì nền tự pha 12% từ màu chữ — riêng vàng phải có nền riêng, vì vàng đọc
+    được trên nền sáng chỉ có vàng ĐẬM, pha ra lại thành màu be. */
+type Cap = readonly [sang: string, toi: string, nenSang?: string, chamSang?: string];
+
+/*
+  Màu theo NHÓM — anh chốt 18/12/2026: "HC, AB màu vàng · Her, His, ĐH, DN
+  (liên quan đến cưới) màu xanh lá · Bé, Gia đình màu hồng · Tết, NS màu xanh
+  dương". Cùng nhóm thì cùng màu; chữ trên viên vẫn phân biệt từng mã.
+  Bầu anh chưa xếp nhóm nên giữ màu riêng (cam đất).
+*/
+const VANG: Cap = ["#92400e", "#fcd34d", "#fef3c7", "#f59e0b"];
+const XANH_LA: Cap = ["#047857", "#6ee7b7"];
+const HONG: Cap = ["#be185d", "#f9a8d4"];
+const XANH_DUONG: Cap = ["#1d4ed8", "#93c5fd"];
 
 const BIET: Record<string, Cap> = {
-  hc: ["#be123c", "#fda4af"], // hình cổng — đỏ hồng, màu ngày cưới
-  ab: ["#92400e", "#fcd34d"], // album — nâu hổ phách
-  dh: ["#6d28d9", "#c4b5fd"], // đính hôn — tím
-  his: ["#1d4ed8", "#93c5fd"], // nhà trai — xanh dương
-  her: ["#be185d", "#f9a8d4"], // nhà gái — hồng
-  dn: ["#0f766e", "#5eead4"], // dạm ngõ — xanh ngọc
-  ns: ["#4338ca", "#a5b4fc"], // nhà Su — chàm
-  baby: ["#0369a1", "#7dd3fc"], // chụp bé — xanh trời
-  nb: ["#0e7490", "#67e8f9"], // sơ sinh — xanh lơ
-  np: ["#0e7490", "#67e8f9"],
-  bau: ["#9a3412", "#fdba74"], // chụp bầu — cam đất
-  gd: ["#047857", "#6ee7b7"], // gia đình — xanh lá
-  tet: ["#b91c1c", "#fca5a5"], // Tết — đỏ
+  hc: VANG, // hình cổng
+  ab: VANG, // album
+  his: XANH_LA, // nhà trai
+  her: XANH_LA, // nhà gái
+  dh: XANH_LA, // đính hôn
+  dn: XANH_LA, // dạm ngõ
+  baby: HONG, // chụp bé
+  nb: HONG, // sơ sinh — cũng là bé
+  np: HONG,
+  gd: HONG, // gia đình
+  tet: XANH_DUONG,
+  ns: XANH_DUONG, // nhà Su
+  bau: ["#9a3412", "#fdba74"], // chụp bầu — chưa xếp nhóm
 };
 
 const DU_PHONG: readonly Cap[] = [
@@ -63,8 +77,12 @@ export function sacMa(ma: string): Cap {
 
 /** Đặt thẳng vào `style` cùng lớp `mau-ma`. */
 export function bienMa(ma: string): Record<string, string> {
-  const [sang, toi] = sacMa(ma);
-  return { "--ma-sang": sang, "--ma-toi": toi };
+  const [sang, toi, nenSang, chamSang] = sacMa(ma);
+  const bien: Record<string, string> = { "--ma-sang": sang, "--ma-toi": toi };
+  if (nenSang) bien["--ma-nen-sang"] = nenSang;
+  // Chấm tròn là hình, không phải chữ — được dùng vàng tươi.
+  if (chamSang) bien["--ma-cham-sang"] = chamSang;
+  return bien;
 }
 
 /**

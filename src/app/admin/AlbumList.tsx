@@ -467,7 +467,7 @@ export function AlbumList({
                     : "border-line-strong bg-bg-raised text-[var(--ma)] hover:border-[var(--ma)]"
                 }`}
               >
-                <span aria-hidden className="size-1.5 rounded-full bg-[var(--ma)]" />
+                <span aria-hidden className="size-1.5 rounded-full bg-[var(--ma-cham)]" />
                 {n.ma} <span className="opacity-70">{n.so}</span>
               </button>
             );

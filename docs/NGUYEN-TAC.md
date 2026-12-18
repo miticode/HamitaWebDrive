@@ -2624,6 +2624,9 @@ của tiêu đề khối, dải đầu thẻ, đầu bảng và nhãn nhỏ — 
   - Biểu tượng số liệu trên thẻ: ảnh xanh trời, thư mục hổ phách, tim hồng,
     lượt tải xanh lá — số vẫn màu chữ thường.
   - Dòng "chưa gắn hợp đồng" GIỮ mờ — đã chốt 20/11 là lời mời, không phải báo động.
+  - **Màu theo NHÓM, anh chốt cùng ngày:** HC, AB vàng · HER, HIS, ĐH, DN
+    (cưới) xanh lá · Baby, NB, GD hồng · TET, NS xanh dương · Bầu chưa xếp
+    nhóm, giữ cam đất. Đừng tách lại mỗi mã một màu.
 
 ## Đã thử và bị loại — đừng đề xuất lại
 
