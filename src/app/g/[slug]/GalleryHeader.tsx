@@ -76,7 +76,9 @@ export function GalleryHeader({
         <button
           type="button"
           onClick={openCode}
-          className="inline-flex min-h-11 items-center rounded-full border border-line-strong bg-bg-raised px-4 text-xs font-medium text-fg transition hover:border-accent hover:text-accent"
+          /* Nền ĐẶC (18/12/2026): việc đầu tiên khách phải làm, chưa nhập mã
+             thì không thả tim được — nút này phải là thứ đậm nhất trên thanh. */
+          className="inline-flex min-h-11 items-center rounded-full bg-fg px-5 text-xs font-semibold text-bg transition hover:bg-accent"
         >
           Nhập mã
         </button>
@@ -129,7 +131,8 @@ export function GalleryHeader({
             : "Anh chị xem xong thư mục này chưa ạ? "}
         <button
           onClick={() => baoDaXong("xong")}
-          className="font-medium text-accent underline underline-offset-2 hover:text-fg"
+          /* Xanh lá = "báo xong", cùng màu bước 03 trong khung hướng dẫn. */
+          className="font-semibold text-emerald-700 underline underline-offset-2 hover:text-emerald-900"
         >
           {hoanThien ? "Đã ok, báo Hamita để in" : "Báo cho Hamita"}
         </button>
@@ -229,10 +232,11 @@ export function GalleryHeader({
                       ? "Bấm để xem lại tất cả ảnh"
                       : `Chỉ xem ${n} ảnh trong “${list.name}”`
                 }
+                /* Hồng = thả tim — cùng màu bước 01 và trái tim trên ảnh. */
                 className={`flex min-h-11 items-center gap-1.5 rounded-full border px-2.5 text-sm transition disabled:opacity-40 ${
                   dangLoc
-                    ? "border-transparent bg-fg text-bg"
-                    : "border-line-strong bg-bg-raised hover:border-accent"
+                    ? "border-transparent bg-rose-700 text-white"
+                    : "border-rose-300 bg-rose-50 text-rose-800 hover:border-rose-500"
                 }`}
               >
                 <span

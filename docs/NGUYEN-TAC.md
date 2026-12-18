@@ -2571,7 +2571,15 @@ của tiêu đề khối, dải đầu thẻ, đầu bảng và nhãn nhỏ — 
 - **Sắc ≠ trạng thái.** `Chip` (5 kiểu yên / cảnh báo / nguy…) vẫn là thứ DUY
   NHẤT báo "ổn hay không". Xanh lá của sắc nghĩa là "tiền", không phải "tốt".
   Ô ở Tổng quan: NỀN nói trạng thái (vàng = gấp), NHÃN + biểu tượng nói loại.
-- **Không đưa sang trang khách.** Trang khách giữ "ảnh là thứ duy nhất có màu".
+- **Trang khách: CÓ màu từ 18/12/2026, nhưng KHÔNG đụng lưới ảnh** (anh:
+  *"trang xem ảnh cho khách nữa"*; bản đầu nguyên tắc này ghi "không đưa sang
+  trang khách" — anh đã đổi). Ở đây màu gắn theo VIỆC KHÁCH LÀM, không theo
+  loại thông tin: **hồng = thả tim** (bước 01, nút "Ảnh in", tim trên ảnh),
+  **xanh dương = dặn dò** (bước 02, viền ô dặn khi gõ, nút gửi link người
+  thân), **xanh lá = báo xong** (bước 03, chữ "Báo cho Hamita", khung "Bước
+  cuối cùng", biểu tượng tải). Nút "Nhập mã" nền đặc — việc đầu tiên phải
+  làm. Ảnh, thẻ thư mục, khối gói ảnh giữ nguyên. Trang khách cố định tông
+  sáng (nguyên tắc 12) nên chỉ cần một bộ màu.
 - Nút xoá (`.btn-danger`) **đỏ sẵn**, không đợi rê chuột — điện thoại không có
   rê chuột, trước đây "Xoá hợp đồng" trông y hệt "Sửa hợp đồng".
 - **Bổ sung 18/12/2026 — ba trang danh sách** (anh: *"tô màu luôn các trang

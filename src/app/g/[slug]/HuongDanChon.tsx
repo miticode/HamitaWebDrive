@@ -1,3 +1,4 @@
+import type React from "react";
 import { tien } from "@/lib/constants";
 
 /**
@@ -37,6 +38,11 @@ export function HuongDanChon({
   const buoc = [
     {
       so: "01",
+      /* Màu từng bước — anh yêu cầu 18/12/2026 tô màu trang khách. Mỗi màu
+         gắn với MỘT việc và lặp lại ở chỗ làm việc đó: hồng = thả tim (chấm
+         "Ảnh in" trên thanh đầu vốn hồng), xanh dương = dặn dò, xanh lá = báo
+         xong (nút "Báo cho Hamita"). Chữ trắng trên ba màu ≥ 5,4:1. */
+      mau: "#be123c",
       ten: "Thả tim tấm mình thương",
       mo: "Thấy tấm nào ưng, anh chị bấm trái tim để Hamita in ra nhé.",
       /*
@@ -50,6 +56,7 @@ export function HuongDanChon({
     },
     {
       so: "02",
+      mau: "#0369a1",
       ten: "Dặn dò Hamita",
       mo: "Muốn ảnh sáng hơn, muốn chỉnh chỗ nào — anh chị cứ ghi ngay dưới tấm đó, đừng ngại nhé.",
       them: "Hamita đọc kỹ từng dòng anh chị dặn trước khi bắt tay chỉnh sửa.",
@@ -59,6 +66,7 @@ export function HuongDanChon({
     },
     {
       so: "03",
+      mau: "#047857",
       ten: "Nhắn Hamita một tiếng",
       mo: 'Chọn xong, anh chị bấm "Báo cho Hamita" ở thanh trên cùng là Hamita nhận được ngay và bắt tay vào làm liền.',
       them: "Lỡ quên tấm nào hay đổi ý sau đó, anh chị vẫn chọn lại được bình thường ạ.",
@@ -121,21 +129,22 @@ export function HuongDanChon({
           {buoc.map((b) => (
             <div
               key={b.so}
-              className="relative flex flex-col rounded-md border border-line bg-bg-raised p-5 pt-7 text-center"
+              style={{ "--buoc": b.mau } as React.CSSProperties}
+              className="relative flex flex-col rounded-lg border border-[color-mix(in_srgb,var(--buoc)_30%,var(--bg-raised))] bg-[color-mix(in_srgb,var(--buoc)_5%,var(--bg-raised))] p-5 pt-7 text-center"
             >
               {/*
                 Số bước nằm vắt lên mép trên của thẻ: đây là một quy trình có thứ
                 tự thật sự (xem trước rồi mới chọn, chọn xong mới báo), nên đánh
                 số là mang thông tin chứ không phải trang trí.
               */}
-              <span className="absolute -top-3 left-1/2 grid size-7 -translate-x-1/2 place-items-center rounded-full bg-accent text-[11px] font-medium text-white">
+              <span className="absolute -top-3 left-1/2 grid size-7 -translate-x-1/2 place-items-center rounded-full bg-[var(--buoc)] text-[11px] font-semibold text-white">
                 {b.so}
               </span>
 
               <svg
                 viewBox="0 0 24 24"
                 aria-hidden
-                className="mx-auto size-7 text-accent"
+                className="mx-auto size-7 text-[var(--buoc)]"
                 fill="none"
                 stroke="currentColor"
                 strokeWidth="1.5"
@@ -145,7 +154,7 @@ export function HuongDanChon({
                 {b.icon}
               </svg>
 
-              <h3 className="mt-3.5 text-xs font-medium tracking-[0.12em] uppercase">
+              <h3 className="mt-3.5 text-xs font-semibold tracking-[0.12em] text-[var(--buoc)] uppercase">
                 {b.ten}
               </h3>
               <p className="mt-2.5 text-[13px] leading-relaxed text-fg-muted">
@@ -154,7 +163,7 @@ export function HuongDanChon({
 
               {b.them && (
                 <p className="mt-auto pt-3.5 text-[12px] leading-relaxed text-fg-faint">
-                  <span className="mx-auto mb-3 block h-px w-8 bg-line" />
+                  <span className="mx-auto mb-3 block h-px w-8 bg-[var(--buoc)] opacity-40" />
                   {b.them}
                 </p>
               )}

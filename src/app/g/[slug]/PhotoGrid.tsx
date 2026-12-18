@@ -140,7 +140,7 @@ function OGhiChu({
         onClick={(e) => e.stopPropagation()}
         placeholder="Dặn Hamita điều gì không ạ? Ví dụ: in cỡ 40x60"
         maxLength={300}
-        className="min-h-11 min-w-0 flex-1 rounded-full border border-white/20 bg-white/10 px-3.5 text-xs text-white outline-none transition placeholder:text-white/40 focus:border-white/45 focus:bg-white/15"
+        className="min-h-11 min-w-0 flex-1 rounded-full border border-white/20 bg-white/10 px-3.5 text-xs text-white outline-none transition placeholder:text-white/40 focus:border-sky-300 focus:bg-white/15"
       />
       {/*
         onPointerDown chu khong phai onClick: o nhap dang co con tro, bam vao

@@ -187,8 +187,9 @@ export function XacNhanXong({
 
   return (
     <section className="mx-auto mt-14 mb-4 max-w-md px-5">
-      <div className="rounded-lg border border-accent/40 bg-bg-raised px-6 py-7 text-center">
-        <p className="eyebrow">Bước cuối cùng</p>
+      {/* Xanh lá: đây chính là bước 03 "Nhắn Hamita một tiếng" (18/12/2026). */}
+      <div className="rounded-lg border border-emerald-300 bg-emerald-50 px-6 py-7 text-center">
+        <p className="eyebrow text-emerald-800">Bước cuối cùng</p>
         <p className="mt-3 font-display text-xl leading-snug font-medium">
           {hoanThien ? (
             <>

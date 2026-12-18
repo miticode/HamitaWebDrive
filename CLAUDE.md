@@ -179,7 +179,7 @@ khi thật sự sửa đúng chỗ đó.
 - **67.** Album TỰ LÀM MỚI khi Drive có ảnh mới — lịch 5 phút, 7h–22h, lượt rỗng KHÔNG chạm database.
 - **68.** Đồng bộ AppSheet: XEM TRƯỚC rồi mới ghi — dòng web đã sửa KHÔNG BAO GIỜ bị đè.
 - **69.** MỘT phông Plus Jakarta Sans · viền thứ bấm được ≥ 3:1 · ô nhập 16px trên điện thoại.
-- **70.** Trang quản lý: MỖI LOẠI THÔNG TIN MỘT SẮC (`_ui/sac.ts`) — sắc nói "loại gì", Chip nói "ổn không".
+- **70.** Trang quản lý: MỖI LOẠI THÔNG TIN MỘT SẮC (`_ui/sac.ts`) — sắc nói "loại gì", Chip nói "ổn không". Trang khách: màu theo VIỆC (tim hồng · dặn xanh dương · báo xong xanh lá), không đụng lưới ảnh.
 
 ## Ranh giới khi thao tác
 

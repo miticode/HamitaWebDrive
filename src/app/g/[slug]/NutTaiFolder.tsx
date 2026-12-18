@@ -335,7 +335,7 @@ function TaiFileNen({ slug, ten, anh, tongByte }: Props) {
         <>
           <svg
             viewBox="0 0 24 24"
-            className="size-4"
+            className="size-4 text-emerald-600"
             fill="none"
             stroke="currentColor"
             strokeWidth="1.7"

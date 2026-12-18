@@ -107,7 +107,7 @@ export function NutChiaSe({
         <svg
           viewBox="0 0 24 24"
           aria-hidden="true"
-          className="size-4 shrink-0"
+          className="size-4 shrink-0 text-sky-600"
           fill="none"
           stroke="currentColor"
           strokeWidth="1.6"
