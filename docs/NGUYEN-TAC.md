@@ -2591,6 +2591,22 @@ của tiêu đề khối, dải đầu thẻ, đầu bảng và nhãn nhỏ — 
     `kieu="nguy" | "canh-bao"` tô SỐ ĐẾM (Quá hạn đỏ, Hôm nay / Còn nợ vàng).
   - Thêm bản tối cho `text-amber-800`, `text-emerald-800`, `text-red-800`,
     `border-emerald-300` — đã dùng từ trước mà chưa đảo, chữ gần như mất trên nền tối.
+- **Bổ sung 18/12/2026 — Khách hàng, Phiếu thu, Sổ quỹ** (anh: *"tô màu luôn
+  các trang khách hàng, phiếu thu, sổ quỹ"*):
+  - Ba trang bỏ `lopChip` tự chế, dùng `ChipLoc` chung; "Chờ duyệt" thành số
+    đếm nền vàng (`kieu="canh-bao"`). Ô tháng đang xem nền sắc trang.
+  - Khách hàng: TenKhach, số điện thoại xanh dương, số HĐ viên đồng, tổng xanh lá.
+  - Phiếu thu: ô TỔNG nền + viền sắc tiền, hai ô theo hình thức viền trái; số
+    tiền xanh lá; trạng thái dùng `Chip` chờ / xong như Sổ quỹ.
+  - Hình thức thanh toán (`_ui/HinhThuc.tsx`): KHÁC HÌNH (tờ tiền / thẻ), không
+    khác sắc — cả hai đều là "tiền".
+  - Sổ quỹ: THU xanh lá, CHI cam đất (trang vốn đã quy ước vậy) — đưa lên viền
+    ô, tiêu đề, vạch biểu đồ "tiền đi đâu" và cột số tiền bảng chi.
+  - Lỗi tông tối có sẵn: `bg-emerald-50/40`, `bg-amber-50/60` (có `/độ mờ`)
+    KHÔNG khớp bản tối của `bg-amber-50` → ô thành xám bạc, chữ chìm. Đã đổi
+    sang `--sac-nhat` / `bg-amber-50`. **Ở trang quản lý đừng dùng `/độ mờ` trên
+    màu Tailwind có bản tối** — bản tối chỉ khai cho lớp trần. Thêm bản tối cho
+    `text-emerald-900`, `text-red-900` (Chip chờ/xong/hỏng).
 
 ## Đã thử và bị loại — đừng đề xuất lại
 

@@ -56,7 +56,7 @@ export function KhoiLichChup({
               <div
                 key={i}
                 className={`grid gap-3 rounded-lg ${
-                  l.ngay ? "" : "border border-amber-300 bg-amber-50/60 p-3"
+                  l.ngay ? "" : "border border-amber-300 bg-amber-50 p-3"
                 }`}
               >
               <div className="grid gap-3 sm:grid-cols-[9rem_6rem_11rem_1fr_auto]">

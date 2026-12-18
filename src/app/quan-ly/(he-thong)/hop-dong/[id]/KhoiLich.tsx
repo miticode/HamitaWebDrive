@@ -138,7 +138,7 @@ export function KhoiLich({
         <div
           key={d.id ?? `moi-${i}`}
           className={`grid gap-2 rounded-md border p-3 ${
-            d.ngay ? "border-line bg-bg-raised" : "border-amber-300 bg-amber-50/60"
+            d.ngay ? "border-line bg-bg-raised" : "border-amber-300 bg-amber-50"
           }`}
         >
           {/*

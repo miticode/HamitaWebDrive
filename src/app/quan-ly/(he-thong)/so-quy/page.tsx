@@ -11,6 +11,9 @@ import { Chip } from "../Chip";
 import { BangDongBo } from "../hop-dong/BangDongBo";
 import { NutChi, NutGhiChi } from "./GhiChi";
 import { Bang, Hang, O, type CotBang } from "../_ui/Bang";
+import { BieuTuongTrang } from "../_ui/BieuTuongTrang";
+import { ChipLoc, NganLoc } from "../_ui/ThanhLoc";
+import { HinhThuc } from "../_ui/HinhThuc";
 
 export const dynamic = "force-dynamic";
 
@@ -122,10 +125,6 @@ export default async function SoQuyPage({ searchParams }: Props) {
     for (const [k, v] of [...p.entries()]) if (!v) p.delete(k);
     return `/quan-ly/so-quy?${p}`;
   };
-  const lopChip = (bat: boolean) =>
-    `rounded-full border px-3 py-1 text-xs transition whitespace-nowrap ${
-      bat ? "border-accent bg-accent-soft text-accent" : "border-line text-fg-muted hover:border-line-strong"
-    }`;
   const [nam, thangSo] = thang.split("-");
   const duong = tongKet.soDu >= 0;
   const chiNhieuNhat = theoKhoan[0]?.soTien ?? 1;
@@ -134,8 +133,10 @@ export default async function SoQuyPage({ searchParams }: Props) {
     <div>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="eyebrow">Kế toán</p>
-          <h1 className="mt-2 font-display text-3xl font-semibold">Sổ quỹ</h1>
+          <h1 className="flex items-center gap-3.5 font-display text-3xl font-semibold">
+            <BieuTuongTrang />
+            Sổ quỹ
+          </h1>
         </div>
         {duocGhi && <NutGhiChi taiKhoanCu={taiKhoanCu} homNay={homNayStudio()} />}
       </div>
@@ -145,37 +146,47 @@ export default async function SoQuyPage({ searchParams }: Props) {
         {!choDuyet && (
           <span className="mr-2 inline-flex items-center gap-1">
             <Link href={link({ thang: doiThang(thang, -1) })} className="btn px-3" aria-label="Tháng trước">‹</Link>
-            <span className="min-w-32 text-center font-medium tabular-nums">Tháng {thangSo}/{nam}</span>
+            {/* Tháng đang xem là thứ quyết định mọi con số bên dưới — cho nó nền sắc trang. */}
+            <span className="min-w-32 rounded-lg bg-[var(--sac-nhat)] px-3 py-1.5 text-center font-semibold text-[var(--sac)] tabular-nums">
+              Tháng {thangSo}/{nam}
+            </span>
             <Link href={link({ thang: doiThang(thang, 1) })} className="btn px-3" aria-label="Tháng sau">›</Link>
           </span>
         )}
-        <Link href={link({ ht: "" })} className={lopChip(!ht)}>Mọi hình thức</Link>
+        <ChipLoc href={link({ ht: "" })} bat={!ht}>Mọi hình thức</ChipLoc>
         {HINH_THUC_CHI.map((h) => (
-          <Link key={h} href={link({ ht: h })} className={lopChip(ht === h)}>{h}</Link>
+          <ChipLoc key={h} href={link({ ht: h })} bat={ht === h}>{h}</ChipLoc>
         ))}
-        <span className="mx-1 h-4 w-px bg-line" aria-hidden />
-        <Link href={link({ tt: choDuyet ? "" : "cho-duyet" })} className={lopChip(choDuyet)}>
-          Chờ duyệt · {soChoDuyet}
-        </Link>
+        <NganLoc />
+        <ChipLoc href={link({ tt: choDuyet ? "" : "cho-duyet" })} bat={choDuyet} so={soChoDuyet} kieu="canh-bao">
+          Chờ duyệt
+        </ChipLoc>
       </div>
 
       {!choDuyet && (
         <>
           <div className="mt-5 grid gap-3 sm:grid-cols-3">
-            <div className="rounded-md border border-line bg-bg-raised p-4">
-              <p className="text-xs text-fg-muted">Thu trong tháng</p>
-              <p className="mt-1 font-display text-2xl tabular-nums text-emerald-700">{tien(tongKet.thu)}đ</p>
+            {/*
+              THU xanh lá, CHI cam đất — từ trước trang này đã quy ước như vậy
+              (số chi vốn tô amber), nay đưa thêm lên viền, nền ô, vạch biểu
+              đồ và cột số tiền của bảng chi, để cả trang đọc một kiểu.
+            */}
+            <div className="rounded-lg border border-line border-l-4 border-l-[var(--sac)] bg-bg-raised p-4">
+              <p className="text-xs font-semibold text-[var(--sac)]">↓ Thu trong tháng</p>
+              <p className="mt-1 font-display text-2xl font-semibold text-[var(--sac)] tabular-nums">{tien(tongKet.thu)}đ</p>
               <p className="mt-1 text-xs text-fg-faint">{tongKet.soPhieuThu} phiếu</p>
             </div>
-            <div className="rounded-md border border-line bg-bg-raised p-4">
-              <p className="text-xs text-fg-muted">Chi trong tháng</p>
-              <p className="mt-1 font-display text-2xl tabular-nums text-amber-800">{tien(tongKet.chi)}đ</p>
+            <div className="rounded-lg border border-line border-l-4 border-l-amber-600 bg-bg-raised p-4">
+              <p className="text-xs font-semibold text-amber-800">↑ Chi trong tháng</p>
+              <p className="mt-1 font-display text-2xl font-semibold text-amber-800 tabular-nums">{tien(tongKet.chi)}đ</p>
               <p className="mt-1 text-xs text-fg-faint">{tongKet.soKhoanChi} khoản</p>
             </div>
             {/* Số dư là câu hỏi duy nhất ai cũng muốn biết — cho nó cái khung đậm nhất. */}
-            <div className={`rounded-md border-2 p-4 ${duong ? "border-emerald-600/40 bg-emerald-50/40" : "border-amber-600/40 bg-amber-50/40"}`}>
+            {/* Nền dùng `--sac-nhat` / `bg-amber-50` (có bản tối) — `bg-emerald-50/40`
+                cũ không có bản tối nên ở tông tối thành ô xám bạc, chữ chìm. */}
+            <div className={`rounded-lg border-2 p-4 ${duong ? "border-[var(--sac)] bg-[var(--sac-nhat)]" : "border-amber-600 bg-amber-50"}`}>
               <p className="text-xs text-fg-muted">Còn lại trong tháng</p>
-              <p className={`mt-1 font-display text-2xl tabular-nums ${duong ? "text-emerald-800" : "text-amber-900"}`}>
+              <p className={`mt-1 font-display text-2xl font-semibold tabular-nums ${duong ? "text-emerald-800" : "text-amber-900"}`}>
                 {duong ? "" : "−"}{tien(Math.abs(tongKet.soDu))}đ
               </p>
               {(tongKet.thuChoDuyet > 0 || tongKet.chiChoDuyet > 0) && (
@@ -190,8 +201,8 @@ export default async function SoQuyPage({ searchParams }: Props) {
           </div>
 
           {theoKhoan.length > 0 && (
-            <div className="mt-5 rounded-md border border-line bg-bg-raised p-4">
-              <p className="text-xs text-fg-muted">Tiền đi đâu nhiều nhất tháng này</p>
+            <div className="mt-5 rounded-lg border border-line bg-bg-raised p-4">
+              <p className="text-xs font-semibold text-amber-800">Tiền đi đâu nhiều nhất tháng này</p>
               <div className="mt-3 grid gap-2">
                 {theoKhoan.map((k) => (
                   <div key={k.khoanChi} className="flex items-center gap-3">
@@ -203,11 +214,11 @@ export default async function SoQuyPage({ searchParams }: Props) {
                     */}
                     <span className="h-2 flex-1 overflow-hidden rounded-full bg-bg-soft">
                       <span
-                        className="block h-full rounded-full bg-accent/60"
+                        className="block h-full rounded-full bg-amber-500"
                         style={{ width: `${Math.max(2, (k.soTien / chiNhieuNhat) * 100)}%` }}
                       />
                     </span>
-                    <span className="w-32 shrink-0 text-right text-sm tabular-nums">{tien(k.soTien)}đ</span>
+                    <span className="w-32 shrink-0 text-right text-sm font-medium text-amber-800 tabular-nums">{tien(k.soTien)}đ</span>
                     <span className="w-14 shrink-0 text-right text-xs text-fg-faint tabular-nums">{k.soDong} lần</span>
                   </div>
                 ))}
@@ -257,10 +268,11 @@ export default async function SoQuyPage({ searchParams }: Props) {
               )}
             </O>
             <O cot={COT.hinhThuc} lop="whitespace-nowrap text-fg-muted">
-              {c.hinhThuc ?? "—"}
+              <HinhThuc chu={c.hinhThuc} />
               {c.taiKhoan && <span className="block text-xs text-fg-faint">{c.taiKhoan}</span>}
             </O>
-            <O cot={COT.soTien} lop="whitespace-nowrap tabular-nums">
+            {/* Bảng này toàn khoản CHI — số tiền cam đất như ô "Chi trong tháng". */}
+            <O cot={COT.soTien} lop="whitespace-nowrap font-semibold text-amber-800 tabular-nums">
               {tien(c.soTien)}đ
             </O>
             <O cot={COT.trangThai} lop="whitespace-nowrap">

@@ -8,6 +8,11 @@ import { tenNV, tenTheoMaNV } from "@/lib/hopDongMayChu";
 import { BangDongBo } from "../hop-dong/BangDongBo";
 import { NutPhieuThu } from "../hop-dong/[id]/NutHopDong";
 import { Bang, Hang, O, type CotBang } from "../_ui/Bang";
+import { Chip } from "../Chip";
+import { BieuTuongTrang } from "../_ui/BieuTuongTrang";
+import { ChipLoc, NganLoc } from "../_ui/ThanhLoc";
+import { HinhThuc } from "../_ui/HinhThuc";
+import { TenKhach } from "../_ui/TenKhach";
 
 export const dynamic = "force-dynamic";
 
@@ -89,49 +94,55 @@ export default async function PhieuThuPage({ searchParams }: Props) {
     for (const [k, v] of [...p.entries()]) if (!v) p.delete(k);
     return `/quan-ly/phieu-thu?${p}`;
   };
-  const lopChip = (bat: boolean) =>
-    `rounded-full border px-3 py-1 text-xs transition whitespace-nowrap ${
-      bat ? "border-accent bg-accent-soft text-accent" : "border-line text-fg-muted hover:border-line-strong"
-    }`;
   const [nam, thangSo] = thang.split("-");
 
   return (
     <div>
-      <p className="eyebrow">Kế toán</p>
-      <h1 className="mt-2 font-display text-3xl font-semibold">Phiếu thu</h1>
+      <h1 className="flex items-center gap-3.5 font-display text-3xl font-semibold">
+        <BieuTuongTrang />
+        Phiếu thu
+      </h1>
       <BangDongBo quanTri={laQuanTri(nguoi)} />
 
       <div className="mt-5 flex flex-wrap items-center gap-2">
         {!choDuyet && (
           <span className="mr-2 inline-flex items-center gap-1">
             <Link href={link({ thang: doiThang(thang, -1) })} className="btn px-3" aria-label="Tháng trước">‹</Link>
-            <span className="min-w-32 text-center font-medium tabular-nums">Tháng {thangSo}/{nam}</span>
+            {/* Tháng đang xem là thứ quyết định mọi con số bên dưới — cho nó nền sắc trang. */}
+            <span className="min-w-32 rounded-lg bg-[var(--sac-nhat)] px-3 py-1.5 text-center font-semibold text-[var(--sac)] tabular-nums">
+              Tháng {thangSo}/{nam}
+            </span>
             <Link href={link({ thang: doiThang(thang, 1) })} className="btn px-3" aria-label="Tháng sau">›</Link>
           </span>
         )}
-        <Link href={link({ ht: "" })} className={lopChip(!ht)}>Mọi hình thức</Link>
-        <Link href={link({ ht: "Tiền mặt" })} className={lopChip(ht === "Tiền mặt")}>Tiền mặt</Link>
-        <Link href={link({ ht: "Chuyển khoản" })} className={lopChip(ht === "Chuyển khoản")}>Chuyển khoản</Link>
-        <span className="mx-1 h-4 w-px bg-line" aria-hidden />
-        <Link href={link({ tt: choDuyet ? "" : "cho-duyet" })} className={lopChip(choDuyet)}>
-          Chờ duyệt · {soChoDuyet}
-        </Link>
+        <ChipLoc href={link({ ht: "" })} bat={!ht}>Mọi hình thức</ChipLoc>
+        <ChipLoc href={link({ ht: "Tiền mặt" })} bat={ht === "Tiền mặt"}>Tiền mặt</ChipLoc>
+        <ChipLoc href={link({ ht: "Chuyển khoản" })} bat={ht === "Chuyển khoản"}>Chuyển khoản</ChipLoc>
+        <NganLoc />
+        {/* Số chờ duyệt nền vàng — việc đang treo, cùng nghĩa Chip "cảnh báo". */}
+        <ChipLoc href={link({ tt: choDuyet ? "" : "cho-duyet" })} bat={choDuyet} so={soChoDuyet} kieu="canh-bao">
+          Chờ duyệt
+        </ChipLoc>
       </div>
 
       {!choDuyet && (
         <div className="mt-5 grid gap-3 sm:grid-cols-3">
-          <div className="rounded-md border border-line bg-bg-raised p-4">
-            <p className="text-xs text-fg-muted">Đã thu trong tháng</p>
-            <p className="mt-1 font-display text-2xl tabular-nums">{tien(tong)}đ</p>
-            <p className="mt-1 text-xs text-fg-faint">{daThu.length} phiếu</p>
+          {/*
+            Ô TỔNG đậm nhất (nền + viền sắc tiền) — câu hỏi đầu tiên ai cũng hỏi.
+            Hai ô tách theo hình thức chỉ viền trái sắc tiền, số vẫn xanh lá.
+          */}
+          <div className="rounded-lg border-2 border-[var(--sac-vien)] bg-[var(--sac-nhat)] p-4">
+            <p className="text-xs font-semibold text-[var(--sac)]">Đã thu trong tháng</p>
+            <p className="mt-1 font-display text-2xl font-semibold text-[var(--sac)] tabular-nums">{tien(tong)}đ</p>
+            <p className="mt-1 text-xs text-fg-muted">{daThu.length} phiếu</p>
           </div>
-          <div className="rounded-md border border-line bg-bg-raised p-4">
+          <div className="rounded-lg border border-line border-l-4 border-l-[var(--sac)] bg-bg-raised p-4">
             <p className="text-xs text-fg-muted">Tiền mặt</p>
-            <p className="mt-1 font-display text-2xl tabular-nums">{tien(tienMat)}đ</p>
+            <p className="mt-1 font-display text-2xl font-medium text-[var(--sac)] tabular-nums">{tien(tienMat)}đ</p>
           </div>
-          <div className="rounded-md border border-line bg-bg-raised p-4">
+          <div className="rounded-lg border border-line border-l-4 border-l-[var(--sac)] bg-bg-raised p-4">
             <p className="text-xs text-fg-muted">Chuyển khoản</p>
-            <p className="mt-1 font-display text-2xl tabular-nums">{tien(chuyenKhoan)}đ</p>
+            <p className="mt-1 font-display text-2xl font-medium text-[var(--sac)] tabular-nums">{tien(chuyenKhoan)}đ</p>
           </div>
         </div>
       )}
@@ -158,9 +169,11 @@ export default async function PhieuThuPage({ searchParams }: Props) {
             </O>
             <O cot={COT.khach}>
               {p.hopDong ? (
-                <Link href={`/quan-ly/hop-dong/${p.hopDong.id}`} className="font-medium hover:text-accent">
-                  {p.hopDong.tenKhach || "(không tên)"}
-                </Link>
+                <TenKhach ten={p.hopDong.tenKhach || "?"}>
+                  <Link href={`/quan-ly/hop-dong/${p.hopDong.id}`} className="font-medium hover:text-accent">
+                    {p.hopDong.tenKhach || "(không tên)"}
+                  </Link>
+                </TenKhach>
               ) : (
                 <span className="text-fg-faint">—</span>
               )}
@@ -170,17 +183,15 @@ export default async function PhieuThuPage({ searchParams }: Props) {
               {p.ghiChu && <span className="block text-xs text-fg-muted">{p.ghiChu}</span>}
             </O>
             <O cot={COT.hinhThuc} lop="whitespace-nowrap text-fg-muted">
-              {p.hinhThuc ?? "—"}
+              <HinhThuc chu={p.hinhThuc} />
               {p.taiKhoan && <span className="block text-xs text-fg-faint">{p.taiKhoan}</span>}
             </O>
-            <O cot={COT.soTien} lop="whitespace-nowrap tabular-nums">
+            <O cot={COT.soTien} lop="whitespace-nowrap font-semibold text-[var(--sac)] tabular-nums">
               {tien(p.soTien)}đ
             </O>
-            <O
-              cot={COT.trangThai}
-              lop={`whitespace-nowrap ${p.trangThai === "Chờ duyệt" ? "font-medium text-amber-800" : "text-fg-muted"}`}
-            >
-              {p.trangThai}
+            {/* Cùng nhãn trạng thái với Sổ quỹ: chờ duyệt vàng, đã duyệt xanh. */}
+            <O cot={COT.trangThai} lop="whitespace-nowrap">
+              <Chip chu={p.trangThai} kieu={p.trangThai === "Chờ duyệt" ? "cho" : "xong"} />
             </O>
             <O cot={COT.nguoi} lop="whitespace-nowrap text-fg-muted">
               {tenNV(bangTen, p.nguoiTaoMaNV) ?? "—"}

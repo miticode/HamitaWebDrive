@@ -7,6 +7,9 @@ import { ngayVN } from "@/lib/hopDongChung";
 import { BangDongBo } from "../hop-dong/BangDongBo";
 import { NutThemKhach } from "./FormKhach";
 import { Bang, Hang, O, type CotBang } from "../_ui/Bang";
+import { BieuTuongTrang } from "../_ui/BieuTuongTrang";
+import { ChipLoc } from "../_ui/ThanhLoc";
+import { TenKhach } from "../_ui/TenKhach";
 
 export const dynamic = "force-dynamic";
 
@@ -79,18 +82,14 @@ export default async function KhachHangPage({ searchParams }: Props) {
     for (const [k, v] of [...p.entries()]) if (!v) p.delete(k);
     return `/quan-ly/khach-hang?${p}`;
   };
-  const lopChip = (bat: boolean) =>
-    `rounded-full border px-3 py-1 text-xs transition whitespace-nowrap ${
-      bat ? "border-accent bg-accent-soft text-accent" : "border-line text-fg-muted hover:border-line-strong"
-    }`;
-
   return (
     <div>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="eyebrow">Tư vấn – Chăm sóc khách hàng</p>
-          <h1 className="mt-2 font-display text-3xl font-semibold">
-            Khách hàng <span className="text-fg-faint tabular-nums">{ds.length}</span>
+          <h1 className="flex items-center gap-3.5 font-display text-3xl font-semibold">
+            <BieuTuongTrang />
+            Khách hàng{" "}
+            <span className="rounded-full bg-[var(--sac-nhat)] px-2.5 py-0.5 text-base font-semibold text-[var(--sac)] tabular-nums">{ds.length}</span>
           </h1>
         </div>
         {lapHopDong(nguoi) && <NutThemKhach />}
@@ -121,9 +120,10 @@ export default async function KhachHangPage({ searchParams }: Props) {
             </Link>
           )}
         </form>
-        <Link href={link({ loc: "" })} className={lopChip(!loc)}>Tất cả</Link>
-        <Link href={link({ loc: "no" })} className={lopChip(loc === "no")}>Còn nợ</Link>
-        <Link href={link({ loc: "chua-hd" })} className={lopChip(loc === "chua-hd")}>Chưa có hợp đồng</Link>
+        {/* ChipLoc dùng chung: chip bật mang sắc trang, viền chip tắt ≥ 3:1. */}
+        <ChipLoc href={link({ loc: "" })} bat={!loc}>Tất cả</ChipLoc>
+        <ChipLoc href={link({ loc: "no" })} bat={loc === "no"}>Còn nợ</ChipLoc>
+        <ChipLoc href={link({ loc: "chua-hd" })} bat={loc === "chua-hd"}>Chưa có hợp đồng</ChipLoc>
       </div>
 
       <Bang
@@ -145,13 +145,15 @@ export default async function KhachHangPage({ searchParams }: Props) {
         {hien.map((k) => (
           <Hang key={k.id} lop="transition hover:bg-bg-soft">
             <O cot={COT.ten}>
-              <Link href={`/quan-ly/khach-hang/${k.id}`} className="font-medium hover:text-accent">
-                {k.ten}
-              </Link>
+              <TenKhach ten={k.ten}>
+                <Link href={`/quan-ly/khach-hang/${k.id}`} className="font-medium hover:text-accent">
+                  {k.ten}
+                </Link>
+              </TenKhach>
             </O>
             <O cot={COT.dienThoai} lop="whitespace-nowrap tabular-nums">
               {k.soDienThoai ? (
-                <a href={`tel:${k.soDienThoai}`} className="hover:text-accent">
+                <a href={`tel:${k.soDienThoai}`} className="font-medium text-[var(--sac)] hover:underline">
                   {k.soDienThoai}
                 </a>
               ) : (
@@ -161,14 +163,29 @@ export default async function KhachHangPage({ searchParams }: Props) {
             <O cot={COT.tinh} lop="whitespace-nowrap text-fg-muted">
               {k.tinh ?? "—"}
             </O>
+            {/* Số hợp đồng: viên màu đồng (sắc "hợp đồng"); 0 thì để mờ —
+                đó là khách chưa chốt, đã có nút lọc riêng. */}
             <O cot={COT.soHD} lop="tabular-nums">
-              {k.soHD}
+              {k.soHD ? (
+                <span
+                  data-sac="hop-dong"
+                  className="inline-flex min-w-6 justify-center rounded-full bg-[var(--sac-nhat)] px-2 py-0.5 text-xs font-semibold text-[var(--sac)]"
+                >
+                  {k.soHD}
+                </span>
+              ) : (
+                <span className="text-fg-faint">0</span>
+              )}
             </O>
             <O cot={COT.ganNhat} lop="whitespace-nowrap text-fg-muted tabular-nums">
               {ngayVN(k.ganNhat) || "—"}
             </O>
             <O cot={COT.tong} lop="whitespace-nowrap tabular-nums">
-              {k.soHD ? `${tien(k.tong)}đ` : "—"}
+              {k.soHD ? (
+                <span data-sac="tien" className="font-medium text-[var(--sac)]">{tien(k.tong)}đ</span>
+              ) : (
+                <span className="text-fg-faint">—</span>
+              )}
             </O>
             <O
               cot={COT.no}

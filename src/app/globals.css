@@ -710,13 +710,15 @@ body {
    cột "còn nợ" của danh sách hợp đồng dùng chúng từ trước mà bản tối chưa đảo,
    chữ đậm trên nền tối gần như không đọc được. */
 [data-admin-theme="dark"] .text-emerald-700,
-[data-admin-theme="dark"] .text-emerald-800 {
+[data-admin-theme="dark"] .text-emerald-800,
+[data-admin-theme="dark"] .text-emerald-900 {
   color: #6ee7b7;
 }
 [data-admin-theme="dark"] .text-amber-800 {
   color: #fcd34d;
 }
-[data-admin-theme="dark"] .text-red-800 {
+[data-admin-theme="dark"] .text-red-800,
+[data-admin-theme="dark"] .text-red-900 {
   color: #fca5a5;
 }
 [data-admin-theme="dark"] .border-emerald-300 {
