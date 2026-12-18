@@ -316,8 +316,12 @@ export default async function AdminPage() {
         studio không upload được ảnh mới nữa. Đặt xuống cuối thì nó thành thứ
         phải cuộn mới thấy, mà cái gì phải cuộn mới thấy thì không ai thấy.
         Component tự giấu đi khi kho còn rộng và không album nào quá hạn.
+
+        Trên ĐIỆN THOẠI (dưới 640px) thì giấu hẳn (18/12/2026, anh yêu cầu):
+        danh sách album quá hạn dài cả màn hình, đẩy ô tạo link và thẻ album
+        xuống tận dưới. Việc dọn kho làm ở máy tính — từ 640px vẫn hiện như cũ.
       */}
-      <div className="mt-4">
+      <div className="mt-4 hidden sm:block">
         <KhoAnh quaHan={quaHan} sapHetHan={sapHetHan} boMa={boMa} />
       </div>
       </ChiManNho>
