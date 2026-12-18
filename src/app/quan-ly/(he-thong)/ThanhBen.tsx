@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { Logo } from "@/components/Logo";
 import { BieuTuong } from "./BieuTuong";
+import { sacCuaDuong } from "./_ui/sac";
 import { dangXuatAction } from "../actions";
 
 export type MucMenu = { nhom: string | null; ten: string; href: string };
@@ -96,6 +97,7 @@ export function ThanhBen({
                   href={m.href}
                   ref={mo ? mucMo : undefined}
                   aria-current={mo ? "page" : undefined}
+                  data-sac={sacCuaDuong(m.href)}
                   /*
                     Trên máy tính nén dọc hơn một nấc (py-1.5): mười chín mục
                     cộng sáu nhãn nhóm vốn đã cao hơn màn hình. Đo 18/11 ở màn
@@ -105,7 +107,7 @@ export function ThanhBen({
                   */
                   className={`group relative flex items-center gap-2.5 rounded-md px-3 py-2 text-sm whitespace-nowrap transition md:py-1.5 md:pl-4 ${
                     mo
-                      ? "bg-accent-soft font-medium text-accent"
+                      ? "bg-[var(--sac-nhat)] font-semibold text-fg"
                       : "text-fg-muted hover:bg-bg-raised hover:text-fg"
                   }`}
                 >
@@ -116,11 +118,20 @@ export function ThanhBen({
                   */}
                   {mo && (
                     <span
-                      className="absolute top-1.5 bottom-1.5 left-0 hidden w-[3px] rounded-full bg-accent md:block"
+                      className="absolute top-1.5 bottom-1.5 left-0 hidden w-[3px] rounded-full bg-[var(--sac)] md:block"
                       aria-hidden
                     />
                   )}
-                  <BieuTuong href={m.href} />
+                  {/*
+                    Biểu tượng LUÔN mang sắc của loại mục (sac.ts), không chỉ
+                    lúc đang mở — 18/12/2026. Mười chín mục cùng một màu xám thì
+                    phải đọc từng chữ; có màu thì "mục tiền" là ba cái xanh lá
+                    đứng cạnh nhau, liếc là thấy. Chỉ tô biểu tượng, không thêm
+                    ô nền: thanh bên vốn đã cao hơn màn laptop (xem py-1.5).
+                  */}
+                  <span className="flex shrink-0 text-[var(--sac)]">
+                    <BieuTuong href={m.href} />
+                  </span>
                   {m.ten}
                 </Link>
               );

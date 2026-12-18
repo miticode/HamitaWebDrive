@@ -13,6 +13,8 @@ import { demChuaGhep } from "@/lib/ghepAlbum";
 import { khoaCuaToi } from "@/lib/hopDongMayChu";
 import { docMauTheoBuoi, mauTheoBuoi } from "@/lib/loaiBuoi";
 import { LichHomNay } from "./LichHomNay";
+import { sacCuaDuong, mucCuaDuong } from "./_ui/sac";
+import { BieuTuong } from "./BieuTuong";
 
 export const dynamic = "force-dynamic";
 
@@ -482,9 +484,18 @@ function The({
   return (
     <Link
       href={href}
-      className={`rounded-md border p-4 transition hover:border-accent ${vien} ${rong ? "col-span-2 sm:col-span-1" : ""}`}
+      data-sac={sacCuaDuong(href)}
+      className={`rounded-md border p-4 transition hover:border-[var(--sac)] ${vien} ${rong ? "col-span-2 sm:col-span-1" : ""}`}
     >
-      <p className="text-xs text-fg-muted">{nhan}</p>
+      {/*
+        Nhãn mang biểu tượng + sắc của trang mà ô này dẫn tới (nguyên tắc 70):
+        ô "Phiếu thu chờ duyệt" xanh lá như mục Phiếu thu ở thanh bên. Màu NỀN
+        của ô vẫn nói trạng thái (vàng = gấp) — hai thứ không lẫn vào nhau.
+      */}
+      <p className="flex items-center gap-1.5 text-xs font-medium text-[var(--sac)]">
+        <BieuTuong href={mucCuaDuong(href)} />
+        {nhan}
+      </p>
       <p
         className={`mt-1 font-display tabular-nums ${
           nho || chu.length > 6 ? "text-xl" : "text-3xl"

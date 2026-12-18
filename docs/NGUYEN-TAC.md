@@ -2547,6 +2547,34 @@ nguyên tắc 11, vì phải thắng `text-sm` gắn trên từng ô. Máy tính
 Đo sau khi làm, trang thư mục khách ở 375px: 64 thứ bấm được, mọi nút có viền
 ≥ 3:1 và cao ≥ 44px — trừ 60 trái tim nằm đè trên ảnh (cố ý không viền).
 
+### 70. Trang quản lý: MỖI LOẠI THÔNG TIN MỘT SẮC, dùng giống nhau ở mọi chỗ
+
+Anh yêu cầu 18/12/2026: *"ở những trang có nhiều chữ hoặc nhiều thông tin,
+chức năng thì hãy làm cho có nhiều màu sắc để dễ nhìn hơn"*.
+
+Màu gắn theo **loại**, không theo khối: Khách xanh dương · Tiền (phiếu thu,
+sổ quỹ, lương) xanh lá · Dịch vụ tím · Lịch chụp chàm · Đầu việc cam · Album
+hồng · Nhân sự xanh ngọc · Sự cố đỏ · Hợp đồng/Tổng quan đồng · Hệ thống xám
+xanh. Cùng một màu xuất hiện ở biểu tượng thanh bên, ô biểu tượng + chip số
+của tiêu đề khối, dải đầu thẻ, đầu bảng và nhãn nhỏ — nên liếc màu là biết
+đang đọc về cái gì. Tô mỗi khối một màu cho vui thì nhiều màu mà không nói gì.
+
+- **Một nguồn:** `src/app/quan-ly/(he-thong)/_ui/sac.ts` (đường dẫn → sắc).
+  Giá trị màu: khối `[data-sac]` trong `globals.css`. Mỗi sắc chỉ khai MỘT màu
+  `--sac`; `--sac-nhat` / `--sac-vien` tự trộn (`color-mix`) với nền thẻ, nên
+  bản tối chỉ khai lại một màu. Đo chữ `--sac` trên nền nhạt / nền trang / nền
+  mềm: thấp nhất **4,63** (sáng), **5,53** (tối). Cam hạ #c2410c → #9a3412 vì
+  bản đầu chỉ 4,35.
+- **`SacTrang`** bọc nội dung mọi trang trong `layout.tsx`, gắn sắc theo đường
+  dẫn — 23 trang dùng `Bang` tự có đầu bảng đúng màu, không sửa từng trang.
+  Khối thuộc loại khác tự gắn `data-sac` riêng (khối Tiền trong trang hợp đồng).
+- **Sắc ≠ trạng thái.** `Chip` (5 kiểu yên / cảnh báo / nguy…) vẫn là thứ DUY
+  NHẤT báo "ổn hay không". Xanh lá của sắc nghĩa là "tiền", không phải "tốt".
+  Ô ở Tổng quan: NỀN nói trạng thái (vàng = gấp), NHÃN + biểu tượng nói loại.
+- **Không đưa sang trang khách.** Trang khách giữ "ảnh là thứ duy nhất có màu".
+- Nút xoá (`.btn-danger`) **đỏ sẵn**, không đợi rê chuột — điện thoại không có
+  rê chuột, trước đây "Xoá hợp đồng" trông y hệt "Sửa hợp đồng".
+
 ## Đã thử và bị loại — đừng đề xuất lại
 
 - **Nhận diện khách bằng số điện thoại** → đã code xong rồi bỏ theo yêu cầu.

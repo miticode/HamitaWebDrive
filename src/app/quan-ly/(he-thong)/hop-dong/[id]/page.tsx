@@ -23,6 +23,7 @@ import { DaiTienDo } from "./DaiTienDo";
 import { NutKhauCuoi } from "./NutKhauCuoi";
 import { KhoiTien } from "./KhoiTien";
 import { TieuDeKhoi } from "./TieuDeKhoi";
+import { BieuTuong } from "../../BieuTuong";
 import { Bang, Hang, O, type CotBang } from "../../_ui/Bang";
 
 export const dynamic = "force-dynamic";
@@ -376,8 +377,12 @@ export default async function ChiTietHopDongPage({ params }: Props) {
       */}
       <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_21rem]">
       <div className="order-first grid min-w-0 grid-cols-1 gap-6 lg:order-none lg:col-start-2">
-        <section className="rounded-md border border-line bg-bg-raised p-4">
-          <h2 className="eyebrow">Khách</h2>
+        <section data-sac="khach" className="overflow-hidden rounded-md border border-line bg-bg-raised p-4">
+          {/* Dải đầu thẻ mang sắc của loại (nguyên tắc 70) — Khách xanh dương. */}
+          <h2 className="eyebrow -mx-4 -mt-4 flex items-center gap-2 bg-[var(--sac-nhat)] px-4 py-2.5 font-semibold">
+            <BieuTuong href="/quan-ly/khach-hang" />
+            Khách
+          </h2>
           <dl className="mt-3 grid grid-cols-[7rem_1fr] gap-x-3 gap-y-1.5 text-sm">
             <dt className="text-fg-muted">Tên</dt>
             <dd>
@@ -421,8 +426,8 @@ export default async function ChiTietHopDongPage({ params }: Props) {
           soPhieuChoDuyet={choDuyet.length}
         />
 
-      <section>
-        <TieuDeKhoi ten="Album ảnh" so={album.length + dungChung.length} />
+      <section data-sac="album">
+        <TieuDeKhoi bieuTuong="/admin" ten="Album ảnh" so={album.length + dungChung.length} />
         {nhacChuyenBuoc && (
           <p className="mt-2 rounded-md border border-amber-300 bg-amber-50 px-4 py-2.5 text-sm text-amber-900">
             Khách đã báo chọn xong ảnh ngày {NGAY.format(daChonXong!.xongLuc!)} mà hợp đồng còn ở bước{" "}
@@ -535,8 +540,8 @@ export default async function ChiTietHopDongPage({ params }: Props) {
       </div>
 
       <div className="grid min-w-0 grid-cols-1 gap-6 lg:col-start-1 lg:row-start-1">
-      <section>
-        <TieuDeKhoi ten="Dịch vụ, trang phục" so={hd.chiTiet.length + phatSinhThu.length} />
+      <section data-sac="dich-vu">
+        <TieuDeKhoi bieuTuong="/quan-ly/dich-vu" ten="Dịch vụ, trang phục" so={hd.chiTiet.length + phatSinhThu.length} />
         <Bang lop="mt-3" cot={Object.values(COT_DV)} trong="Chưa có dòng nào.">
           {/*
             MỘT mảng duy nhất chứ không phải hai biểu thức `.map` cạnh nhau:
@@ -631,8 +636,8 @@ export default async function ChiTietHopDongPage({ params }: Props) {
         </Bang>
       </section>
 
-      <section>
-        <TieuDeKhoi ten="Lịch chụp" so={hd.lich.length} />
+      <section data-sac="lich">
+        <TieuDeKhoi bieuTuong="/quan-ly/lich" ten="Lịch chụp" so={hd.lich.length} />
         <KhoiLich
           loaiBuoi={loaiBuoi}
           lyDo={dsLyDo}
@@ -664,8 +669,8 @@ export default async function ChiTietHopDongPage({ params }: Props) {
         hôm chụp, mà giấu cả khối đi thì không còn chỗ nào để bấm.
       */}
       {(hd.congViec.length > 0 || (loaiPhatSinh.length > 0 && hd.lich.length > 0)) && (
-        <section>
-          <TieuDeKhoi ten="Đầu việc" so={hd.congViec.length} />
+        <section data-sac="viec">
+          <TieuDeKhoi bieuTuong="/quan-ly/cong-viec" ten="Đầu việc" so={hd.congViec.length} />
           <KhoiViec
             hopDongId={hd.id}
             loaiPhatSinh={loaiPhatSinh}
@@ -702,9 +707,9 @@ export default async function ChiTietHopDongPage({ params }: Props) {
         </section>
       )}
 
-      <section>
+      <section data-sac="tien">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <TieuDeKhoi ten="Phiếu thu" so={hd.phieuThu.length} />
+          <TieuDeKhoi bieuTuong="/quan-ly/phieu-thu" ten="Phiếu thu" so={hd.phieuThu.length} />
           {duocSua && (
             <ThemPhieuThu hopDongId={hd.id} homNay={homNay()} laQuanLy={quanTri} taiKhoan={dsTaiKhoan} />
           )}

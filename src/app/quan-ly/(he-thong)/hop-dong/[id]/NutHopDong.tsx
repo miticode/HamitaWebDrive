@@ -231,7 +231,7 @@ export function NutPhieuThu({ id, choDuyet }: { id: string; choDuyet: boolean })
           </button>
         </>
       ) : (
-        <button type="button" className="btn-gon btn" onClick={() => setHoiXoa(true)} title="Xoá phiếu lập nhầm">
+        <button type="button" className="btn-gon btn btn-danger" onClick={() => setHoiXoa(true)} title="Xoá phiếu lập nhầm">
           Xoá
         </button>
       )}

@@ -3,6 +3,7 @@ import { batBuocDangNhap, laQuanTri, xemHopDong, xemNhanVien, xemTienVaKhach } f
 import { TEN_VAI_TRO } from "@/lib/nhanVienChung";
 import { ThanhBen, type MucMenu } from "./ThanhBen";
 import { ThanhTren } from "./ThanhTren";
+import { SacTrang } from "./_ui/SacTrang";
 
 export const dynamic = "force-dynamic";
 
@@ -147,7 +148,9 @@ export default async function HeThongLayout({ children }: { children: React.Reac
       */}
       <div className="flex min-w-0 flex-1 flex-col">
         <ThanhTren menu={menu} toi={toi} ten={nguoi.ten} vaiTro={TEN_VAI_TRO[nguoi.vaiTro]} />
-        <main className="min-w-0 flex-1 px-5 py-8 sm:px-8 md:py-10">{children}</main>
+        <main className="min-w-0 flex-1 px-5 py-8 sm:px-8 md:py-10">
+          <SacTrang>{children}</SacTrang>
+        </main>
       </div>
     </div>
   );

@@ -207,6 +207,47 @@ body {
     background: var(--accent);
   }
 
+  /*
+    SẮC THEO LOẠI THÔNG TIN — trang quản lý, 18/12/2026. Bản đồ loại → sắc ở
+    `src/app/quan-ly/(he-thong)/_ui/sac.ts`, lý do ở nguyên tắc 70.
+
+    Mỗi `data-sac` chỉ khai MỘT màu `--sac` (đủ đậm để làm chữ); nền nhạt và
+    viền tự trộn ra từ nó với nền thẻ, nên bản tối chỉ phải khai lại một màu.
+    Đo tương phản chữ `--sac` trên nền nhạt của chính nó, nền trang, nền mềm:
+    thấp nhất 4,63 (bản sáng) và 5,53 (bản tối) — đủ chuẩn đọc 4,5. Cam ban
+    đầu chọn #c2410c chỉ được 4,35 nên hạ xuống #9a3412.
+  */
+  [data-sac] {
+    --sac-nhat: color-mix(in srgb, var(--sac) 12%, var(--bg-raised));
+    --sac-vien: color-mix(in srgb, var(--sac) 35%, var(--bg-raised));
+  }
+  [data-sac="hop-dong"] { --sac: #7f6234; }
+  [data-sac="khach"] { --sac: #0369a1; }
+  [data-sac="tien"] { --sac: #047857; }
+  [data-sac="dich-vu"] { --sac: #6d28d9; }
+  [data-sac="lich"] { --sac: #4338ca; }
+  [data-sac="viec"] { --sac: #9a3412; }
+  [data-sac="album"] { --sac: #be123c; }
+  [data-sac="nhan-su"] { --sac: #0f766e; }
+  [data-sac="su-co"] { --sac: #b91c1c; }
+  [data-sac="he-thong"] { --sac: #475569; }
+  [data-admin-theme="dark"] [data-sac="hop-dong"] { --sac: #c9a46c; }
+  [data-admin-theme="dark"] [data-sac="khach"] { --sac: #7dd3fc; }
+  [data-admin-theme="dark"] [data-sac="tien"] { --sac: #6ee7b7; }
+  [data-admin-theme="dark"] [data-sac="dich-vu"] { --sac: #c4b5fd; }
+  [data-admin-theme="dark"] [data-sac="lich"] { --sac: #a5b4fc; }
+  [data-admin-theme="dark"] [data-sac="viec"] { --sac: #fdba74; }
+  [data-admin-theme="dark"] [data-sac="album"] { --sac: #fda4af; }
+  [data-admin-theme="dark"] [data-sac="nhan-su"] { --sac: #5eead4; }
+  [data-admin-theme="dark"] [data-sac="su-co"] { --sac: #fca5a5; }
+  [data-admin-theme="dark"] [data-sac="he-thong"] { --sac: #cbd5e1; }
+
+  /* Nhãn nhỏ trong một vùng có sắc thì mang sắc đó — "KHÁCH", "TIỀN"…
+     Lớp tiện ích `text-*` gắn thẳng trên nhãn vẫn đè được (khác layer). */
+  [data-sac] .eyebrow {
+    color: var(--sac);
+  }
+
   /* ── Các lớp dùng lại cho form và nút ─────────────────────────────── */
 
   .input {
@@ -328,9 +369,15 @@ body {
     color: var(--fg);
   }
 
+  /* Nút xoá ĐỎ SẴN, không đợi rê chuột mới đỏ (18/12/2026): trên điện thoại
+     không có rê chuột, nên trước đây nút "Xoá hợp đồng" trông y hệt "Sửa". */
+  .btn-danger {
+    border-color: #ef4444; /* 3,76:1 trên nền trắng — đủ mức viền nút 3:1 */
+    color: #b91c1c;
+  }
   .btn-danger:hover {
     background: #fef2f2;
-    border-color: #fca5a5;
+    border-color: #f87171;
     color: #b91c1c;
   }
 
@@ -496,16 +543,18 @@ body {
     border-collapse: collapse;
     font-size: 0.875rem;
   }
+  /* Đầu bảng mang sắc của vùng chứa nó (phiếu thu xanh lá, dịch vụ tím…);
+     bảng nằm ngoài mọi vùng có sắc thì về nền mềm như cũ. */
   .bang thead tr {
-    border-bottom: 1px solid var(--line);
-    background: var(--bg-soft);
+    border-bottom: 1px solid var(--sac-vien, var(--line));
+    background: var(--sac-nhat, var(--bg-soft));
   }
   .bang th {
     padding: 0.625rem 1rem;
     text-align: left;
     font-size: 0.75rem;
-    font-weight: 500;
-    color: var(--fg-muted);
+    font-weight: 600;
+    color: var(--sac, var(--fg-muted));
     white-space: nowrap;
   }
   .bang tbody tr + tr {
@@ -686,6 +735,10 @@ body {
   background-color: #991b1b;
 }
 /* Nền hover đỏ nhạt của .btn-danger cũng phải đảo, không thì chói cả mảng. */
+[data-admin-theme="dark"] .btn-danger {
+  border-color: #7f1d1d;
+  color: #fca5a5;
+}
 [data-admin-theme="dark"] .btn-danger:hover {
   background: #2c1a1a;
   border-color: #7f1d1d;

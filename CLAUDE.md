@@ -16,7 +16,7 @@ Ba tệp nữa, đọc khi cần — **đừng nạp sẵn cả ba**:
 
 | Tệp | Khi nào mở |
 |---|---|
-| **`docs/NGUYEN-TAC.md`** | trước khi sửa bất cứ phần nào — 69 nguyên tắc kèm lý do, bẫy đã gặp, thứ đã thử và loại |
+| **`docs/NGUYEN-TAC.md`** | trước khi sửa bất cứ phần nào — 70 nguyên tắc kèm lý do, bẫy đã gặp, thứ đã thử và loại |
 | **`BAN-GIAO.md`** | muốn biết trạng thái hiện tại, việc còn treo, lịch sử chi phí |
 | **`README.md`** | kiến trúc từng tệp và các bước cài đặt |
 
@@ -179,6 +179,7 @@ khi thật sự sửa đúng chỗ đó.
 - **67.** Album TỰ LÀM MỚI khi Drive có ảnh mới — lịch 5 phút, 7h–22h, lượt rỗng KHÔNG chạm database.
 - **68.** Đồng bộ AppSheet: XEM TRƯỚC rồi mới ghi — dòng web đã sửa KHÔNG BAO GIỜ bị đè.
 - **69.** MỘT phông Plus Jakarta Sans · viền thứ bấm được ≥ 3:1 · ô nhập 16px trên điện thoại.
+- **70.** Trang quản lý: MỖI LOẠI THÔNG TIN MỘT SẮC (`_ui/sac.ts`) — sắc nói "loại gì", Chip nói "ổn không".
 
 ## Ranh giới khi thao tác
 

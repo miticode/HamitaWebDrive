@@ -1,4 +1,5 @@
 import { tien } from "@/lib/constants";
+import { BieuTuong } from "../../BieuTuong";
 
 /*
   KHỐI TIỀN CỦA MỘT HỢP ĐỒNG — tách khỏi `page.tsx` ngày 18/11/2026.
@@ -24,8 +25,11 @@ export function KhoiTien({
   soPhieuChoDuyet: number;
 }) {
   return (
-        <section className="rounded-md border border-line bg-bg-raised p-4">
-          <h2 className="eyebrow">Tiền</h2>
+        <section data-sac="tien" className="overflow-hidden rounded-md border border-line bg-bg-raised p-4">
+          <h2 className="eyebrow -mx-4 -mt-4 flex items-center gap-2 bg-[var(--sac-nhat)] px-4 py-2.5 font-semibold">
+            <BieuTuong href="/quan-ly/phieu-thu" />
+            Tiền
+          </h2>
           {/*
             CHỮ GIỐNG HỆT FORM LẬP HỢP ĐỒNG — sửa 18/11/2026.
 
@@ -51,8 +55,10 @@ export function KhoiTien({
             )}
             <dt className="font-medium">Tổng tiền</dt>
             <dd className="text-right font-medium">{tien(tongTien)}đ</dd>
-            <dt className="text-fg-muted">Đã thu</dt>
-            <dd className="text-right">{tien(daThu)}đ</dd>
+            {/* Tiền ĐÃ VÀO tô xanh lá (sắc "tiền") — tách khỏi các dòng
+                "phải thu" phía trên, liếc là thấy khách đã trả bao nhiêu. */}
+            <dt className="font-medium text-[var(--sac)]">Đã thu</dt>
+            <dd className="text-right font-semibold text-[var(--sac)]">{tien(daThu)}đ</dd>
           </dl>
 
           {/*
