@@ -3,6 +3,7 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { boDau as bo_dau, soNgayToiHan } from "@/lib/constants";
 import { MA_ALBUM, type MaAlbum } from "@/lib/maAlbum";
+import { bienMa } from "@/lib/sacMaAlbum";
 import type { BiaMuc, Gallery, GoiMuc, ListCount, MucXong } from "@/lib/store";
 import { GalleryCard } from "./GalleryCard";
 import { LocTheoThang, hopMoc, type MocLoc } from "./LocTheoThang";
@@ -452,17 +453,22 @@ export function AlbumList({
               <button
                 key={n.ma}
                 type="button"
+                aria-pressed={dang}
                 onClick={() => {
                   setNhan(dang ? null : n.key);
                   setHienBaoNhieu(TRANG);
                 }}
-                className={`min-h-8 rounded-full border px-3 text-xs tracking-wide transition ${
+                /* Mỗi mã mang màu của nó (sacMaAlbum.ts) — cùng màu viên mã
+                   trên thẻ, nên bấm "Baby" là thấy lưới toàn viên xanh trời. */
+                style={bienMa(n.ma)}
+                className={`mau-ma flex min-h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium tracking-wide transition ${
                   dang
-                    ? "border-transparent bg-fg text-bg"
-                    : "border-line-strong bg-bg-raised text-fg-muted hover:border-accent hover:text-fg"
+                    ? "border-[var(--ma)] bg-[var(--ma-nhat)] text-[var(--ma)]"
+                    : "border-line-strong bg-bg-raised text-[var(--ma)] hover:border-[var(--ma)]"
                 }`}
               >
-                {n.ma} <span className="opacity-60">{n.so}</span>
+                <span aria-hidden className="size-1.5 rounded-full bg-[var(--ma)]" />
+                {n.ma} <span className="opacity-70">{n.so}</span>
               </button>
             );
           })}
@@ -546,6 +552,7 @@ export function AlbumList({
                     baoTinLuc={baoTinLuc[g.id] ?? null}
                     buocHopDong={buocHopDong?.[g.id] ?? null}
                     duocXoa={duocXoa}
+                    boMa={boMa}
                   />
                 ))}
               </div>

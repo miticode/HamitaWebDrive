@@ -318,7 +318,7 @@ export default async function AdminPage() {
         Component tự giấu đi khi kho còn rộng và không album nào quá hạn.
       */}
       <div className="mt-4">
-        <KhoAnh quaHan={quaHan} sapHetHan={sapHetHan} />
+        <KhoAnh quaHan={quaHan} sapHetHan={sapHetHan} boMa={boMa} />
       </div>
       </ChiManNho>
 
@@ -387,7 +387,7 @@ export default async function AdminPage() {
                         <NutSaoLuu soNgayTruoc={saoLuuCachDay} tuDongCachDay={saoLuuTuDongCachDay} />
                       </div>
                     )}
-                    <KhoAnh quaHan={quaHan} sapHetHan={sapHetHan} />
+                    <KhoAnh quaHan={quaHan} sapHetHan={sapHetHan} boMa={boMa} />
                   </div>
                 </ChiManLon>
               }

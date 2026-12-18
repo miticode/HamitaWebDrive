@@ -244,6 +244,32 @@ body {
 
   /* Nhãn nhỏ trong một vùng có sắc thì mang sắc đó — "KHÁCH", "TIỀN"…
      Lớp tiện ích `text-*` gắn thẳng trên nhãn vẫn đè được (khác layer). */
+  /*
+    Màu MÃ ALBUM (HC, AB, Baby…) — 18/12/2026. Mã sửa được từ giao diện nên
+    màu không viết sẵn thành lớp: `src/lib/sacMaAlbum.ts` đặt cặp biến
+    `--ma-sang` / `--ma-toi` qua `style`, lớp này chọn theo tông.
+  */
+  .mau-ma {
+    --ma: var(--ma-sang);
+    --ma-nhat: color-mix(in srgb, var(--ma) 12%, var(--bg-raised));
+  }
+  [data-admin-theme="dark"] .mau-ma {
+    --ma: var(--ma-toi);
+  }
+  .vien-ma {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    border-radius: 9999px;
+    background: var(--ma-nhat);
+    color: var(--ma);
+    padding: 0.125rem 0.5rem;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    line-height: 1.4;
+  }
+
   [data-sac] .eyebrow {
     color: var(--sac);
   }

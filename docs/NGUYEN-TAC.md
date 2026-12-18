@@ -2607,6 +2607,23 @@ của tiêu đề khối, dải đầu thẻ, đầu bảng và nhãn nhỏ — 
     sang `--sac-nhat` / `bg-amber-50`. **Ở trang quản lý đừng dùng `/độ mờ` trên
     màu Tailwind có bản tối** — bản tối chỉ khai cho lớp trần. Thêm bản tối cho
     `text-emerald-900`, `text-red-900` (Chip chờ/xong/hỏng).
+- **Bổ sung 18/12/2026 — trang Quản lý album `/admin`** (anh: *"ưu tiên trang
+  này trước"*). Ở đây "loại" là **MÃ ALBUM** (HC, AB, Baby…), nên mỗi mã một
+  màu — nguồn: `src/lib/sacMaAlbum.ts`.
+  - Mã sửa được từ giao diện (bảng `MaAlbum`) nên KHÔNG viết sẵn lớp CSS cho
+    từng mã: hàm trả cặp màu sáng/tối đặt vào `--ma-sang` / `--ma-toi` qua
+    `style`, lớp `.mau-ma` chọn theo tông. Mã biết trước có màu chọn tay; mã
+    thêm sau lấy màu dự phòng theo băm tên (cùng mã → cùng màu). Đo trên nền
+    nhạt 12% của chính nó: thấp nhất **4,54** (sáng), **6,31** (tối).
+  - Thẻ album: mã đầu tên tách thành viên màu (`.vien-ma`), tên hiện phần còn
+    lại; ô SỬA tên vẫn mở với tên đầy đủ (`TenAlbum` prop `chuHien`). Tên có
+    hai mã ("HC - ĐH - …") ra hai viên. Mã hiện theo dạng chuẩn trong bộ
+    ("baby" gõ tay → "Baby").
+  - Nút lọc mã: chấm + chữ màu mã; bật thì nền nhạt màu mã. Danh sách album
+    quá hạn bên trái cũng có viên mã; "quá N ngày" màu đỏ (việc cần dọn).
+  - Biểu tượng số liệu trên thẻ: ảnh xanh trời, thư mục hổ phách, tim hồng,
+    lượt tải xanh lá — số vẫn màu chữ thường.
+  - Dòng "chưa gắn hợp đồng" GIỮ mờ — đã chốt 20/11 là lời mời, không phải báo động.
 
 ## Đã thử và bị loại — đừng đề xuất lại
 

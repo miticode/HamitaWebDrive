@@ -20,6 +20,7 @@ export function TenAlbum({
   galleryId,
   slug,
   ten,
+  chuHien,
   tenThuMuc,
   lop,
 }: {
@@ -27,6 +28,9 @@ export function TenAlbum({
   slug: string;
   /** Tên đang hiển thị (tên khách, hoặc tên thư mục nếu chưa đặt). */
   ten: string;
+  /** Chữ hiện ra thay cho `ten` (thẻ album bỏ mã đầu tên vì đã có viên màu).
+      Ô sửa vẫn mở với `ten` ĐẦY ĐỦ — mã là một phần tên thật. */
+  chuHien?: string;
   /** Tên thư mục trên Drive — cái sẽ dùng lại nếu bỏ trống ô nhập. */
   tenThuMuc: string;
   /** Cỡ chữ của tên — thẻ album kiểu Gump dùng chữ nhỏ hơn mặc định. */
@@ -65,7 +69,7 @@ export function TenAlbum({
           title={ten}
           className={lop ?? "truncate font-display text-2xl leading-snug transition group-hover:text-accent"}
         >
-          {ten}
+          {chuHien ?? ten}
         </Link>
         {/*
           Nút "sửa" mờ đi cho tới khi rê chuột vào thẻ — thẻ kiểu Gump chỉ nên

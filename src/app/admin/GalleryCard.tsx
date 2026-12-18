@@ -25,6 +25,8 @@ import { GUI_IN_HIEN_O } from "@/lib/buocAnhGoc";
 import { NutDaSuaXong } from "./NutDaSuaXong";
 import { XoaAlbumDialog } from "./XoaAlbumDialog";
 import { duongDanAnh } from "@/lib/anhXem";
+import type { MaAlbum } from "@/lib/maAlbum";
+import { bienMa, tachMa } from "@/lib/sacMaAlbum";
 
 function Stat({
   icon,
@@ -43,11 +45,13 @@ function Stat({
     // Mui ten di xuong cham vao mot vach — bieu tuong tai ve ai cung nhan ra.
     tai: "M12 4v11m0 0 4-4m-4 4-4-4M4 19h16",
   };
+  /* Mỗi số liệu một màu biểu tượng (18/12/2026) — số vẫn màu chữ thường,
+     chỉ biểu tượng có màu để mắt nhảy thẳng tới con số cần tìm. */
   const colors = {
-    photo: "text-fg-faint",
-    folder: "text-fg-faint",
+    photo: "text-sky-600",
+    folder: "text-amber-600",
     heart: "text-rose-500",
-    tai: "text-fg-faint",
+    tai: "text-emerald-600",
   };
 
   return (
@@ -158,6 +162,7 @@ export function GalleryCard({
   baoTinLuc,
   buocHopDong,
   duocXoa,
+  boMa,
 }: {
   gallery: Gallery;
   counts: ListCount[];
@@ -180,8 +185,12 @@ export function GalleryCard({
      xem quyenXoaAlbum). Tach khoi `quanLy` vi hai quyen nay khong con la mot;
      may chu van kiem lai, day chi de do bay nut vo ich. */
   duocXoa: boolean;
+  /** Bộ mã album (bảng `MaAlbum`) — để tách mã đầu tên ra viên màu. */
+  boMa?: readonly MaAlbum[];
 }) {
   const title = gallery.clientName ?? gallery.title;
+  /* Mã đầu tên thành viên màu (sacMaAlbum.ts); tên hiện phần còn lại. */
+  const { ma: dsMa, con: tenCon } = tachMa(title, boMa);
   const chuaDongBo = gallery.syncedAt === null;
   const trangThaiBaoTin = trangThaiTin(
     baoTinLuc,
@@ -400,14 +409,22 @@ export function GalleryCard({
           bỏ lại giữa thẻ còn ba chấm dính mép phải, nhìn như hai thứ rời nhau.
         */}
         <div className="flex items-start gap-1">
-          <div className="min-w-0 flex-1">
-            <TenAlbum
-              galleryId={gallery.id}
-              slug={gallery.slug}
-              ten={title}
-              tenThuMuc={gallery.title}
-              lop="truncate font-display text-lg leading-snug transition group-hover:text-accent"
-            />
+          <div className="flex min-w-0 flex-1 items-center gap-1.5">
+            {dsMa.map((m) => (
+              <span key={m} className="mau-ma vien-ma" style={bienMa(m)}>
+                {m}
+              </span>
+            ))}
+            <div className="min-w-0 flex-1">
+              <TenAlbum
+                galleryId={gallery.id}
+                slug={gallery.slug}
+                ten={title}
+                chuHien={dsMa.length ? tenCon : undefined}
+                tenThuMuc={gallery.title}
+                lop="truncate font-display text-lg leading-snug transition group-hover:text-accent"
+              />
+            </div>
           </div>
 
           <div className="flex shrink-0 items-center gap-0.5">
@@ -610,7 +627,7 @@ export function GalleryCard({
 
           <span className="ml-auto truncate text-fg-faint">
             Mã{" "}
-            <span className="font-medium text-fg tabular-nums">
+            <span className="font-semibold text-fg tabular-nums">
               {gallery.accessCode ?? "—"}
             </span>
             {" · "}

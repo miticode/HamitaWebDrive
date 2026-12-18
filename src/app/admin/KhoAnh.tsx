@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import type { MaAlbum } from "@/lib/maAlbum";
+import { bienMa, tachMa } from "@/lib/sacMaAlbum";
 import type { KhoAnh as SoLieuKho } from "@/app/api/admin/kho-anh/route";
 
 /**
@@ -47,7 +49,10 @@ function gbTuByte(byte: number): string {
 export function KhoAnh({
   quaHan,
   sapHetHan,
+  boMa,
 }: {
+  /** Bộ mã album — mã đầu tên hiện thành viên màu như trên thẻ album. */
+  boMa?: readonly MaAlbum[];
   /** Album đã qua mốc hạn giữ ảnh — dọn được ngay. */
   quaHan: AlbumHan[];
   /** Album còn hạn nhưng dưới 30 ngày — báo trước để khỏi bị động. */
@@ -193,13 +198,26 @@ export function KhoAnh({
                 <Link
                   href={`/g/${a.slug}`}
                   target="_blank"
-                  className="text-sm hover:text-accent"
+                  className="flex min-w-0 items-center gap-1.5 text-sm hover:text-accent"
                 >
-                  {a.ten}
+                  {(() => {
+                    const { ma, con } = tachMa(a.ten, boMa);
+                    return (
+                      <>
+                        {ma.map((m) => (
+                          <span key={m} className="mau-ma vien-ma" style={bienMa(m)}>
+                            {m}
+                          </span>
+                        ))}
+                        <span className="min-w-0">{ma.length ? con : a.ten}</span>
+                      </>
+                    );
+                  })()}
                 </Link>
                 <span className="text-xs text-fg-muted tabular-nums">
-                  {a.mb > 0 ? `${gb(a.mb)} GB` : "chưa đo"} · quá {a.soNgay}{" "}
-                  ngày
+                  {a.mb > 0 ? `${gb(a.mb)} GB` : "chưa đo"} ·{" "}
+                  {/* Số ngày quá hạn màu đỏ — đây là thứ cần dọn, nghĩa "nguy". */}
+                  <span className="font-medium text-red-700">quá {a.soNgay} ngày</span>
                 </span>
               </li>
             ))}
