@@ -91,7 +91,7 @@ export default async function NhanVienPage({ searchParams }: Props) {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="eyebrow">Thông tin studio</p>
-          <h1 className="mt-2 font-display text-3xl font-semibold">
+          <h1 className="mt-2 font-display text-[1.75rem] font-medium">
             Nhân viên <span className="text-fg-faint tabular-nums">{ds.length}</span>
           </h1>
         </div>

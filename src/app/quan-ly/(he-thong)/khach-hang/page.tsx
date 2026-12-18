@@ -86,7 +86,7 @@ export default async function KhachHangPage({ searchParams }: Props) {
     <div>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="flex items-center gap-3.5 font-display text-3xl font-semibold">
+          <h1 className="flex items-center gap-3.5 font-display text-[1.75rem] font-medium">
             <BieuTuongTrang />
             Khách hàng{" "}
             <span className="rounded-full bg-[var(--sac-nhat)] px-2.5 py-0.5 text-base font-semibold text-[var(--sac)] tabular-nums">{ds.length}</span>

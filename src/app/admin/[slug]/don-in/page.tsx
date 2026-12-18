@@ -224,7 +224,7 @@ export default async function DonInPage({ params }: Props) {
 
       <header className="mt-6 border-b border-line pb-5">
         <p className="eyebrow">Đơn giao in</p>
-        <h1 className="mt-2 font-display text-3xl font-semibold">{tenKhach}</h1>
+        <h1 className="mt-2 font-display text-[1.75rem] font-medium">{tenKhach}</h1>
         <p className="mt-2 text-sm text-fg-muted">
           {STUDIO_NAME} · {ngay} · <code>{slug}</code>
         </p>

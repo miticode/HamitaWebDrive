@@ -223,7 +223,7 @@ export default async function HangChoHauKyPage({ searchParams }: Props) {
           ← Đầu việc
         </Link>
       </p>
-      <h1 className="mt-2 font-display text-3xl font-semibold">
+      <h1 className="mt-2 font-display text-[1.75rem] font-medium">
         Hàng chờ hậu kỳ <span className="text-fg-faint tabular-nums">{ketQua.length}</span>
       </h1>
       <p className="mt-2 text-sm text-fg-muted">

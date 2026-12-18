@@ -36,7 +36,7 @@ export default async function NoiQuyPage() {
   return (
     <div className="max-w-3xl">
       <p className="eyebrow">Thông tin studio</p>
-      <h1 className="mt-2 font-display text-3xl font-semibold">Nội quy</h1>
+      <h1 className="mt-2 font-display text-[1.75rem] font-medium">Nội quy</h1>
       <p className="mt-2 text-sm text-fg-muted">Vi phạm mỗi lần bị trừ đúng mức ghi bên cạnh.</p>
 
       {quanTri ? (

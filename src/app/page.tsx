@@ -187,7 +187,7 @@ export default async function Home() {
         <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-5 pt-12 pb-8 sm:px-6 sm:pt-16 sm:pb-10 lg:grid-cols-[1.05fr_1fr] lg:gap-14 lg:pt-20 lg:pb-10">
           <FadeIn>
             <p className="text-xs font-medium tracking-[0.22em] text-accent uppercase">{STUDIO.moTa}</p>
-            <h1 className="mt-5 font-display text-[2.6rem] leading-[1.05] font-semibold text-balance sm:text-6xl">
+            <h1 className="mt-5 font-display text-[2.6rem] leading-[1.05] font-light tracking-[-0.03em] text-balance sm:text-6xl">
               {STUDIO.ten}
             </h1>
             <p className="mt-4 font-display text-2xl leading-snug font-normal text-fg-muted sm:text-[2rem]">

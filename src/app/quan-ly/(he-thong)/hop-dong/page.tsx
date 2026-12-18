@@ -149,7 +149,7 @@ export default async function HopDongPage({ searchParams }: Props) {
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="flex items-center gap-3.5 font-display text-3xl font-semibold">
+        <h1 className="flex items-center gap-3.5 font-display text-[1.75rem] font-medium">
           <BieuTuongTrang />
           Hợp đồng{" "}
           <span className="rounded-full bg-[var(--sac-nhat)] px-2.5 py-0.5 text-base font-semibold text-[var(--sac)] tabular-nums">

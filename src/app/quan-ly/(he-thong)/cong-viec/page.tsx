@@ -130,7 +130,7 @@ export default async function CongViecPage({ searchParams }: Props) {
 
     return (
       <div>
-        <h1 className="flex items-center gap-3.5 font-display text-3xl font-semibold">
+        <h1 className="flex items-center gap-3.5 font-display text-[1.75rem] font-medium">
           <BieuTuongTrang />
           Đầu việc
         </h1>
@@ -353,7 +353,7 @@ export default async function CongViecPage({ searchParams }: Props) {
           ← Đầu việc
         </Link>
       </p>
-      <h1 className="mt-2 flex items-center gap-3.5 font-display text-3xl font-semibold">
+      <h1 className="mt-2 flex items-center gap-3.5 font-display text-[1.75rem] font-medium">
         <BieuTuongTrang />
         Toàn bộ đầu việc{" "}
         <span className="rounded-full bg-[var(--sac-nhat)] px-2.5 py-0.5 text-base font-semibold text-[var(--sac)] tabular-nums">

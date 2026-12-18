@@ -227,8 +227,8 @@ export default async function AdminPage() {
     <main className="mx-auto w-full max-w-[128rem] px-5 py-10 sm:px-6 sm:py-12 2xl:flex 2xl:h-dvh 2xl:flex-col 2xl:overflow-hidden 2xl:py-6">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-6">
         <div className="flex items-center gap-4">
-          <Logo size="sm" />
-          <h1 className="font-display text-2xl font-semibold sm:text-3xl">
+          <Logo size="sm" huyHieu />
+          <h1 className="font-display text-xl font-medium sm:text-2xl">
             Quản lý album
           </h1>
         </div>

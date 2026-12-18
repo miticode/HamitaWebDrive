@@ -55,7 +55,7 @@ export default async function ThongKePage() {
         <NutDoiTong toiBanDau={tongToi} />
       </div>
 
-      <h1 className="mt-3 border-b border-line pb-6 font-display text-2xl font-semibold sm:text-3xl">
+      <h1 className="mt-3 border-b border-line pb-6 font-display text-xl font-medium sm:text-2xl">
         Thống kê
       </h1>
 

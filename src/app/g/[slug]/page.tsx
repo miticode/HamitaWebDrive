@@ -237,9 +237,9 @@ export default async function GalleryPage({ params }: Props) {
         )}
 
         <div className="relative w-full px-6 py-24 text-center">
-          <Logo size="lg" on={cover ? "dark" : "page"} className="mx-auto" />
+          <Logo size="lg" huyHieu className="mx-auto" />
           <h1
-            className="rule mt-6 font-display text-[2.5rem] leading-[1.08] font-semibold sm:text-6xl lg:text-7xl"
+            className="rule mt-7 font-display text-[2.4rem] leading-[1.08] font-light tracking-[-0.03em] sm:text-[3.5rem] lg:text-[4rem]"
             style={cover ? { color: "#fff" } : undefined}
           >
             {title}

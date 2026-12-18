@@ -55,7 +55,7 @@ export default async function ChiTietKhachPage({ params }: Props) {
     <div className="max-w-4xl">
       <Link href="/quan-ly/khach-hang" className="eyebrow transition hover:text-accent">← Khách hàng</Link>
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <h1 className="mt-3 font-display text-3xl font-semibold text-balance">{kh.ten}</h1>
+        <h1 className="mt-3 font-display text-[1.75rem] font-medium text-balance">{kh.ten}</h1>
         {lapHopDong(nguoi) && (
           <div className="mt-3">
             <NutSuaKhach

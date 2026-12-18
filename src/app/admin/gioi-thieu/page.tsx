@@ -51,7 +51,7 @@ export default async function GioiThieuPage({ searchParams }: PageProps<"/admin/
 
       <div className="mt-3 flex flex-wrap items-end justify-between gap-3 border-b border-line pb-6">
         <div>
-          <h1 className="font-display text-2xl font-semibold sm:text-3xl">Trang giới thiệu</h1>
+          <h1 className="font-display text-xl font-medium sm:text-2xl">Trang giới thiệu</h1>
           <p className="mt-2 text-sm text-fg-muted">
             Chọn thư mục ảnh cho từng dịch vụ trong lưới <strong className="font-medium text-fg">Hamita chụp gì?</strong>.
             Khách bấm vào một mục sẽ thấy các thư mục trước, bấm thư mục mới xem ảnh bên trong.

@@ -24,10 +24,10 @@ export function DriveLoi({
 }) {
   return (
     <main className="flex min-h-full flex-1 flex-col items-center justify-center px-6 py-24 text-center">
-      <Logo size="md" className="mx-auto" />
+      <Logo size="md" huyHieu className="mx-auto" />
 
       <p className="eyebrow mt-8">{tenKhach}</p>
-      <h1 className="rule mt-4 font-display text-3xl leading-tight font-semibold sm:text-4xl">
+      <h1 className="rule mt-4 font-display text-3xl leading-tight font-light tracking-[-0.03em] sm:text-4xl">
         Ảnh chưa chịu hiện ra anh chị ạ
       </h1>
       <p className="mx-auto mt-6 max-w-md text-sm leading-relaxed text-fg-muted">

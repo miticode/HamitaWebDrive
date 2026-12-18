@@ -121,7 +121,7 @@ export default async function ResultsPage({ params }: Props) {
       </div>
 
       <div className="mt-2 flex flex-wrap items-end justify-between gap-3 border-b border-line pb-6">
-        <h1 className="font-display text-2xl font-semibold sm:text-3xl">
+        <h1 className="font-display text-xl font-medium sm:text-2xl">
           Ảnh khách chọn — {gallery.clientName ?? gallery.title}
         </h1>
         {selections.length > 0 && (

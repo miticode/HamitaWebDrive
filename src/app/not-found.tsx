@@ -12,10 +12,10 @@ import { STUDIO } from "@/lib/studio";
 export default function KhongTimThay() {
   return (
     <main className="flex min-h-full flex-1 flex-col items-center justify-center px-6 py-24 text-center">
-      <Logo size="md" className="mx-auto" />
+      <Logo size="md" huyHieu className="mx-auto" />
 
       <p className="eyebrow mt-8">Lỗi 404</p>
-      <h1 className="rule mt-4 font-display text-4xl leading-tight font-semibold sm:text-5xl">
+      <h1 className="rule mt-4 font-display text-4xl leading-tight font-light tracking-[-0.03em] sm:text-5xl">
         Hamita tìm mãi không thấy trang này
       </h1>
       <p className="mx-auto mt-6 max-w-sm text-sm leading-relaxed text-fg-muted">

@@ -9,8 +9,8 @@ export function FormDangNhap({ tiep }: { tiep?: string }) {
 
   return (
     <form action={action} className="mx-auto mt-24 w-full max-w-xs px-6 text-center">
-      <Logo size="md" className="mx-auto" />
-      <h1 className="rule mt-6 font-display text-2xl font-semibold">Đăng nhập</h1>
+      <Logo size="md" huyHieu className="mx-auto" />
+      <h1 className="rule mt-6 font-display text-xl font-medium">Đăng nhập</h1>
       {tiep && <input type="hidden" name="tiep" value={tiep} />}
       <p className="mt-3 text-xs text-fg-faint">
         {tiep?.startsWith("/admin") ? "Quản lý album ảnh" : "Quản lý studio"}

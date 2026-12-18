@@ -2547,6 +2547,23 @@ nguyên tắc 11, vì phải thắng `text-sm` gắn trên từng ô. Máy tính
 Đo sau khi làm, trang thư mục khách ở 375px: 64 thứ bấm được, mọi nút có viền
 ≥ 3:1 và cao ≥ 44px — trừ 60 trái tim nằm đè trên ảnh (cố ý không viền).
 
+**Bổ sung 18/12/2026 — tiêu đề nhẹ lại, logo thành huy hiệu.** Anh: *"chữ tiêu
+đề quá to và đậm"*, *"logo cảm giác đang bị chìm"*. Bản 69 đầu đổi mọi h1
+`font-light` → `font-semibold`; đứng cạnh logo nét mảnh thì chữ đè bẹp logo.
+
+- **h1 trang khách / công khai: nét MẢNH (300)**, `tracking-[-0.03em]`, nhỏ đi
+  một bậc (thư mục 32→44px thay 30→48px; trang album 38→64px thay 40→72px).
+  Nét mảnh to nhìn thanh, hợp nét logo — vẫn MỘT phông Plus Jakarta Sans.
+- **h1 trang quản lý: đậm VỪA (500)**, 28px (`text-[1.75rem]`) thay 30px đậm 600.
+  "Quản lý album" 20→24px. Không còn h1 nào `font-semibold`.
+- **Logo `huyHieu`** (`src/components/Logo.tsx`): đĩa TRẮNG + viền đồng mảnh +
+  bóng — dùng ở đầu trang (quản lý, thanh bên, trang khách, đăng nhập, lỗi).
+  Đĩa luôn trắng kể cả tông tối (trước đó nét đen trên nền tối gần như MẤT),
+  và trên ảnh bìa thay cho bản đảo màu. Nét dày thêm bằng hai lớp
+  `drop-shadow(0 0 0.35px)`. Chữ ký cuối trang (mờ 60%) KHÔNG dùng huy hiệu.
+- **Bẫy:** `padding: 7%` trong đĩa tính theo chiều rộng KHUNG CHA, không phải
+  đĩa — khung rộng thì ảnh co về 0px. Dùng ảnh `width/height: 86%`.
+
 ### 70. Trang quản lý: MỖI LOẠI THÔNG TIN MỘT SẮC, dùng giống nhau ở mọi chỗ
 
 Anh yêu cầu 18/12/2026: *"ở những trang có nhiều chữ hoặc nhiều thông tin,

@@ -71,7 +71,7 @@ export default async function ChamCongPage({ searchParams }: Props) {
   return (
     <div>
       <p className="eyebrow">Nhân sự</p>
-      <h1 className="mt-2 font-display text-3xl font-semibold">Chấm công</h1>
+      <h1 className="mt-2 font-display text-[1.75rem] font-medium">Chấm công</h1>
 
       {/* ── Khối của chính người đang đăng nhập ──────────────────────── */}
       {!nguoi.maNV ? (

@@ -43,7 +43,7 @@ export default async function GhepHopDongPage({ searchParams }: Props) {
   return (
     <div className="mx-auto max-w-5xl px-5 py-8">
       <Link href="/admin" className="eyebrow transition hover:text-accent">← Quản lý album</Link>
-      <h1 className="mt-3 font-display text-3xl font-semibold">
+      <h1 className="mt-3 font-display text-[1.75rem] font-medium">
         Ghép album với hợp đồng <span className="text-fg-faint tabular-nums">{ds.length}</span>
       </h1>
       <p className="mt-2 max-w-2xl text-sm leading-relaxed text-fg-muted">

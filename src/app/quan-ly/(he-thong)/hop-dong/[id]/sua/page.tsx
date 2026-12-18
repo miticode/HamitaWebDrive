@@ -49,7 +49,7 @@ export default async function SuaHopDongPage({ params }: Props) {
       <Link href={`/quan-ly/hop-dong/${id}`} className="eyebrow transition hover:text-accent">
         ← {hd.tenKhach || hd.maHD}
       </Link>
-      <h1 className="mt-3 font-display text-3xl font-semibold">Sửa hợp đồng</h1>
+      <h1 className="mt-3 font-display text-[1.75rem] font-medium">Sửa hợp đồng</h1>
       <p className="mt-2 text-sm text-fg-muted">
         Sửa xong web tự cộng lại tiền của hợp đồng từ các dòng và phiếu thu thật.
       </p>

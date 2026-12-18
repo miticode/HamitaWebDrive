@@ -47,7 +47,7 @@ export function KhungTrang({
             <BieuTuongTrang />
             <div className="min-w-0">
               {nhom && <p className="eyebrow">{nhom}</p>}
-              <h1 className={`font-display text-3xl font-semibold text-balance ${nhom ? "mt-1" : ""}`}>
+              <h1 className={`font-display text-[1.75rem] font-medium text-balance ${nhom ? "mt-1" : ""}`}>
                 {ten}
               </h1>
             </div>

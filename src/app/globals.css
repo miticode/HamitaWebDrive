@@ -197,6 +197,36 @@ body {
     color: var(--fg-muted);
   }
 
+  /*
+    Huy hiệu logo — 18/12/2026, xem `src/components/Logo.tsx`. Đĩa luôn TRẮNG
+    (kể cả tông tối) vì logo là nét đen; viền đồng nhạt + bóng hai lớp để đĩa
+    tách khỏi nền kem. Ảnh chiếm 86% đĩa (lớp `lam-dam-net`) để vòng tròn của
+    logo không chạm mép — KHÔNG dùng `padding: 7%`: phần trăm của padding tính
+    theo chiều rộng KHUNG CHA, khung rộng là đệm nuốt hết, ảnh co về 0px
+    (đo 18/12 trên trang thử).
+  */
+  .huy-hieu {
+    /* flex, không grid: trong ô grid tự co, ảnh `size-full` không lấy được
+       chiều cao và co về 0 (đo 18/12 trên trang thử). */
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    border-radius: 9999px;
+    background: #fff;
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent),
+      0 0 0 4px color-mix(in srgb, var(--accent) 10%, transparent),
+      0 10px 24px -10px rgb(60 40 20 / 0.35),
+      0 2px 5px rgb(60 40 20 / 0.08);
+  }
+  .lam-dam-net {
+    width: 86%;
+    height: 86%;
+    object-fit: contain;
+    filter: drop-shadow(0 0 0.35px #000) drop-shadow(0 0 0.35px #000);
+  }
+
   /* Gạch ngang mảnh dưới tiêu đề, thay cho đường kẻ chạy hết chiều ngang. */
   .rule::after {
     content: "";

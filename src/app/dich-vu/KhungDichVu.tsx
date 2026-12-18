@@ -48,7 +48,7 @@ export function KhungDichVu({
         <div className="mx-auto max-w-3xl px-5 pt-14 pb-10 text-center sm:px-6 sm:pt-20">
           <FadeIn>
             {chu.nhan && <p className="eyebrow">{chu.nhan}</p>}
-            <h1 className="mt-4 font-display text-4xl leading-tight font-semibold sm:text-5xl">{chu.tieuDe}</h1>
+            <h1 className="mt-4 font-display text-4xl leading-tight font-light tracking-[-0.03em] sm:text-5xl">{chu.tieuDe}</h1>
             {chu.moTa && (
               <p className="mx-auto mt-5 max-w-xl text-sm leading-relaxed text-balance text-fg-muted">{chu.moTa}</p>
             )}

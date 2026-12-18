@@ -46,7 +46,7 @@ export default async function NhatKyPage() {
   return (
     <div>
       <p className="eyebrow">Hệ thống</p>
-      <h1 className="mt-2 font-display text-3xl font-semibold">Nhật ký thao tác</h1>
+      <h1 className="mt-2 font-display text-[1.75rem] font-medium">Nhật ký thao tác</h1>
       <p className="mt-2 max-w-2xl text-sm text-fg-muted">
         Ai làm gì, lúc nào. Mật khẩu không bao giờ được ghi vào đây.
       </p>

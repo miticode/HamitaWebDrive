@@ -98,7 +98,7 @@ export default async function PhieuThuPage({ searchParams }: Props) {
 
   return (
     <div>
-      <h1 className="flex items-center gap-3.5 font-display text-3xl font-semibold">
+      <h1 className="flex items-center gap-3.5 font-display text-[1.75rem] font-medium">
         <BieuTuongTrang />
         Phiếu thu
       </h1>

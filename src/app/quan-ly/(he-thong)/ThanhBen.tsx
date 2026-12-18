@@ -68,7 +68,7 @@ export function ThanhBen({
   return (
     <aside className="border-b border-line bg-bg-soft md:sticky md:top-0 md:flex md:h-svh md:w-60 md:shrink-0 md:flex-col md:border-r md:border-b-0">
       <div className="flex items-center gap-2.5 px-4 pt-4 pb-3 md:px-5 md:pt-5 md:pb-4">
-        <Logo size="sm" />
+        <Logo size="sm" huyHieu />
         <span className="font-display text-lg font-medium">Quản lý studio</span>
       </div>
 

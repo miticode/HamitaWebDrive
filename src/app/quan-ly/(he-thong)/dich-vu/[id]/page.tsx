@@ -58,7 +58,7 @@ export default async function ChiTietDichVuPage({ params }: Props) {
       <Link href={`/quan-ly/dich-vu?loai=${dv.loai}`} className="eyebrow transition hover:text-accent">
         ← {tenLoai}
       </Link>
-      <h1 className="mt-3 font-display text-3xl font-semibold text-balance">{dv.ten}</h1>
+      <h1 className="mt-3 font-display text-[1.75rem] font-medium text-balance">{dv.ten}</h1>
       <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-fg-muted">
         <span className="tabular-nums">{dv.maDV}</span>
         {dv.nhom && (
