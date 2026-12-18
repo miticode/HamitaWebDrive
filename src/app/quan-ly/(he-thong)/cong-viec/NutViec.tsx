@@ -5,6 +5,18 @@ import { useRouter } from "next/navigation";
 import { TRANG_THAI_VIEC } from "@/lib/hopDongChung";
 import { doiTrangThaiViecAction, giaoViecAction } from "../../actionsViec";
 
+/*
+  Ô trạng thái TÔ THEO GIÁ TRỊ — 18/12/2026 (nguyên tắc 70). Cùng ba nghĩa của
+  Chip: chưa ai nhận = cảnh báo (vàng), đang làm = nhấn (đồng), xong = yên
+  (xanh). Cả cột liếc dọc là thấy việc nào còn bơ vơ. Toàn lớp đã có bản tối
+  trong globals.css (bg-amber-50, text-amber-900, bg-emerald-50…).
+*/
+const MAU_TRANG_THAI: Record<string, string> = {
+  "Chưa giao việc": "border-amber-300 bg-amber-50 text-amber-900",
+  "Đang làm": "border-accent bg-accent-soft text-fg",
+  "Đã làm": "border-emerald-300 bg-emerald-50 text-emerald-800",
+};
+
 export type NhanVienGon = { maNV: string; ten: string };
 
 /**
@@ -135,7 +147,7 @@ export function NutViec({
           title={viSao}
           aria-label="Trạng thái việc"
           onChange={(e) => chay(() => doiTrangThaiViecAction(id, e.target.value))}
-          className="input btn-gon w-auto min-w-28"
+          className={`input btn-gon w-auto min-w-28 font-medium ${MAU_TRANG_THAI[tt] ?? ""}`}
         >
           {tt === "" && <option value="">— {trangThai ?? "chưa rõ"} —</option>}
           {TRANG_THAI_VIEC.map((t) => (

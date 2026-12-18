@@ -14,6 +14,8 @@ import { ChipLoc, HangLoc, NganLoc, ThanhLoc } from "../_ui/ThanhLoc";
 import { LuoiLich } from "./LuoiLich";
 import { Bang, Hang, O, type CotBang } from "../_ui/Bang";
 import { NutThemViecLich } from "./NutViecLich";
+import { BieuTuongTrang } from "../_ui/BieuTuongTrang";
+import { TenKhach } from "../_ui/TenKhach";
 
 export const dynamic = "force-dynamic";
 
@@ -346,9 +348,12 @@ export default async function LichPage({ searchParams }: Props) {
     <div>
       <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
         <div>
-          <p className="eyebrow">Hằng ngày</p>
-          <h1 className="mt-2 font-display text-3xl font-semibold">
-            Lịch chụp <span className="text-fg-faint tabular-nums">{ds.length}</span>
+          <h1 className="flex items-center gap-3.5 font-display text-3xl font-semibold">
+            <BieuTuongTrang />
+            Lịch chụp{" "}
+            <span className="rounded-full bg-[var(--sac-nhat)] px-2.5 py-0.5 text-base font-semibold text-[var(--sac)] tabular-nums">
+              {ds.length}
+            </span>
           </h1>
         </div>
         {/*
@@ -515,7 +520,7 @@ export default async function LichPage({ searchParams }: Props) {
             key={l.id}
             lop={`align-top transition hover:bg-bg-soft ${l.ngay === nay ? "bg-accent-soft/40" : ""}`}
           >
-            <O cot={COT.ngay} lop="whitespace-nowrap text-fg-muted tabular-nums">
+            <O cot={COT.ngay} lop="whitespace-nowrap font-medium text-[var(--sac)] tabular-nums">
               {ngayVN(l.ngay)}
             </O>
             <O cot={COT.gio} lop="whitespace-nowrap tabular-nums">
@@ -531,17 +536,22 @@ export default async function LichPage({ searchParams }: Props) {
             </O>
             <O cot={COT.khach}>
               {l.hopDong ? (
-                moHopDong ? (
-                  <Link href={`/quan-ly/hop-dong/${l.hopDong.id}`} className="font-medium hover:text-accent">
-                    {l.hopDong.tenKhach}
-                  </Link>
-                ) : (
-                  <span className="font-medium">{l.hopDong.tenKhach}</span>
-                )
+                <TenKhach ten={l.hopDong.tenKhach}>
+                  {moHopDong ? (
+                    <Link href={`/quan-ly/hop-dong/${l.hopDong.id}`} className="font-medium hover:text-accent">
+                      {l.hopDong.tenKhach}
+                    </Link>
+                  ) : (
+                    <span className="font-medium">{l.hopDong.tenKhach}</span>
+                  )}
+                  {l.ghiChu && <span className="block text-xs text-fg-muted">{l.ghiChu}</span>}
+                </TenKhach>
               ) : (
-                <span className="text-fg-faint">—</span>
+                <>
+                  <span className="text-fg-faint">—</span>
+                  {l.ghiChu && <span className="block text-xs text-fg-muted">{l.ghiChu}</span>}
+                </>
               )}
-              {l.ghiChu && <span className="block text-xs text-fg-muted">{l.ghiChu}</span>}
             </O>
             <O cot={COT.trangThai} lop="whitespace-nowrap text-fg-muted">
               {l.trangThai ?? "—"}

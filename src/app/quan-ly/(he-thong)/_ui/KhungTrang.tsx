@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { BieuTuongTrang } from "./BieuTuongTrang";
 
 /*
   ĐẦU TRANG DÙNG CHUNG — anh duyệt 20/11/2026.
@@ -41,10 +42,16 @@ export function KhungTrang({
 
       <div className={`flex flex-wrap items-end justify-between gap-x-4 gap-y-3 ${quayLai ? "mt-3" : ""}`}>
         <div className="min-w-0">
-          {nhom && <p className="eyebrow">{nhom}</p>}
-          <h1 className={`font-display text-3xl font-semibold text-balance ${nhom ? "mt-2" : ""}`}>
-            {ten}
-          </h1>
+          {/* Ô biểu tượng mang sắc trang (nguyên tắc 70) đứng trái tên trang. */}
+          <div className="flex items-center gap-3.5">
+            <BieuTuongTrang />
+            <div className="min-w-0">
+              {nhom && <p className="eyebrow">{nhom}</p>}
+              <h1 className={`font-display text-3xl font-semibold text-balance ${nhom ? "mt-1" : ""}`}>
+                {ten}
+              </h1>
+            </div>
+          </div>
           {chu && <div className="mt-2 max-w-2xl text-sm leading-relaxed text-fg-muted">{chu}</div>}
         </div>
         {/*

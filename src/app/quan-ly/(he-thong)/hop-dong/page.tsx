@@ -11,6 +11,8 @@ import { NutLapHopDong } from "./NutLapHopDong";
 import { ChipTrangThai } from "./ChipTrangThai";
 import { ChonLoc } from "./ChonLoc";
 import { Bang, Hang, O, type CotBang } from "../_ui/Bang";
+import { BieuTuongTrang } from "../_ui/BieuTuongTrang";
+import { TenKhach } from "../_ui/TenKhach";
 
 export const dynamic = "force-dynamic";
 
@@ -146,10 +148,13 @@ export default async function HopDongPage({ searchParams }: Props) {
 
   return (
     <div>
-      <p className="eyebrow">Hợp đồng</p>
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-display text-3xl font-semibold">
-          Hợp đồng <span className="text-fg-faint tabular-nums">{loc.length}</span>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="flex items-center gap-3.5 font-display text-3xl font-semibold">
+          <BieuTuongTrang />
+          Hợp đồng{" "}
+          <span className="rounded-full bg-[var(--sac-nhat)] px-2.5 py-0.5 text-base font-semibold text-[var(--sac)] tabular-nums">
+            {loc.length}
+          </span>
         </h1>
         {/*
           Nút lập hợp đồng chỉ hiện với người được lập (quản lý + sale, anh chốt
@@ -199,7 +204,7 @@ export default async function HopDongPage({ searchParams }: Props) {
         </form>
 
         <HangLoc>
-          <ChipLoc href={link({ no: no ? "" : "1" })} bat={no}>
+          <ChipLoc href={link({ no: no ? "" : "1" })} bat={no} kieu="canh-bao">
             Còn nợ · {tongNo._count._all} hợp đồng · {tien(tongNo._sum.conLai ?? 0)}đ
           </ChipLoc>
           {(q || tt || loai || no) && (
@@ -231,12 +236,14 @@ export default async function HopDongPage({ searchParams }: Props) {
         {hien.map((h) => (
           <Hang key={h.id} lop="align-top transition hover:bg-bg-soft">
             <O cot={COT.khach}>
-              <Link href={`/quan-ly/hop-dong/${h.id}`} className="font-medium hover:text-accent">
-                {h.tenKhach || h.khachHang?.ten || h.maHD}
-              </Link>
-              {h.khachHang?.soDienThoai && (
-                <span className="block text-xs text-fg-faint tabular-nums">{h.khachHang.soDienThoai}</span>
-              )}
+              <TenKhach ten={h.tenKhach || h.khachHang?.ten || h.maHD}>
+                <Link href={`/quan-ly/hop-dong/${h.id}`} className="font-medium hover:text-accent">
+                  {h.tenKhach || h.khachHang?.ten || h.maHD}
+                </Link>
+                {h.khachHang?.soDienThoai && (
+                  <span className="block text-xs text-fg-faint tabular-nums">{h.khachHang.soDienThoai}</span>
+                )}
+              </TenKhach>
             </O>
             <O cot={COT.ngayDat} lop="whitespace-nowrap text-fg-muted tabular-nums">
               {ngayVN(h.ngayDat)}
@@ -246,10 +253,11 @@ export default async function HopDongPage({ searchParams }: Props) {
                 const ngay = sapChup.get(h.id);
                 if (!ngay) return <span className="text-fg-faint">—</span>;
                 const con = conMayNgay(ngay);
-                /* Trong tuần tới thì tô vàng: đó là việc cần lo ngay. */
+                /* Trong tuần tới thì tô vàng: đó là việc cần lo ngay. Xa hơn
+                   thì mang sắc "lịch" (chàm) — vẫn là ngày chụp, chỉ chưa gấp. */
                 const gan = con <= 7;
                 return (
-                  <span className={gan ? "text-amber-800" : "text-fg-muted"}>
+                  <span data-sac="lich" className={gan ? "font-medium text-amber-800" : "text-[var(--sac)]"}>
                     <span className="tabular-nums">{ngayVN(ngay)}</span>
                     {/*
                       "còn 3 ngày" xuống dòng riêng trong bảng, nhưng trên thẻ
@@ -264,14 +272,26 @@ export default async function HopDongPage({ searchParams }: Props) {
                 );
               })()}
             </O>
-            <O cot={COT.loai} lop="whitespace-nowrap text-fg-muted">
-              {h.loaiDV}
+            <O cot={COT.loai} lop="whitespace-nowrap">
+              {/* Viên tím = sắc "dịch vụ" (nguyên tắc 70). */}
+              {h.loaiDV && (
+                <span
+                  data-sac="dich-vu"
+                  className="inline-flex rounded-full bg-[var(--sac-nhat)] px-2.5 py-0.5 text-xs font-medium text-[var(--sac)]"
+                >
+                  {h.loaiDV}
+                </span>
+              )}
             </O>
             <O cot={COT.trangThai}>
               <ChipTrangThai trangThai={h.trangThai} />
             </O>
+            {/* Tổng tiền mang sắc "tiền" (xanh lá); cột còn nợ bên cạnh vẫn là
+                màu TRẠNG THÁI (vàng = khách còn nợ). */}
             <O cot={COT.tongTien} lop="whitespace-nowrap tabular-nums">
-              {tien(h.tongTien)}đ
+              <span data-sac="tien" className="font-medium text-[var(--sac)]">
+                {tien(h.tongTien)}đ
+              </span>
             </O>
             {/* Số ÂM là studio THU DƯ — nói rõ, đừng để nó chìm vào màu xám. */}
             <O

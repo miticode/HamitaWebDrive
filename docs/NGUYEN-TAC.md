@@ -2574,6 +2574,23 @@ của tiêu đề khối, dải đầu thẻ, đầu bảng và nhãn nhỏ — 
 - **Không đưa sang trang khách.** Trang khách giữ "ảnh là thứ duy nhất có màu".
 - Nút xoá (`.btn-danger`) **đỏ sẵn**, không đợi rê chuột — điện thoại không có
   rê chuột, trước đây "Xoá hợp đồng" trông y hệt "Sửa hợp đồng".
+- **Bổ sung 18/12/2026 — ba trang danh sách** (anh: *"tô màu luôn các trang
+  danh sách hợp đồng, lịch, đầu việc"*):
+  - Đầu trang: ô biểu tượng to mang sắc trang (`_ui/BieuTuongTrang.tsx`, cũng
+    gắn vào `KhungTrang` nên mọi trang dùng khung đều có) + số đếm thành viên.
+  - Cột khách: ô chữ cái đầu xanh dương (`_ui/TenKhach.tsx`) — cái neo để dò dọc.
+  - DS hợp đồng: loại DV = viên tím, tổng tiền xanh lá, ngày chụp còn xa = chàm
+    (≤ 7 ngày vẫn vàng — đó là trạng thái).
+  - Lịch: hàng thứ trong tuần, ô ngày đang chọn, vòng "hôm nay", dải đầu panel
+    ngày = chàm; khung đầu việc trong panel = cam. Chữ trên nền sắc đặc dùng
+    `text-bg-raised`, KHÔNG `text-white` — bản tối sắc là màu sáng.
+  - Đầu việc: ô trạng thái tô theo giá trị (chưa giao vàng · đang làm đồng ·
+    đã làm xanh) — vẫn nghĩa Chip. "Quá hạn" đổi vàng → ĐỎ vì vàng đứng cạnh
+    sắc cam của trang gần như không phân biệt được.
+  - `ChipLoc`: chip đang bật theo sắc trang; chip tắt viền `line-strong` (≥ 3:1);
+    `kieu="nguy" | "canh-bao"` tô SỐ ĐẾM (Quá hạn đỏ, Hôm nay / Còn nợ vàng).
+  - Thêm bản tối cho `text-amber-800`, `text-emerald-800`, `text-red-800`,
+    `border-emerald-300` — đã dùng từ trước mà chưa đảo, chữ gần như mất trên nền tối.
 
 ## Đã thử và bị loại — đừng đề xuất lại
 

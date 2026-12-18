@@ -12,6 +12,8 @@ import { BangDongBo } from "../hop-dong/BangDongBo";
 import { NutViec } from "./NutViec";
 import { Bang, Hang, O, type CotBang } from "../_ui/Bang";
 import { ChipLoc, HangLoc, NganLoc, ThanhLoc } from "../_ui/ThanhLoc";
+import { BieuTuongTrang } from "../_ui/BieuTuongTrang";
+import { TenKhach } from "../_ui/TenKhach";
 
 export const dynamic = "force-dynamic";
 
@@ -128,8 +130,10 @@ export default async function CongViecPage({ searchParams }: Props) {
 
     return (
       <div>
-        <p className="eyebrow">Hằng ngày</p>
-        <h1 className="mt-2 font-display text-3xl font-semibold">Đầu việc</h1>
+        <h1 className="flex items-center gap-3.5 font-display text-3xl font-semibold">
+          <BieuTuongTrang />
+          Đầu việc
+        </h1>
         <BangDongBo quanTri={quanTri} />
 
         <p className="mt-6 eyebrow">Hợp đồng chờ chỉnh ảnh</p>
@@ -145,10 +149,10 @@ export default async function CongViecPage({ searchParams }: Props) {
               <Link
                 key={b}
                 href={`/quan-ly/cong-viec/hau-ky?buoc=${b}`}
-                className="card group flex items-center justify-between gap-3 p-4 transition hover:border-accent hover:shadow-[var(--shadow-lift)]"
+                className="card group flex items-center justify-between gap-3 border-[var(--sac-vien)] bg-[var(--sac-nhat)] p-4 transition hover:border-[var(--sac)] hover:shadow-[var(--shadow-lift)]"
               >
                 <span>
-                  <span className="block text-xs text-fg-faint tabular-nums">Bước {b}</span>
+                  <span className="block text-xs font-semibold text-[var(--sac)] tabular-nums">Bước {b}</span>
                   <span className="mt-0.5 block font-display text-xl font-medium">
                     {tenBuocHauKy(b)}
                   </span>
@@ -157,7 +161,7 @@ export default async function CongViecPage({ searchParams }: Props) {
                   </span>
                 </span>
                 <span
-                  className="text-xl text-fg-faint transition group-hover:translate-x-0.5 group-hover:text-accent"
+                  className="text-xl text-[var(--sac)] transition group-hover:translate-x-0.5"
                   aria-hidden
                 >
                   →
@@ -349,8 +353,12 @@ export default async function CongViecPage({ searchParams }: Props) {
           ← Đầu việc
         </Link>
       </p>
-      <h1 className="mt-2 font-display text-3xl font-semibold">
-        Toàn bộ đầu việc <span className="text-fg-faint tabular-nums">{ketQua.length}</span>
+      <h1 className="mt-2 flex items-center gap-3.5 font-display text-3xl font-semibold">
+        <BieuTuongTrang />
+        Toàn bộ đầu việc{" "}
+        <span className="rounded-full bg-[var(--sac-nhat)] px-2.5 py-0.5 text-base font-semibold text-[var(--sac)] tabular-nums">
+          {ketQua.length}
+        </span>
       </h1>
       <BangDongBo quanTri={quanTri} />
       {!quanTri && (
@@ -393,11 +401,11 @@ export default async function CongViecPage({ searchParams }: Props) {
 
         <HangLoc>
           <ChipLoc href={link({ tt: "chua-xong" })} bat={tt === "chua-xong"}>Chưa xong</ChipLoc>
-          <ChipLoc href={link({ tt: "qua-han" })} bat={tt === "qua-han"} so={soQuaHan}>
+          <ChipLoc href={link({ tt: "qua-han" })} bat={tt === "qua-han"} so={soQuaHan} kieu="nguy">
             Quá hạn
           </ChipLoc>
           {/* Hôm nay đứng giữa "quá hạn" và "bảy ngày tới" — đúng trục thời gian. */}
-          <ChipLoc href={link({ tt: "hom-nay" })} bat={tt === "hom-nay"} so={soHomNay}>
+          <ChipLoc href={link({ tt: "hom-nay" })} bat={tt === "hom-nay"} so={soHomNay} kieu="canh-bao">
             Hôm nay
           </ChipLoc>
           <ChipLoc href={link({ tt: "sap-toi" })} bat={tt === "sap-toi"} so={soSapToi}>
@@ -474,7 +482,9 @@ export default async function CongViecPage({ searchParams }: Props) {
             <Hang key={v.id} lop="align-top transition hover:bg-bg-soft">
               <O
                 cot={COT.thoiHan}
-                lop={`whitespace-nowrap tabular-nums ${treHan ? "font-medium text-amber-800" : "text-fg-muted"}`}
+                /* Quá hạn ĐỎ (nghĩa "nguy" của Chip — quá hạn, hỏng, nợ), không
+                   vàng: vàng cạnh sắc cam của trang Đầu việc nhìn gần như một. */
+                lop={`whitespace-nowrap tabular-nums ${treHan ? "font-semibold text-red-700" : "text-fg-muted"}`}
               >
                 {ngayVN(v.thoiHan) || "—"}
                 {/*
@@ -485,14 +495,16 @@ export default async function CongViecPage({ searchParams }: Props) {
                 {treHan && <span className="ml-1.5 text-[11px] md:ml-0 md:block">quá hạn</span>}
               </O>
               <O cot={COT.viec}>
-                {v.loai ?? "—"}
+                <span className="font-medium">{v.loai ?? "—"}</span>
                 {v.ghiChu && <span className="block text-xs text-fg-muted">{v.ghiChu}</span>}
               </O>
               <O cot={COT.khach}>
                 {v.hopDong ? (
-                  <Link href={`/quan-ly/hop-dong/${v.hopDong.id}`} className="font-medium hover:text-accent">
-                    {v.hopDong.tenKhach}
-                  </Link>
+                  <TenKhach ten={v.hopDong.tenKhach}>
+                    <Link href={`/quan-ly/hop-dong/${v.hopDong.id}`} className="font-medium hover:text-accent">
+                      {v.hopDong.tenKhach}
+                    </Link>
+                  </TenKhach>
                 ) : (
                   <span className="text-fg-faint">—</span>
                 )}

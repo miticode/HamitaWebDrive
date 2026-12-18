@@ -51,30 +51,48 @@ export function HangLoc({ children, lop = "" }: { children: ReactNode; lop?: str
  * Vẫn phân biệt thừa sức bằng NỀN đồng nhạt, VIỀN đồng và chữ đậm — ba dấu
  * hiệu, không cần dấu hiệu thứ tư phải trả bằng việc khó đọc.
  */
+/*
+  CÓ MÀU từ 18/12/2026 (nguyên tắc 70):
+  · Chip ĐANG BẬT mang sắc của trang (Lịch chàm, Đầu việc cam…) thay vì đồng
+    chung — chữ `--sac` trên nền `--sac-nhat` đo thấp nhất 4,63, vẫn qua 4,5.
+  · Chip TẮT viền `line-strong` (≥ 3:1, nguyên tắc 69) — viền `line` cũ 1,2:1
+    khiến hàng lọc trông như dòng chữ, không như thứ bấm được.
+  · `kieu` tô SỐ ĐẾM thành viên màu trạng thái: "Quá hạn 3" số đỏ, "Hôm nay 5"
+    số vàng — cùng nghĩa với Chip (nguy / cảnh báo), không phải sắc loại.
+*/
 export function ChipLoc({
   href,
   bat,
   children,
   so,
+  kieu,
 }: {
   href: string;
   bat: boolean;
   children: ReactNode;
-  /** Số đếm hiện mờ bên cạnh chữ. Không truyền thì không hiện gì. */
+  /** Số đếm bên cạnh chữ. Không truyền thì không hiện gì. */
   so?: number;
+  /** Số đếm này là tín hiệu trạng thái — chỉ tô khi số > 0. */
+  kieu?: "nguy" | "canh-bao";
 }) {
+  const mauSo =
+    kieu && so
+      ? kieu === "nguy"
+        ? "rounded-full bg-red-700 px-1.5 font-semibold text-white"
+        : "rounded-full bg-amber-100 px-1.5 font-semibold text-amber-900"
+      : "opacity-70";
   return (
     <Link
       href={href}
       aria-pressed={bat}
       className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs whitespace-nowrap transition ${
         bat
-          ? "border-accent bg-accent-soft font-medium text-fg"
-          : "border-line bg-bg-raised text-fg-muted hover:border-line-strong hover:text-fg"
+          ? "border-[var(--sac,var(--accent))] bg-[var(--sac-nhat,var(--accent-soft))] font-semibold text-[var(--sac,var(--fg))]"
+          : "border-line-strong bg-bg-raised text-fg-muted hover:border-[var(--sac,var(--accent))] hover:text-fg"
       }`}
     >
       {children}
-      {so !== undefined && <span className="tabular-nums opacity-70">{so}</span>}
+      {so !== undefined && <span className={`tabular-nums ${mauSo}`}>{so}</span>}
     </Link>
   );
 }

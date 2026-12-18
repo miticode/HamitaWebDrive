@@ -174,7 +174,8 @@ export function LuoiLich({
     <>
       <div className="mt-5 grid grid-cols-7 gap-px overflow-hidden rounded-md border border-line bg-line">
         {THU.map((t) => (
-          <div key={t} className="bg-bg-soft px-1 py-1.5 text-center text-[11px] text-fg-muted sm:text-xs">
+          /* Hàng thứ trong tuần mang sắc "lịch" (chàm) — nguyên tắc 70. */
+          <div key={t} className="bg-[var(--sac-nhat,var(--bg-soft))] px-1 py-1.5 text-center text-[11px] font-semibold text-[var(--sac,var(--fg-muted))] sm:text-xs">
             {t}
           </div>
         ))}
@@ -193,16 +194,20 @@ export function LuoiLich({
               onClick={() => chonNgay(ngay)}
               aria-pressed={dangChon}
               className={`min-h-20 cursor-pointer p-1 text-left transition sm:min-h-24 sm:p-1.5 ${
-                dangChon ? "bg-accent-soft ring-2 ring-accent ring-inset" : "bg-bg-raised hover:bg-bg-soft"
+                dangChon
+                  ? "bg-[var(--sac-nhat,var(--accent-soft))] ring-2 ring-[var(--sac,var(--accent))] ring-inset"
+                  : "bg-bg-raised hover:bg-bg-soft"
               }`}
             >
               <span className="flex items-center justify-between gap-1">
                 <span
                   className={`text-[11px] tabular-nums sm:text-xs ${
                     laNay
-                      ? "inline-flex h-5 w-5 items-center justify-center rounded-full bg-accent font-medium text-white"
+                      /* Chữ `text-bg-raised`, không `text-white`: bản tối
+                         sắc chàm là màu SÁNG, chữ trắng trên đó không đọc được. */
+                      ? "inline-flex h-5 w-5 items-center justify-center rounded-full bg-[var(--sac,var(--accent))] font-semibold text-bg-raised"
                       : dangChon
-                        ? "font-medium text-accent"
+                        ? "font-semibold text-[var(--sac,var(--accent))]"
                         : "text-fg-faint"
                   }`}
                 >
@@ -244,10 +249,12 @@ export function LuoiLich({
       <div ref={panel} className="mt-4 scroll-mt-4 rounded-md border border-line bg-bg-raised">
         {ngayChon ? (
           <>
-            <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line px-4 py-2.5">
-              <h2 className="font-medium">
+            <div className="flex flex-wrap items-baseline justify-between gap-2 rounded-t-md border-b border-[var(--sac-vien,var(--line))] bg-[var(--sac-nhat,transparent)] px-4 py-2.5">
+              <h2 className="font-semibold text-[var(--sac,var(--fg))]">
                 {ngayVN(ngayChon)}
-                {ngayChon === nay && <span className="ml-2 text-xs text-accent">hôm nay</span>}
+                {ngayChon === nay && (
+                  <span className="ml-2 rounded-full bg-[var(--sac)] px-2 py-0.5 text-xs text-bg-raised">hôm nay</span>
+                )}
               </h2>
               <span className="flex items-center gap-3">
                 <span className="text-xs text-fg-muted tabular-nums">{cuaNgay.length} buổi</span>
@@ -319,7 +326,7 @@ export function LuoiLich({
                         bản thứ hai là sớm muộn một bên quên mất một phép kiểm.
                       */}
                       {l.viec.length > 0 && (
-                        <div className="mt-2 grid gap-1.5 rounded-md border border-line bg-bg px-3 py-2.5">
+                        <div data-sac="viec" className="mt-2 grid gap-1.5 rounded-md border border-[var(--sac-vien)] bg-bg px-3 py-2.5">
                           <p className="eyebrow">
                             Đầu việc <span className="tabular-nums opacity-70">{l.viec.length}</span>
                             {chuaGiao(l) > 0 && (
