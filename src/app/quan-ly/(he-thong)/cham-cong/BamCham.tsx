@@ -92,7 +92,7 @@ export function BamCham({ daVao, daRa }: { daVao: boolean; daRa: boolean }) {
             type="file"
             accept="image/*"
             capture="user"
-            className="mt-1.5 w-full text-sm text-fg-muted file:mr-3 file:rounded-[3px] file:border file:border-line-strong file:bg-bg-raised file:px-3 file:py-2 file:text-sm"
+            className="mt-1.5 w-full text-sm text-fg-muted file:mr-3 file:rounded-lg file:border file:border-line-strong file:bg-bg-raised file:px-3 file:py-2 file:text-sm"
           />
         </label>
       )}
@@ -119,7 +119,7 @@ export function BamCham({ daVao, daRa }: { daVao: boolean; daRa: boolean }) {
       {buoc && <p className="mt-3 text-sm text-fg-muted">{buoc}</p>}
       {bao && <p className="mt-3 text-sm text-fg-muted">{bao}</p>}
       {loi && (
-        <p className="mt-3 rounded-[3px] border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+        <p className="mt-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
           {loi}
         </p>
       )}

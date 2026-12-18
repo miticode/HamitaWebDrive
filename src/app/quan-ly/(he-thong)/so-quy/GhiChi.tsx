@@ -67,7 +67,7 @@ export function NutGhiChi({ taiKhoanCu, homNay }: { taiKhoanCu: string[]; homNay
         className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-lg bg-bg p-6 shadow-[var(--shadow-lift)] sm:rounded-lg"
       >
         <p className="eyebrow">Sổ quỹ</p>
-        <h2 className="mt-1.5 font-display text-2xl font-light">Ghi một khoản chi</h2>
+        <h2 className="mt-1.5 font-display text-2xl font-semibold">Ghi một khoản chi</h2>
 
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
           <label className="block">
@@ -77,7 +77,7 @@ export function NutGhiChi({ taiKhoanCu, homNay }: { taiKhoanCu: string[]; homNay
               name="ngayChi"
               defaultValue={homNay}
               required
-              className="mt-1.5 min-h-11 w-full rounded-[3px] border border-line-strong bg-bg-raised px-3 text-sm"
+              className="mt-1.5 min-h-11 w-full rounded-lg border border-line-strong bg-bg-raised px-3 text-sm"
             />
           </label>
 
@@ -88,7 +88,7 @@ export function NutGhiChi({ taiKhoanCu, homNay }: { taiKhoanCu: string[]; homNay
               inputMode="numeric"
               required
               placeholder="0"
-              className="mt-1.5 min-h-11 w-full rounded-[3px] border border-line-strong bg-bg-raised px-3 text-sm tabular-nums"
+              className="mt-1.5 min-h-11 w-full rounded-lg border border-line-strong bg-bg-raised px-3 text-sm tabular-nums"
             />
           </label>
         </div>
@@ -107,7 +107,7 @@ export function NutGhiChi({ taiKhoanCu, homNay }: { taiKhoanCu: string[]; homNay
             required
             maxLength={120}
             placeholder="Trả lương, Lấy váy, Mặt bằng…"
-            className="mt-1.5 min-h-11 w-full rounded-[3px] border border-line-strong bg-bg-raised px-3 text-sm"
+            className="mt-1.5 min-h-11 w-full rounded-lg border border-line-strong bg-bg-raised px-3 text-sm"
           />
           <datalist id="khoan-chi-goi-y">
             {KHOAN_CHI_HAY_DUNG.map((k) => (
@@ -123,7 +123,7 @@ export function NutGhiChi({ taiKhoanCu, homNay }: { taiKhoanCu: string[]; homNay
               name="hinhThuc"
               value={hinhThuc}
               onChange={(e) => setHinhThuc(e.target.value)}
-              className="mt-1.5 min-h-11 w-full rounded-[3px] border border-line-strong bg-bg-raised px-3 text-sm"
+              className="mt-1.5 min-h-11 w-full rounded-lg border border-line-strong bg-bg-raised px-3 text-sm"
             >
               {HINH_THUC_CHI.map((h) => (
                 <option key={h} value={h}>
@@ -141,7 +141,7 @@ export function NutGhiChi({ taiKhoanCu, homNay }: { taiKhoanCu: string[]; homNay
                 name="taiKhoan"
                 list="tai-khoan-goi-y"
                 required
-                className="mt-1.5 min-h-11 w-full rounded-[3px] border border-line-strong bg-bg-raised px-3 text-sm"
+                className="mt-1.5 min-h-11 w-full rounded-lg border border-line-strong bg-bg-raised px-3 text-sm"
               />
               <datalist id="tai-khoan-goi-y">
                 {taiKhoanCu.map((t) => (
@@ -157,7 +157,7 @@ export function NutGhiChi({ taiKhoanCu, homNay }: { taiKhoanCu: string[]; homNay
           <input
             name="dienGiai"
             placeholder="Chi tiết khoản này"
-            className="mt-1.5 min-h-11 w-full rounded-[3px] border border-line-strong bg-bg-raised px-3 text-sm"
+            className="mt-1.5 min-h-11 w-full rounded-lg border border-line-strong bg-bg-raised px-3 text-sm"
           />
         </label>
 
@@ -166,14 +166,14 @@ export function NutGhiChi({ taiKhoanCu, homNay }: { taiKhoanCu: string[]; homNay
             <span className="eyebrow">Người nhận</span>
             <input
               name="nguoiNhan"
-              className="mt-1.5 min-h-11 w-full rounded-[3px] border border-line-strong bg-bg-raised px-3 text-sm"
+              className="mt-1.5 min-h-11 w-full rounded-lg border border-line-strong bg-bg-raised px-3 text-sm"
             />
           </label>
           <label className="block">
             <span className="eyebrow">Ghi chú</span>
             <input
               name="ghiChu"
-              className="mt-1.5 min-h-11 w-full rounded-[3px] border border-line-strong bg-bg-raised px-3 text-sm"
+              className="mt-1.5 min-h-11 w-full rounded-lg border border-line-strong bg-bg-raised px-3 text-sm"
             />
           </label>
         </div>
@@ -185,7 +185,7 @@ export function NutGhiChi({ taiKhoanCu, homNay }: { taiKhoanCu: string[]; homNay
             name="anh"
             accept="image/*,application/pdf"
             capture="environment"
-            className="mt-1.5 w-full text-sm text-fg-muted file:mr-3 file:rounded-[3px] file:border file:border-line-strong file:bg-bg-raised file:px-3 file:py-2 file:text-sm"
+            className="mt-1.5 w-full text-sm text-fg-muted file:mr-3 file:rounded-lg file:border file:border-line-strong file:bg-bg-raised file:px-3 file:py-2 file:text-sm"
           />
           <span className="mt-1 block text-xs text-fg-faint">
             Lưu trên Drive của studio, tối đa 8 MB. Chụp thẳng bằng điện thoại cũng được.
@@ -193,7 +193,7 @@ export function NutGhiChi({ taiKhoanCu, homNay }: { taiKhoanCu: string[]; homNay
         </label>
 
         {loi && (
-          <p className="mt-4 rounded-[3px] border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          <p className="mt-4 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
             {loi}
           </p>
         )}

@@ -135,7 +135,7 @@ export default async function SoQuyPage({ searchParams }: Props) {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="eyebrow">Kế toán</p>
-          <h1 className="mt-2 font-display text-3xl font-light">Sổ quỹ</h1>
+          <h1 className="mt-2 font-display text-3xl font-semibold">Sổ quỹ</h1>
         </div>
         {duocGhi && <NutGhiChi taiKhoanCu={taiKhoanCu} homNay={homNayStudio()} />}
       </div>

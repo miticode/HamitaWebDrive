@@ -121,7 +121,7 @@ export default async function ResultsPage({ params }: Props) {
       </div>
 
       <div className="mt-2 flex flex-wrap items-end justify-between gap-3 border-b border-line pb-6">
-        <h1 className="font-display text-2xl font-light sm:text-3xl">
+        <h1 className="font-display text-2xl font-semibold sm:text-3xl">
           Ảnh khách chọn — {gallery.clientName ?? gallery.title}
         </h1>
         {selections.length > 0 && (
@@ -203,7 +203,7 @@ export default async function ResultsPage({ params }: Props) {
         return (
           <section key={list.id} className="mt-12">
             <div className="flex flex-wrap items-center gap-3">
-              <h2 className="font-display text-2xl font-light">
+              <h2 className="font-display text-2xl font-semibold">
                 <span
                   className="mr-2 inline-block size-2.5 rounded-full align-middle bg-rose-500"
                 />
@@ -265,7 +265,7 @@ export default async function ResultsPage({ params }: Props) {
                 soAnh={rows.length}
                 dauMuc={
                   <h3 className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                    <span className="font-display text-xl font-light text-fg sm:text-2xl">
+                    <span className="font-display text-xl font-medium text-fg sm:text-2xl">
                       {album}
                     </span>
                     <span className="eyebrow">{rows.length} ảnh</span>

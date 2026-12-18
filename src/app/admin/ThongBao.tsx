@@ -61,7 +61,7 @@ export function ThongBao({ tin }: { tin: Tin[] }) {
           <path d="M18 8a6 6 0 1 0-12 0c0 6-2 7-2 7h16s-2-1-2-7" />
           <path d="M10.5 20a1.8 1.8 0 0 0 3 0" />
         </svg>
-        <h2 className="font-display text-xl font-light">Thông báo</h2>
+        <h2 className="font-display text-xl font-semibold">Thông báo</h2>
         {conLai.length > 0 && (
           <span
             className={`ml-auto grid min-w-6 place-items-center rounded-full px-1.5 text-[11px] font-medium ${

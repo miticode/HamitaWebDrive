@@ -122,7 +122,7 @@ export function NutGuiIn({
             </button>
 
             <p className="eyebrow">Gửi in cho xưởng</p>
-            <h2 className="mt-1 pr-10 font-display text-2xl font-light">{tenAlbum}</h2>
+            <h2 className="mt-1 pr-10 font-display text-2xl font-semibold">{tenAlbum}</h2>
             <p className="mt-2 text-sm leading-relaxed text-fg-muted">
               Dán link Drive anh chị vừa gửi cho xưởng qua Zalo. Nhiều link thì mỗi link một dòng.
             </p>

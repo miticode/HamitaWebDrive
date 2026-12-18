@@ -15,7 +15,7 @@ export default function KhongTimThay() {
       <Logo size="md" className="mx-auto" />
 
       <p className="eyebrow mt-8">Lỗi 404</p>
-      <h1 className="rule mt-4 font-display text-4xl leading-tight font-light sm:text-5xl">
+      <h1 className="rule mt-4 font-display text-4xl leading-tight font-semibold sm:text-5xl">
         Hamita tìm mãi không thấy trang này
       </h1>
       <p className="mx-auto mt-6 max-w-sm text-sm leading-relaxed text-fg-muted">

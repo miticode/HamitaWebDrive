@@ -122,7 +122,7 @@ export default async function DichVuPage({ searchParams }: Props) {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="eyebrow">Thông tin studio</p>
-          <h1 className="mt-2 font-display text-3xl font-light">Quản lý dịch vụ</h1>
+          <h1 className="mt-2 font-display text-3xl font-semibold">Quản lý dịch vụ</h1>
         </div>
         {themDuoc && (
           <Link href={`/quan-ly/dich-vu/moi?loai=${loai}`} className="btn-primary">

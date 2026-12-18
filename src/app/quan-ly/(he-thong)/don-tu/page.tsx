@@ -91,7 +91,7 @@ export default async function DonTuPage({ searchParams }: Props) {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="eyebrow">Nhân sự</p>
-          <h1 className="mt-2 font-display text-3xl font-light">Đơn từ</h1>
+          <h1 className="mt-2 font-display text-3xl font-semibold">Đơn từ</h1>
         </div>
         {nguoi.maNV && <NutGuiDon homNay={homNayStudio()} />}
       </div>

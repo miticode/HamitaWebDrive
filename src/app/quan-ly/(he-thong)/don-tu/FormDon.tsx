@@ -61,7 +61,7 @@ export function NutGuiDon({ homNay }: { homNay: string }) {
         className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-t-lg bg-bg p-6 shadow-[var(--shadow-lift)] sm:rounded-lg"
       >
         <p className="eyebrow">Nhân sự</p>
-        <h2 className="mt-1.5 font-display text-2xl font-light">Gửi đơn</h2>
+        <h2 className="mt-1.5 font-display text-2xl font-semibold">Gửi đơn</h2>
 
         <label className="mt-5 block">
           <span className="eyebrow">Loại đơn</span>
@@ -69,7 +69,7 @@ export function NutGuiDon({ homNay }: { homNay: string }) {
             name="loaiDon"
             value={loaiDon}
             onChange={(e) => setLoaiDon(e.target.value)}
-            className="mt-1.5 min-h-11 w-full rounded-[3px] border border-line-strong bg-bg-raised px-3 text-sm"
+            className="mt-1.5 min-h-11 w-full rounded-lg border border-line-strong bg-bg-raised px-3 text-sm"
           >
             {LOAI_DON.map((l) => (
               <option key={l} value={l}>{l}</option>
@@ -87,7 +87,7 @@ export function NutGuiDon({ homNay }: { homNay: string }) {
             <span className="eyebrow">Nghỉ có hưởng lương không</span>
             <select
               name="loaiNghi"
-              className="mt-1.5 min-h-11 w-full rounded-[3px] border border-line-strong bg-bg-raised px-3 text-sm"
+              className="mt-1.5 min-h-11 w-full rounded-lg border border-line-strong bg-bg-raised px-3 text-sm"
             >
               {LOAI_NGHI.map((l) => (
                 <option key={l} value={l}>{l}</option>
@@ -102,7 +102,7 @@ export function NutGuiDon({ homNay }: { homNay: string }) {
               inputMode="numeric"
               required
               placeholder="0"
-              className="mt-1.5 min-h-11 w-full rounded-[3px] border border-line-strong bg-bg-raised px-3 text-sm tabular-nums"
+              className="mt-1.5 min-h-11 w-full rounded-lg border border-line-strong bg-bg-raised px-3 text-sm tabular-nums"
             />
           </label>
         )}
@@ -114,7 +114,7 @@ export function NutGuiDon({ homNay }: { homNay: string }) {
             name="ngayYeuCau"
             defaultValue={homNay}
             required
-            className="mt-1.5 min-h-11 w-full rounded-[3px] border border-line-strong bg-bg-raised px-3 text-sm"
+            className="mt-1.5 min-h-11 w-full rounded-lg border border-line-strong bg-bg-raised px-3 text-sm"
           />
         </label>
 
@@ -125,12 +125,12 @@ export function NutGuiDon({ homNay }: { homNay: string }) {
             required
             rows={3}
             maxLength={500}
-            className="mt-1.5 w-full rounded-[3px] border border-line-strong bg-bg-raised px-3 py-2 text-sm"
+            className="mt-1.5 w-full rounded-lg border border-line-strong bg-bg-raised px-3 py-2 text-sm"
           />
         </label>
 
         {loi && (
-          <p className="mt-4 rounded-[3px] border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          <p className="mt-4 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
             {loi}
           </p>
         )}

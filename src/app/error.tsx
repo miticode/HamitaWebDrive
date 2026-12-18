@@ -28,7 +28,7 @@ export default function CoLoi({
       <Logo size="md" className="mx-auto" />
 
       <p className="eyebrow mt-8">Có lỗi xảy ra</p>
-      <h1 className="rule mt-4 font-display text-4xl leading-tight font-light sm:text-5xl">
+      <h1 className="rule mt-4 font-display text-4xl leading-tight font-semibold sm:text-5xl">
         Trang đang hơi trục trặc
       </h1>
       <p className="mx-auto mt-6 max-w-sm text-sm leading-relaxed text-fg-muted">

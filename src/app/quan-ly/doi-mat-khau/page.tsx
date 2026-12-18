@@ -18,7 +18,7 @@ export default async function DoiMatKhauPage() {
   return (
     <main className="mx-auto mt-20 w-full max-w-sm px-6">
       <Logo size="md" className="mx-auto" />
-      <h1 className="mt-6 text-center font-display text-2xl font-light">
+      <h1 className="mt-6 text-center font-display text-2xl font-semibold">
         Chào {nguoi.ten}
       </h1>
       <p className="mt-2 text-center text-sm leading-relaxed text-fg-muted">

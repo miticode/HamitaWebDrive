@@ -71,7 +71,7 @@ export function HoiNgayLay({ tenMuc }: { tenMuc: string }) {
         className="w-full max-w-sm rounded-t-lg bg-bg p-6 shadow-[var(--shadow-lift)] sm:rounded-lg"
       >
         <p className="eyebrow">Bước cuối cùng</p>
-        <h2 className="mt-1.5 font-display text-2xl leading-snug font-light">
+        <h2 className="mt-1.5 font-display text-2xl leading-snug font-semibold">
           Anh chị cần lấy hình ngày nào ạ?
         </h2>
         <p className="mt-2 text-sm leading-relaxed text-fg-muted">
@@ -94,7 +94,7 @@ export function HoiNgayLay({ tenMuc }: { tenMuc: string }) {
                 key={g.ngay}
                 type="button"
                 onClick={() => setNgay(d)}
-                className={`inline-flex min-h-11 flex-1 items-center justify-center rounded-[3px] border px-3 text-sm transition ${
+                className={`inline-flex min-h-11 flex-1 items-center justify-center rounded-lg border px-3 text-sm transition ${
                   dangChon
                     ? "border-accent bg-accent text-white"
                     : "border-line-strong bg-bg-raised text-fg hover:border-accent"
@@ -119,7 +119,7 @@ export function HoiNgayLay({ tenMuc }: { tenMuc: string }) {
             value={ngay}
             min={nay}
             onChange={(e) => setNgay(e.target.value)}
-            className="mt-1.5 min-h-11 w-full rounded-[3px] border border-line-strong bg-bg-raised px-3 text-sm text-fg"
+            className="mt-1.5 min-h-11 w-full rounded-lg border border-line-strong bg-bg-raised px-3 text-sm text-fg"
           />
         </label>
 

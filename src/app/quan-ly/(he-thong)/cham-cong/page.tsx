@@ -71,7 +71,7 @@ export default async function ChamCongPage({ searchParams }: Props) {
   return (
     <div>
       <p className="eyebrow">Nhân sự</p>
-      <h1 className="mt-2 font-display text-3xl font-light">Chấm công</h1>
+      <h1 className="mt-2 font-display text-3xl font-semibold">Chấm công</h1>
 
       {/* ── Khối của chính người đang đăng nhập ──────────────────────── */}
       {!nguoi.maNV ? (
@@ -183,7 +183,7 @@ export default async function ChamCongPage({ searchParams }: Props) {
       {quanTri && (
         <section className="mt-10">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="mr-2 font-display text-xl font-light">Bảng công cả tiệm</h2>
+            <h2 className="mr-2 font-display text-xl font-semibold">Bảng công cả tiệm</h2>
             <Link href={`/quan-ly/cham-cong?thang=${doiThang(thang, -1)}`} className="btn px-3" aria-label="Tháng trước">‹</Link>
             <span className="min-w-32 text-center font-medium tabular-nums">Tháng {thangSo}/{nam}</span>
             <Link href={`/quan-ly/cham-cong?thang=${doiThang(thang, 1)}`} className="btn px-3" aria-label="Tháng sau">›</Link>

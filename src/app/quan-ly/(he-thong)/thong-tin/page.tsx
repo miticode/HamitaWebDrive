@@ -40,7 +40,7 @@ export default async function ThongTinPage() {
   return (
     <div className="max-w-3xl">
       <p className="eyebrow">Thông tin studio</p>
-      <h1 className="mt-2 font-display text-3xl font-light">Thông tin studio</h1>
+      <h1 className="mt-2 font-display text-3xl font-semibold">Thông tin studio</h1>
 
       <section className="mt-8">
         <h2 className="eyebrow">Nội bộ — chỉ quản lý thấy</h2>

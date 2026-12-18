@@ -105,7 +105,7 @@ export function XacNhanXong({
           </span>
 
           <p
-            className={`mt-4 font-display text-xl font-light ${
+            className={`mt-4 font-display text-xl font-medium ${
               canSua ? "text-amber-900" : "text-emerald-900"
             }`}
           >
@@ -189,7 +189,7 @@ export function XacNhanXong({
     <section className="mx-auto mt-14 mb-4 max-w-md px-5">
       <div className="rounded-lg border border-accent/40 bg-bg-raised px-6 py-7 text-center">
         <p className="eyebrow">Bước cuối cùng</p>
-        <p className="mt-3 font-display text-xl leading-snug font-light">
+        <p className="mt-3 font-display text-xl leading-snug font-medium">
           {hoanThien ? (
             <>
               Anh chị xem thư mục <span className="italic">{tenMuc}</span> ưng chưa ạ?
@@ -256,7 +256,7 @@ export function XacNhanXong({
             <button
               type="button"
               onClick={() => baoDaXong("can-sua")}
-              className="mt-2.5 inline-flex min-h-11 w-full items-center justify-center rounded-[3px] border border-line-strong bg-bg-raised px-5 text-sm text-fg-muted transition hover:border-amber-500 hover:text-amber-700"
+              className="mt-2.5 inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-line-strong bg-bg-raised px-5 text-sm text-fg-muted transition hover:border-amber-500 hover:text-amber-700"
             >
               Cần chỉnh lại
             </button>

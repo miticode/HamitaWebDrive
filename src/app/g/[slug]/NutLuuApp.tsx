@@ -358,7 +358,7 @@ function BangChiDan({
         className="w-full max-w-sm rounded-t-lg bg-bg p-6 shadow-[var(--shadow-lift)] sm:rounded-lg"
       >
         <p className="eyebrow">{ios ? "Trên iPhone" : "Trên Android"}</p>
-        <h2 className="mt-1.5 font-display text-2xl leading-snug font-light">
+        <h2 className="mt-1.5 font-display text-2xl leading-snug font-semibold">
           {trongUngDungKhac
             ? `Mở bằng ${trinhDuyet} trước đã ạ`
             : "Ba bước là xong ạ"}

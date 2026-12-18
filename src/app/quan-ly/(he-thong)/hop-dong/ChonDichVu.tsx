@@ -236,7 +236,7 @@ function CuaSoChon({
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <p className="eyebrow">Thêm vào hợp đồng</p>
-              <h3 className="mt-1 font-display text-xl leading-snug font-light">
+              <h3 className="mt-1 font-display text-xl leading-snug font-semibold">
                 Dịch vụ, trang phục, sản phẩm
               </h3>
             </div>

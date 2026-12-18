@@ -36,7 +36,7 @@ export function CodeDialog() {
         className="w-full max-w-sm rounded-t-lg bg-bg p-6 shadow-[var(--shadow-lift)] sm:rounded-lg"
       >
         <p className="eyebrow">Chọn ảnh</p>
-        <h2 className="mt-1.5 font-display text-2xl leading-snug font-light">
+        <h2 className="mt-1.5 font-display text-2xl leading-snug font-semibold">
           Anh chị nhập mã Hamita đã gửi nhé
         </h2>
         <p className="mt-2 text-sm leading-relaxed text-fg-muted">

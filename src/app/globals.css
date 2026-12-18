@@ -21,7 +21,20 @@
   --fg-faint: #a29a92;
 
   --line: #ebe7e0;
-  --line-strong: #d9d3c9;
+  /*
+    VIỀN CỦA THỨ BẤM ĐƯỢC — đậm lên ngày 18/12/2026, anh yêu cầu "các nút,
+    các ô phải có màu dễ dàng để nhìn thấy".
+
+    Biến này gần như chỉ dùng cho viền nút, ô nhập, ô chọn, viên lọc (đếm
+    18/12: ~90/104 chỗ). Mức cũ #d9d3c9 đo chỉ 1,45:1 trên nền trang — ngoài
+    nắng, màn điện thoại để sáng thấp, khung ô nhập gần như biến mất, khách
+    không biết bấm vào đâu. Chuẩn WCAG cho đường biên của nút/ô là 3:1.
+    #958b80: 3,26 trên nền trang · 3,34 trên nền thẻ trắng · 3,02 trên nền mềm.
+
+    `--line` (đường kẻ trang trí, khung thẻ) GIỮ NGUYÊN nhạt: thứ không bấm
+    được thì không nên tranh mắt với thứ bấm được.
+  */
+  --line-strong: #958b80;
 
   --accent: #9c7c4f;
   --accent-soft: #f3ede2;
@@ -77,7 +90,9 @@
   --fg-faint: #948a7f;
 
   --line: #2c2824;
-  --line-strong: #443d35;
+  /* Như bản ngày: viền thứ bấm được ≥ 3:1. #443d35 cũ chỉ ~1,5 trên thẻ;
+     #766c61 đo 3,12 trên thẻ #24211d · 3,23 nền mềm · 3,51 nền trang. */
+  --line-strong: #766c61;
 
   --accent: #c9a46c;
   --accent-soft: #2f2718;
@@ -102,7 +117,8 @@
   --color-accent-soft: var(--accent-soft);
 
   --font-sans: var(--font-body);
-  --font-display: var(--font-display);
+  /* Cùng một phông với chữ thường từ 18/12/2026 — xem chú thích ở layout.tsx. */
+  --font-display: var(--font-body);
 }
 
 body {
@@ -149,6 +165,12 @@ body {
   [aria-disabled="true"] {
     cursor: not-allowed;
   }
+
+  /* Ô tích / nút tròn tô màu chữ chính thay vì xanh mặc định của trình duyệt —
+     xanh lạc tông, còn viền xám mặc định thì nhạt. 18/12/2026. */
+  input:where([type="checkbox"], [type="radio"]) {
+    accent-color: var(--fg);
+  }
 }
 
 /*
@@ -158,6 +180,15 @@ body {
   đè lên chữ trong ô tìm kiếm.
 */
 @layer components {
+  /*
+    Tiêu đề: cùng phông với chữ thường từ 18/12/2026, nên phân biệt bằng
+    khoảng chữ khít lại — kiểu tiêu đề hiện đại. Nằm trong layer để
+    `tracking-*` vẫn đè được ở chỗ cần (nhãn chữ hoa).
+  */
+  .font-display {
+    letter-spacing: -0.02em;
+  }
+
   /* Chữ hoa giãn cách — dùng cho nhãn nhỏ, tên mục. */
   .eyebrow {
     font-size: 0.6875rem;
@@ -180,10 +211,11 @@ body {
 
   .input {
     width: 100%;
+    min-height: 2.75rem;
     border: 1px solid var(--line-strong);
     background: var(--bg-raised);
     color: var(--fg);
-    border-radius: 3px;
+    border-radius: 0.5rem;
     padding: 0.65rem 0.8rem;
     font-size: 0.9375rem;
     outline: none;
@@ -191,11 +223,18 @@ body {
       border-color 0.15s,
       box-shadow 0.15s;
   }
+  /* Chữ gợi ý đậm hơn --fg-faint (2,7:1) cho đọc được, nhưng vẫn nhạt hẳn
+     so với chữ đã gõ để không ai tưởng ô đã có sẵn nội dung. */
   .input::placeholder {
+    color: #8a8075;
+  }
+  [data-admin-theme="dark"] .input::placeholder {
     color: var(--fg-faint);
   }
+  /* Đang gõ ô nào thì ô đó viền ĐEN + quầng đồng — trước chỉ đổi viền sang
+     đồng nhạt, trên điện thoại khó nhận ra ô nào đang được chọn. */
   .input:focus {
-    border-color: var(--accent);
+    border-color: var(--fg);
     box-shadow: 0 0 0 3px var(--accent-soft);
   }
 
@@ -214,11 +253,14 @@ body {
     */
     min-height: 2.75rem;
     border: 1px solid var(--line-strong);
-    border-radius: 3px;
-    padding: 0.35rem 0.8rem;
-    font-size: 0.8125rem;
+    border-radius: 0.5rem;
+    padding: 0.35rem 0.9rem;
+    font-size: 0.875rem;
+    font-weight: 500;
     white-space: nowrap;
-    color: var(--fg-muted);
+    /* Chữ màu CHÍNH, không phải chữ mờ (18/12/2026): chữ xám trong viền xám
+       nhạt là lý do nút trông như chữ chết. */
+    color: var(--fg);
     background: var(--bg-raised);
     transition:
       background 0.15s,
@@ -266,7 +308,7 @@ body {
     gap: 0.5rem;
     min-height: 2.75rem;
     padding: 0.35rem 0.75rem;
-    border-radius: 3px;
+    border-radius: 0.375rem;
     font-size: 0.8125rem;
     color: var(--fg-muted);
     text-align: left;
@@ -300,10 +342,11 @@ body {
     border: 1px solid var(--fg);
     background: var(--fg);
     color: var(--bg);
-    border-radius: 3px;
+    border-radius: 0.5rem;
     padding: 0.6rem 1.6rem;
     font-size: 0.875rem;
-    letter-spacing: 0.05em;
+    font-weight: 600;
+    letter-spacing: 0.01em;
     transition:
       opacity 0.15s,
       transform 0.1s;
@@ -337,7 +380,7 @@ body {
     --bg-soft: #fdf4f2;
     --bg-raised: #fffbfa;
     --line: #f4e3df;
-    --line-strong: #e8cdc7;
+    --line-strong: #ad837c; /* viền nút ≥3:1 trên nền hồng (3,07–3,24), 18/12/2026 */
     --fg-muted: #7a625d;
     --fg-faint: #a8908b;
     --accent: #b07a72;
@@ -366,7 +409,7 @@ body {
     --bg-soft: #f2ebdd;
     --bg-raised: #faf5eb;
     --line: #e2d6c0;
-    --line-strong: #c9b795;
+    --line-strong: #9a8558; /* viền nút ≥3:1 trên nền kem (3,02–3,29), 18/12/2026 */
     --fg: #251d12;
     --fg-muted: #6b5a41;
     --fg-faint: #9b8968;
@@ -1214,4 +1257,24 @@ body {
 [data-admin-theme="dark"] .l-chua {
   --lich-nen: #26231f;
   --lich-chu: #d6d3d1;
+}
+
+/*
+  Ô NHẬP 16px TRÊN ĐIỆN THOẠI — 18/12/2026.
+
+  iPhone (Safari) tự PHÓNG TO cả trang mỗi khi bấm vào một ô nhập có chữ dưới
+  16px, và không tự thu lại khi gõ xong — khách phải lấy hai ngón tay kéo
+  trang về. Trước ngày này `.input` để 15px, còn ~40 ô viết tay để `text-sm`
+  (14px) hay `text-xs` (12px): ô nào cũng dính.
+
+  CỐ Ý viết NGOÀI mọi @layer — ngoại lệ thứ ba của nguyên tắc 11: ở đây phải
+  THẮNG lớp tiện ích `text-sm`/`text-xs` đang gắn trên từng ô, mà đè ở layer
+  thì thua. Chỉ dưới 640px; máy tính giữ nguyên cỡ chữ đã chọn.
+*/
+@media (max-width: 39.99rem) {
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="submit"], [type="button"], [type="reset"], [type="hidden"]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
 }

@@ -91,7 +91,7 @@ export function NutLapHopDong() {
             <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-4">
               <div>
                 <p className="eyebrow">Hợp đồng mới</p>
-                <h2 className="mt-1 font-display text-xl leading-snug font-light">Lập hợp đồng</h2>
+                <h2 className="mt-1 font-display text-xl leading-snug font-semibold">Lập hợp đồng</h2>
               </div>
               <button
                 type="button"

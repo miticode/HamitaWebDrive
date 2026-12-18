@@ -13,7 +13,7 @@ export function LoiChuc({ noiDung }: { noiDung: string | null }) {
   return (
     <div className="mx-auto max-w-2xl px-5 text-center">
       <span aria-hidden className="mx-auto block h-px w-10 bg-line-strong" />
-      <div className="mt-6 font-display text-xl leading-[1.75] font-light text-balance sm:text-2xl">
+      <div className="mt-6 font-display text-xl leading-[1.75] font-normal text-balance sm:text-2xl">
         {/* Studio co the xuong dong trong loi nhan rieng — giu nguyen cach ngat
             dong do thay vi don thanh mot khoi chu lien. */}
         {chu.split(/\n+/).map((dong, i) => (

@@ -37,7 +37,7 @@ type TiemNang = {
 };
 
 const O_NHAP =
-  "mt-1.5 min-h-11 w-full rounded-[3px] border border-line-strong bg-bg-raised px-3 text-sm";
+  "mt-1.5 min-h-11 w-full rounded-lg border border-line-strong bg-bg-raised px-3 text-sm";
 
 function Chon({
   ten,
@@ -113,7 +113,7 @@ function Khung({ khach, dong }: { khach: TiemNang | null; dong: () => void }) {
         className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-lg bg-bg p-6 shadow-[var(--shadow-lift)] sm:rounded-lg"
       >
         <p className="eyebrow">Tư vấn – Chăm sóc khách hàng</p>
-        <h2 className="mt-1.5 font-display text-2xl font-light">
+        <h2 className="mt-1.5 font-display text-2xl font-semibold">
           {khach ? "Sửa khách tiềm năng" : "Thêm khách tiềm năng"}
         </h2>
 
@@ -185,7 +185,7 @@ function Khung({ khach, dong }: { khach: TiemNang | null; dong: () => void }) {
             defaultValue={khach?.ghiChu ?? ""}
             rows={2}
             maxLength={2000}
-            className="mt-1.5 w-full rounded-[3px] border border-line-strong bg-bg-raised px-3 py-2 text-sm"
+            className="mt-1.5 w-full rounded-lg border border-line-strong bg-bg-raised px-3 py-2 text-sm"
           />
         </label>
 
@@ -196,7 +196,7 @@ function Khung({ khach, dong }: { khach: TiemNang | null; dong: () => void }) {
             rows={2}
             maxLength={1000}
             placeholder="Gọi lúc nào, khách nói gì…"
-            className="mt-1.5 w-full rounded-[3px] border border-line-strong bg-bg-raised px-3 py-2 text-sm"
+            className="mt-1.5 w-full rounded-lg border border-line-strong bg-bg-raised px-3 py-2 text-sm"
           />
           <span className="mt-1 block text-xs text-fg-faint">
             Web tự ghi ngày trước dòng này và đặt lên đầu nhật ký. Dòng cũ không bị xoá.
@@ -206,14 +206,14 @@ function Khung({ khach, dong }: { khach: TiemNang | null; dong: () => void }) {
         {khach?.lichSuCskh && (
           <div className="mt-4">
             <p className="eyebrow">Nhật ký chăm sóc</p>
-            <p className="mt-1.5 max-h-40 overflow-y-auto rounded-[3px] border border-line bg-bg-soft px-3 py-2 text-xs whitespace-pre-line text-fg-muted">
+            <p className="mt-1.5 max-h-40 overflow-y-auto rounded-lg border border-line bg-bg-soft px-3 py-2 text-xs whitespace-pre-line text-fg-muted">
               {khach.lichSuCskh}
             </p>
           </div>
         )}
 
         {loi && (
-          <p className="mt-4 rounded-[3px] border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          <p className="mt-4 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
             {loi}
           </p>
         )}

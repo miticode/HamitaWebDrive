@@ -80,7 +80,7 @@ export default async function LapHopDongPage() {
       <Link href="/quan-ly/hop-dong" className="eyebrow transition hover:text-accent">
         ← Hợp đồng
       </Link>
-      <h1 className="mt-3 font-display text-3xl font-light">Lập hợp đồng</h1>
+      <h1 className="mt-3 font-display text-3xl font-semibold">Lập hợp đồng</h1>
       <p className="mt-2 text-sm text-fg-muted">
         Hợp đồng lập ở đây nằm thẳng trong web. Lưu xong là có luôn dòng dịch vụ, phiếu
         thu cọc, lịch chụp và đầu việc — không phải gõ lại bên AppSheet nữa.

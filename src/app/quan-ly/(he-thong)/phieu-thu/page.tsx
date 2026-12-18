@@ -98,7 +98,7 @@ export default async function PhieuThuPage({ searchParams }: Props) {
   return (
     <div>
       <p className="eyebrow">Kế toán</p>
-      <h1 className="mt-2 font-display text-3xl font-light">Phiếu thu</h1>
+      <h1 className="mt-2 font-display text-3xl font-semibold">Phiếu thu</h1>
       <BangDongBo quanTri={laQuanTri(nguoi)} />
 
       <div className="mt-5 flex flex-wrap items-center gap-2">

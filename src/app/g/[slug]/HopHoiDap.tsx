@@ -117,7 +117,7 @@ export function HopHoiDap({
       >
         <div className="flex items-center gap-3 border-b border-line px-5 py-4">
           <div className="min-w-0 flex-1">
-            <p className="font-display text-lg leading-tight font-light">
+            <p className="font-display text-lg leading-tight font-medium">
               Hamita nghe đây ạ
             </p>
             <p className="mt-0.5 text-xs text-fg-muted">

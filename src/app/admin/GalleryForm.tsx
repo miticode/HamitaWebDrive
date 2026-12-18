@@ -38,7 +38,7 @@ export function GalleryForm({ boMa = MA_ALBUM }: { boMa?: readonly MaAlbum[] }) 
 
   return (
     <form action={action} className="card p-5 sm:p-6">
-      <h2 className="font-display text-2xl font-light">Tạo link mới</h2>
+      <h2 className="font-display text-2xl font-semibold">Tạo link mới</h2>
 
       <label className="eyebrow mt-4 block">Link folder Drive</label>
       <input
@@ -146,7 +146,7 @@ function HoiGhep({ goiY }: { goiY: NonNullable<ActionState["goiYGhep"]> }) {
   }
 
   return (
-    <div className="mt-3 rounded-[3px] border border-accent/40 bg-accent-soft/30 px-3 py-2.5 text-sm">
+    <div className="mt-3 rounded-lg border border-accent/40 bg-accent-soft/30 px-3 py-2.5 text-sm">
       <p>
         Album này của hợp đồng <b>{goiY.tenHopDong}</b> phải không?
       </p>

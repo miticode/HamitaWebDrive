@@ -50,7 +50,7 @@ export function NutGhiSuCo() {
         className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-t-lg bg-bg p-6 shadow-[var(--shadow-lift)] sm:rounded-lg"
       >
         <p className="eyebrow">Hệ thống</p>
-        <h2 className="mt-1.5 font-display text-2xl font-light">Ghi sự cố</h2>
+        <h2 className="mt-1.5 font-display text-2xl font-semibold">Ghi sự cố</h2>
 
         <label className="mt-5 block">
           <span className="eyebrow">Sự cố gì</span>
@@ -60,7 +60,7 @@ export function NutGhiSuCo() {
             maxLength={200}
             autoFocus
             placeholder="Máy ảnh KAG hỏng màn hình"
-            className="mt-1.5 min-h-11 w-full rounded-[3px] border border-line-strong bg-bg-raised px-3 text-sm"
+            className="mt-1.5 min-h-11 w-full rounded-lg border border-line-strong bg-bg-raised px-3 text-sm"
           />
         </label>
 
@@ -71,7 +71,7 @@ export function NutGhiSuCo() {
             rows={3}
             maxLength={2000}
             placeholder="Xảy ra lúc nào, ở đâu, ảnh hưởng gì…"
-            className="mt-1.5 w-full rounded-[3px] border border-line-strong bg-bg-raised px-3 py-2 text-sm"
+            className="mt-1.5 w-full rounded-lg border border-line-strong bg-bg-raised px-3 py-2 text-sm"
           />
         </label>
 
@@ -82,7 +82,7 @@ export function NutGhiSuCo() {
         </p>
 
         {loi && (
-          <p className="mt-4 rounded-[3px] border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          <p className="mt-4 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
             {loi}
           </p>
         )}
@@ -123,7 +123,7 @@ export function NutDongSuCo({ id }: { id: string }) {
         rows={2}
         maxLength={2000}
         placeholder="Đã xử lý thế nào"
-        className="w-56 rounded-[3px] border border-line-strong bg-bg-raised px-2 py-1 text-xs"
+        className="w-56 rounded-lg border border-line-strong bg-bg-raised px-2 py-1 text-xs"
       />
       <div className="flex items-center gap-2">
         <button

@@ -91,7 +91,7 @@ export function CaiDatDialog({
         <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-4">
           <div className="min-w-0">
             <p className="eyebrow">Cài đặt album</p>
-            <h2 className="mt-1 truncate font-display text-xl leading-snug font-light" title={ten}>
+            <h2 className="mt-1 truncate font-display text-xl leading-snug font-semibold" title={ten}>
               {ten}
             </h2>
           </div>

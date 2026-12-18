@@ -228,7 +228,7 @@ export default async function AdminPage() {
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-6">
         <div className="flex items-center gap-4">
           <Logo size="sm" />
-          <h1 className="font-display text-2xl font-light sm:text-3xl">
+          <h1 className="font-display text-2xl font-semibold sm:text-3xl">
             Quản lý album
           </h1>
         </div>

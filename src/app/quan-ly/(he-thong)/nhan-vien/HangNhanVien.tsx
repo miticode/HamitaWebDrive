@@ -431,7 +431,7 @@ function HopNoi({
         className="w-full max-w-md rounded-t-lg bg-bg p-6 text-fg shadow-[var(--shadow-lift)] sm:rounded-lg"
         onClick={(e) => e.stopPropagation()}
       >
-        <h2 className="font-display text-2xl font-light">{tieuDe}</h2>
+        <h2 className="font-display text-2xl font-semibold">{tieuDe}</h2>
         <div className="mt-4">{children}</div>
       </div>
     </div>

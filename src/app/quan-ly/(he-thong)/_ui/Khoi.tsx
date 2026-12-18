@@ -36,7 +36,7 @@ export function Khoi({
   return (
     <section className={`mt-8 ${lop ?? ""}`}>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <h2 className="flex items-baseline gap-2 font-display text-xl font-light">
+        <h2 className="flex items-baseline gap-2 font-display text-xl font-semibold">
           {ten}
           {so !== undefined && (
             <span className="text-sm text-fg-faint tabular-nums">{so}</span>

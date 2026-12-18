@@ -17,7 +17,7 @@ export default async function ToiPage() {
     return (
       <div className="max-w-xl">
         <p className="eyebrow">Tài khoản của tôi</p>
-        <h1 className="mt-2 font-display text-3xl font-light">Quản lý</h1>
+        <h1 className="mt-2 font-display text-3xl font-semibold">Quản lý</h1>
         <p className="mt-4 text-sm leading-relaxed text-fg-muted">
           Anh đang đăng nhập bằng mật khẩu quản lý album — tài khoản chung, không
           gắn với nhân viên nào. Muốn có tài khoản riêng thì vào mục Nhân viên,
@@ -44,7 +44,7 @@ export default async function ToiPage() {
   return (
     <div className="max-w-xl">
       <p className="eyebrow">Tài khoản của tôi</p>
-      <h1 className="mt-2 font-display text-3xl font-light">{nv.ten}</h1>
+      <h1 className="mt-2 font-display text-3xl font-semibold">{nv.ten}</h1>
 
       {/* Ảnh đại diện cho khu "Đội ngũ" ngoài trang giới thiệu (25/09/2026). */}
       <div className="mt-6 rounded-md border border-line bg-bg-raised p-5">

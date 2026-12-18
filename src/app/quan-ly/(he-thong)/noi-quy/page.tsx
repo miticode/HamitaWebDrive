@@ -36,7 +36,7 @@ export default async function NoiQuyPage() {
   return (
     <div className="max-w-3xl">
       <p className="eyebrow">Thông tin studio</p>
-      <h1 className="mt-2 font-display text-3xl font-light">Nội quy</h1>
+      <h1 className="mt-2 font-display text-3xl font-semibold">Nội quy</h1>
       <p className="mt-2 text-sm text-fg-muted">Vi phạm mỗi lần bị trừ đúng mức ghi bên cạnh.</p>
 
       {quanTri ? (
@@ -64,7 +64,7 @@ export default async function NoiQuyPage() {
 
       {taiLieu.length > 0 && (
         <section className="mt-10">
-          <h2 className="font-display text-xl font-light">Tài liệu nội bộ</h2>
+          <h2 className="font-display text-xl font-semibold">Tài liệu nội bộ</h2>
           <ul className="mt-4 divide-y divide-line rounded-md border border-line bg-bg-raised text-sm">
             {taiLieu.map((t) => (
               <li key={t.id} className="px-4 py-3">

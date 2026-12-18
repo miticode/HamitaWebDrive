@@ -55,7 +55,7 @@ export default async function ThongKePage() {
         <NutDoiTong toiBanDau={tongToi} />
       </div>
 
-      <h1 className="mt-3 border-b border-line pb-6 font-display text-2xl font-light sm:text-3xl">
+      <h1 className="mt-3 border-b border-line pb-6 font-display text-2xl font-semibold sm:text-3xl">
         Thống kê
       </h1>
 
@@ -113,7 +113,7 @@ export default async function ThongKePage() {
             },
           ].map((o) => (
             <div key={o.nhan} className="bg-bg-raised px-4 py-3.5">
-              <p className="font-display text-2xl font-light tabular-nums">{o.so}</p>
+              <p className="font-display text-2xl font-medium tabular-nums">{o.so}</p>
               <p className="eyebrow mt-1">{o.nhan}</p>
             </div>
           ))}

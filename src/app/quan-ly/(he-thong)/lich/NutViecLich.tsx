@@ -124,7 +124,7 @@ function CuaSoViec({
         </button>
 
         <p className="eyebrow">Việc của tiệm</p>
-        <h2 className="mt-1 pr-10 font-display text-2xl font-light">
+        <h2 className="mt-1 pr-10 font-display text-2xl font-semibold">
           {viec ? "Sửa việc trên lịch" : "Thêm việc vào lịch"}
         </h2>
         <p className="mt-2 text-sm leading-relaxed text-fg-muted">

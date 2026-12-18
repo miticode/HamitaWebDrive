@@ -347,7 +347,7 @@ export default async function LichPage({ searchParams }: Props) {
       <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
         <div>
           <p className="eyebrow">Hằng ngày</p>
-          <h1 className="mt-2 font-display text-3xl font-light">
+          <h1 className="mt-2 font-display text-3xl font-semibold">
             Lịch chụp <span className="text-fg-faint tabular-nums">{ds.length}</span>
           </h1>
         </div>

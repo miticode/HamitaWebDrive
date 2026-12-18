@@ -341,7 +341,7 @@ export function NutXoaHopDong({ id, maHD, tenKhach }: { id: string; maHD: string
             className="hop-hien w-full max-w-md rounded-t-lg bg-bg p-6 shadow-[var(--shadow-lift)] sm:rounded-lg"
           >
             <p className="eyebrow text-red-700">Xoá hợp đồng</p>
-            <h2 className="mt-1.5 font-display text-2xl leading-snug font-light text-balance">
+            <h2 className="mt-1.5 font-display text-2xl leading-snug font-semibold text-balance">
               Xoá hợp đồng của “{tenKhach || maHD}”?
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-fg-muted">

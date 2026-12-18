@@ -187,10 +187,10 @@ export default async function Home() {
         <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-5 pt-12 pb-8 sm:px-6 sm:pt-16 sm:pb-10 lg:grid-cols-[1.05fr_1fr] lg:gap-14 lg:pt-20 lg:pb-10">
           <FadeIn>
             <p className="text-xs font-medium tracking-[0.22em] text-accent uppercase">{STUDIO.moTa}</p>
-            <h1 className="mt-5 font-display text-[2.6rem] leading-[1.05] font-light text-balance sm:text-6xl">
+            <h1 className="mt-5 font-display text-[2.6rem] leading-[1.05] font-semibold text-balance sm:text-6xl">
               {STUDIO.ten}
             </h1>
-            <p className="mt-4 font-display text-2xl leading-snug font-light text-fg-muted sm:text-[2rem]">
+            <p className="mt-4 font-display text-2xl leading-snug font-normal text-fg-muted sm:text-[2rem]">
               {dauKhauHieu}
               {cuoiKhauHieu && (
                 <>
@@ -521,7 +521,7 @@ export default async function Home() {
                 { so: "10+", nhan: "Album mỗi tháng" },
               ].map((s) => (
                 <div key={s.nhan} className={`${THE} px-5 py-4`}>
-                  <dd className="font-display text-3xl font-light text-accent sm:text-4xl">{s.so}</dd>
+                  <dd className="font-display text-3xl font-medium text-accent sm:text-4xl">{s.so}</dd>
                   <dt className="mt-1 text-xs tracking-wide text-fg-muted">{s.nhan}</dt>
                 </div>
               ))}
@@ -698,7 +698,7 @@ export default async function Home() {
         <FadeIn>
           <div className="relative mx-auto max-w-6xl overflow-hidden rounded-[2.5rem] border border-line bg-gradient-to-br from-accent-soft via-bg-soft to-bg-raised px-6 py-16 text-center sm:px-12 sm:py-20">
             <Logo size="sm" className="mx-auto opacity-70" />
-            <h2 className="mx-auto mt-6 max-w-2xl font-display text-3xl leading-[1.2] font-light text-balance sm:text-5xl">
+            <h2 className="mx-auto mt-6 max-w-2xl font-display text-3xl leading-[1.2] font-semibold text-balance sm:text-5xl">
               {LOI_KE.ketTieuDe}
             </h2>
             <p className="mx-auto mt-5 max-w-xl text-[15px] leading-[1.85] text-balance text-fg-muted">{LOI_KE.ket}</p>
@@ -797,7 +797,7 @@ function DauMuc({
     <div className={`flex flex-wrap items-end justify-between gap-x-8 gap-y-5 ${giua ? "justify-center text-center" : ""}`}>
       <div className={`min-w-0 ${giua ? "mx-auto max-w-2xl" : "max-w-2xl"}`}>
         <p className="text-[11px] font-medium tracking-[0.22em] text-accent uppercase">{nhan}</p>
-        <h2 className="mt-3 font-display text-3xl leading-[1.2] font-light text-balance sm:text-[2.75rem]">{tieuDe}</h2>
+        <h2 className="mt-3 font-display text-3xl leading-[1.2] font-semibold text-balance sm:text-[2.75rem]">{tieuDe}</h2>
         {moTa && <p className="mt-4 text-[15px] leading-[1.8] text-balance text-fg-muted">{moTa}</p>}
       </div>
       {phai}

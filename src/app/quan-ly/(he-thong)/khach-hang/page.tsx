@@ -89,7 +89,7 @@ export default async function KhachHangPage({ searchParams }: Props) {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="eyebrow">Tư vấn – Chăm sóc khách hàng</p>
-          <h1 className="mt-2 font-display text-3xl font-light">
+          <h1 className="mt-2 font-display text-3xl font-semibold">
             Khách hàng <span className="text-fg-faint tabular-nums">{ds.length}</span>
           </h1>
         </div>

@@ -88,7 +88,7 @@ function Khung({
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="eyebrow">Thông tin studio</p>
-          <h1 className="mt-2 font-display text-3xl font-light">Quản lý dịch vụ</h1>
+          <h1 className="mt-2 font-display text-3xl font-semibold">Quản lý dịch vụ</h1>
         </div>
       </div>
 
@@ -106,7 +106,7 @@ function Khung({
       </nav>
 
       <div className="mt-5 max-w-4xl">
-        <h2 className="font-display text-xl font-light">{ten}</h2>
+        <h2 className="font-display text-xl font-semibold">{ten}</h2>
         <p className="mt-1 text-sm text-fg-muted">{chu}</p>
         {canhBao}
         {children}

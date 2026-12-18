@@ -28,7 +28,7 @@ export default async function ThemDichVuPage({ searchParams }: Props) {
       <Link href={`/quan-ly/dich-vu?loai=${loai}`} className="eyebrow transition hover:text-accent">
         ← Dịch vụ &amp; trang phục
       </Link>
-      <h1 className="mt-3 font-display text-3xl font-light">Thêm mục mới</h1>
+      <h1 className="mt-3 font-display text-3xl font-semibold">Thêm mục mới</h1>
       <div className="mt-6 rounded-md border border-line bg-bg-raised p-4 sm:p-5">
         <FormDichVu
           che="them"

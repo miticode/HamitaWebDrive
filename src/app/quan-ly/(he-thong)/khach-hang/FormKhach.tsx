@@ -32,7 +32,7 @@ function O({
           khách sai. Mà số điện thoại ở đây chính là mã khách.
         */
         autoComplete="off"
-        className="mt-1.5 min-h-11 w-full rounded-[3px] border border-line-strong bg-bg-raised px-3 text-sm"
+        className="mt-1.5 min-h-11 w-full rounded-lg border border-line-strong bg-bg-raised px-3 text-sm"
         {...them}
       />
     </label>
@@ -88,7 +88,7 @@ function KhungKhach({
         className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-t-lg bg-bg p-6 shadow-[var(--shadow-lift)] sm:rounded-lg"
       >
         <p className="eyebrow">Tư vấn – Chăm sóc khách hàng</p>
-        <h2 className="mt-1.5 font-display text-2xl font-light">
+        <h2 className="mt-1.5 font-display text-2xl font-semibold">
           {khach ? "Sửa thông tin khách" : "Thêm khách mới"}
         </h2>
 
@@ -99,7 +99,7 @@ function KhungKhach({
           giaTri={khach?.soDienThoai}
           required
           inputMode="tel"
-          className="mt-1.5 min-h-11 w-full rounded-[3px] border border-line-strong bg-bg-raised px-3 text-sm tabular-nums"
+          className="mt-1.5 min-h-11 w-full rounded-lg border border-line-strong bg-bg-raised px-3 text-sm tabular-nums"
         />
         <O ten="tinh" nhan="Tỉnh" giaTri={khach?.tinh} maxLength={80} />
 
@@ -110,7 +110,7 @@ function KhungKhach({
             defaultValue={khach?.ghiChu ?? ""}
             rows={3}
             maxLength={2000}
-            className="mt-1.5 w-full rounded-[3px] border border-line-strong bg-bg-raised px-3 py-2 text-sm"
+            className="mt-1.5 w-full rounded-lg border border-line-strong bg-bg-raised px-3 py-2 text-sm"
           />
         </label>
 
@@ -136,7 +136,7 @@ function KhungKhach({
         </p>
 
         {loi && (
-          <p className="mt-4 rounded-[3px] border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          <p className="mt-4 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
             {loi}
           </p>
         )}

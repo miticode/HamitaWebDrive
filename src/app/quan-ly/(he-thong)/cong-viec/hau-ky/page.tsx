@@ -223,7 +223,7 @@ export default async function HangChoHauKyPage({ searchParams }: Props) {
           ← Đầu việc
         </Link>
       </p>
-      <h1 className="mt-2 font-display text-3xl font-light">
+      <h1 className="mt-2 font-display text-3xl font-semibold">
         Hàng chờ hậu kỳ <span className="text-fg-faint tabular-nums">{ketQua.length}</span>
       </h1>
       <p className="mt-2 text-sm text-fg-muted">
@@ -283,7 +283,7 @@ export default async function HangChoHauKyPage({ searchParams }: Props) {
       {dsNhom.map((n) => (
         <section key={n.ten} className="mt-8">
           <h2 className="flex items-center gap-2 border-b border-line pb-2">
-            <span className="font-display text-xl font-light">{n.ten}</span>
+            <span className="font-display text-xl font-medium">{n.ten}</span>
             <span className="text-sm text-fg-faint tabular-nums">{n.ds.length}</span>
           </h2>
 

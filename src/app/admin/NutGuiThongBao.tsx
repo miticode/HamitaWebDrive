@@ -275,7 +275,7 @@ export function NutGuiThongBao({
             onClick={(e) => e.stopPropagation()}
             className="w-full max-w-sm rounded-md bg-bg p-6 shadow-[var(--shadow-lift)]"
           >
-            <h2 className="font-display text-xl font-light">Nhắn cho khách?</h2>
+            <h2 className="font-display text-xl font-semibold">Nhắn cho khách?</h2>
             <p className="mt-3 text-sm leading-relaxed text-fg-muted">
               Điện thoại của <b className="text-fg">{soMay} máy</b> đang chờ sẽ
               hiện thông báo và một số đỏ trên biểu tượng app.

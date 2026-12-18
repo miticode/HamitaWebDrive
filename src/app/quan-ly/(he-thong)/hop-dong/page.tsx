@@ -148,7 +148,7 @@ export default async function HopDongPage({ searchParams }: Props) {
     <div>
       <p className="eyebrow">Hợp đồng</p>
       <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-display text-3xl font-light">
+        <h1 className="font-display text-3xl font-semibold">
           Hợp đồng <span className="text-fg-faint tabular-nums">{loc.length}</span>
         </h1>
         {/*

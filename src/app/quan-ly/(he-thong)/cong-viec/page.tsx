@@ -129,7 +129,7 @@ export default async function CongViecPage({ searchParams }: Props) {
     return (
       <div>
         <p className="eyebrow">Hằng ngày</p>
-        <h1 className="mt-2 font-display text-3xl font-light">Đầu việc</h1>
+        <h1 className="mt-2 font-display text-3xl font-semibold">Đầu việc</h1>
         <BangDongBo quanTri={quanTri} />
 
         <p className="mt-6 eyebrow">Hợp đồng chờ chỉnh ảnh</p>
@@ -149,7 +149,7 @@ export default async function CongViecPage({ searchParams }: Props) {
               >
                 <span>
                   <span className="block text-xs text-fg-faint tabular-nums">Bước {b}</span>
-                  <span className="mt-0.5 block font-display text-xl font-light">
+                  <span className="mt-0.5 block font-display text-xl font-medium">
                     {tenBuocHauKy(b)}
                   </span>
                   <span className="mt-1 block text-sm text-fg-muted tabular-nums">
@@ -349,7 +349,7 @@ export default async function CongViecPage({ searchParams }: Props) {
           ← Đầu việc
         </Link>
       </p>
-      <h1 className="mt-2 font-display text-3xl font-light">
+      <h1 className="mt-2 font-display text-3xl font-semibold">
         Toàn bộ đầu việc <span className="text-fg-faint tabular-nums">{ketQua.length}</span>
       </h1>
       <BangDongBo quanTri={quanTri} />

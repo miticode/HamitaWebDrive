@@ -63,7 +63,7 @@ export default async function AnhThuMucPage({ params }: Props) {
               <Link href={quayLai.href} className="eyebrow transition hover:text-accent">
                 ← {quayLai.ten}
               </Link>
-              {du && <h2 className="mt-2 font-display text-3xl font-light sm:text-4xl">{du.ten}</h2>}
+              {du && <h2 className="mt-2 font-display text-3xl font-semibold sm:text-4xl">{du.ten}</h2>}
             </div>
             {du && <p className="text-sm text-fg-muted">{du.anh.length} ảnh</p>}
           </div>

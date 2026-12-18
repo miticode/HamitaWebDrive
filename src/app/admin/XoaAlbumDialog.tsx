@@ -54,7 +54,7 @@ export function XoaAlbumDialog({
         className="w-full max-w-sm rounded-t-lg bg-bg p-6 shadow-[var(--shadow-lift)] sm:rounded-lg"
       >
         <p className="eyebrow text-red-700">Xoá album</p>
-        <h2 className="mt-1.5 font-display text-2xl leading-snug font-light text-balance">
+        <h2 className="mt-1.5 font-display text-2xl leading-snug font-semibold text-balance">
           Xoá “{ten}”?
         </h2>
         <p className="mt-2 text-sm leading-relaxed text-fg-muted">
@@ -76,7 +76,7 @@ export function XoaAlbumDialog({
             type="button"
             onClick={xacNhanXoa}
             disabled={dangXoa}
-            className="flex min-h-9 flex-1 items-center justify-center rounded-[3px] bg-red-700 px-4 text-[0.8125rem] font-medium text-white transition hover:bg-red-800 active:scale-[0.98] disabled:opacity-60"
+            className="flex min-h-9 flex-1 items-center justify-center rounded-lg bg-red-700 px-4 text-[0.8125rem] font-medium text-white transition hover:bg-red-800 active:scale-[0.98] disabled:opacity-60"
           >
             {dangXoa ? "Đang xoá…" : "Xoá vĩnh viễn"}
           </button>

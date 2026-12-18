@@ -139,14 +139,14 @@ export function SuaTien({
           onChange={(e) => setA(e.target.value.replace(/\D/g, ""))}
           inputMode="numeric"
           aria-label="Tạm ứng"
-          className="w-24 rounded-[3px] border border-line-strong bg-bg-raised px-2 py-1 text-right text-xs tabular-nums"
+          className="w-24 rounded-lg border border-line-strong bg-bg-raised px-2 py-1 text-right text-xs tabular-nums"
         />
         <input
           value={b}
           onChange={(e) => setB(e.target.value.replace(/\D/g, ""))}
           inputMode="numeric"
           aria-label="Đã thanh toán"
-          className="w-24 rounded-[3px] border border-line-strong bg-bg-raised px-2 py-1 text-right text-xs tabular-nums"
+          className="w-24 rounded-lg border border-line-strong bg-bg-raised px-2 py-1 text-right text-xs tabular-nums"
         />
       </div>
       <div className="flex items-center gap-2">

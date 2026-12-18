@@ -85,6 +85,10 @@ Selector có thêm thuộc tính nên chỉ đè đúng trong trang quản lý �
 *Ngoại lệ thứ hai:* khối **con trỏ bàn tay** nằm trong `@layer base` (không
 phải `components`) — xem ngay dưới đây.
 
+*Ngoại lệ thứ ba (18/12/2026):* khối **ô nhập 16px dưới 640px** ở cuối
+`globals.css` cố ý viết ngoài layer để thắng `text-sm`/`text-xs` trên từng ô —
+xem nguyên tắc 69.
+
 **BẤM ĐƯỢC THÌ CON TRỎ PHẢI THÀNH BÀN TAY.** Anh yêu cầu 21/09/2026. Mặc định
 trình duyệt cho `<button>` là mũi tên thường — chỉ `<a href>` mới sẵn bàn tay —
 mà web này hầu hết là nút, nên trông như chữ chết. Khối trong `@layer base` ở
@@ -2490,6 +2494,59 @@ bước 10 về bước 2); bước dọn trùng xoá cả đầu việc đã gi
 - **"Chỉ thêm" không đánh dấu "mất bên AppSheet"** — dòng bị đánh dấu thì trang
   đầu việc ẩn đi, với người dùng thì như mất.
 
+### 69. MỘT phông Plus Jakarta Sans · viền thứ bấm được ≥ 3:1 · ô nhập 16px trên điện thoại
+
+Anh yêu cầu 18/12/2026: *"kiểu chữ của web hiện đại nhất có thể và các nút,
+các ô phải có màu dễ dàng để nhìn thấy và ưu tiên giao diện điện thoại"*.
+
+**Phông.** Bỏ cặp Cormorant Garamond (tiêu đề, nét 300) + Be Vietnam Pro, cả
+web dùng **Plus Jakarta Sans**. Số đo khi chọn (cùng cỡ 100px):
+
+| Phông | Chữ thường cao | Câu mẫu rộng |
+|---|---|---|
+| Cormorant Garamond (cũ, tiêu đề) | 39 | — |
+| Be Vietnam Pro (cũ, chữ thường) | 53 | 2056 |
+| **Plus Jakarta Sans** | **54** | **1919** |
+| Manrope | 54 | 1896 |
+| Lexend | 53 | 2063 |
+
+Cormorant ở cỡ 24px (51 chỗ) trên điện thoại chỉ còn chữ thường ~9px, nét mảnh
+— lý do tiêu đề trông nhỏ và nhạt. Plus Jakarta Sans cao ngang Be Vietnam Pro
+mà hẹp hơn 7%: màn 375px chứa được nhiều chữ hơn mà không nhỏ đi. Phông tải về
+trang chủ đo được: **13 tệp / 166 KB → 6 tệp / 116 KB**.
+
+- Biến `--font-display` vẫn còn (trỏ về `--font-body`) để 129 chỗ
+  `font-display` khỏi sửa. Tiêu đề khác chữ thường bằng **độ đậm** (`h1–h3`:
+  `font-semibold`, chỗ khác `font-medium`; đoạn văn dài như `LoiChuc` để
+  `font-normal`) và **khoảng chữ khít -0.02em** (`.font-display` trong layer).
+- **Đừng quay lại `font-light` cho tiêu đề** — đó chính là thứ làm chữ nhạt.
+- Bị loại: Bricolage Grotesque (lỗi nạp `font-stretch` trong Turbopack 16.3),
+  Libre Bodoni (không có nét mảnh, quá đậm), Playfair / Noto Serif Display /
+  Fraunces / Newsreader (có chân — anh chọn hướng hiện đại).
+
+**Viền thứ bấm được.** `--line-strong` gần như chỉ dùng cho viền nút, ô nhập,
+viên lọc (~90/104 chỗ). Mức cũ `#d9d3c9` đo **1,45:1** trên nền trang — dưới
+nắng gần như vô hình. Nay `#958b80` (3,02–3,34 trên mọi nền sáng), khu Baby
+`#ad837c`, khu phim trường `#9a8558`, tông tối quản lý `#766c61` — tất cả ≥ 3:1
+theo chuẩn WCAG cho đường biên của nút/ô. **`--line` (đường kẻ trang trí, khung
+thẻ) cố ý giữ nhạt**: thứ không bấm được đừng tranh mắt với thứ bấm được.
+
+- `.btn` chữ `--fg` đậm 500 cỡ 14px (cũ: chữ mờ 13px — "nút như chữ chết").
+- Ô đang gõ: viền **đen** + quầng đồng (cũ chỉ đổi sang viền đồng nhạt).
+- Chữ gợi ý trong ô `#8a8075` (cũ 2,7:1, khó đọc).
+- Bo góc nút / ô **8px** (`rounded-lg`, `.btn`, `.input`) thay cho 3px; 39 chỗ
+  `rounded-[3px]` viết tay đã đổi theo.
+- Ô tích / nút tròn `accent-color: var(--fg)` thay vì xanh mặc định.
+
+**Ô nhập 16px dưới 640px** — iPhone tự phóng to trang khi bấm vào ô có chữ
+dưới 16px và không tự thu lại. `.input` cũ 15px, ô viết tay `text-sm`/`text-xs`.
+Khối này **viết NGOÀI mọi layer** ở cuối `globals.css` — ngoại lệ thứ ba của
+nguyên tắc 11, vì phải thắng `text-sm` gắn trên từng ô. Máy tính giữ cỡ cũ (đo:
+ô 15px, ô chọn 14px ở 1280px; 16px ở 375px).
+
+Đo sau khi làm, trang thư mục khách ở 375px: 64 thứ bấm được, mọi nút có viền
+≥ 3:1 và cao ≥ 44px — trừ 60 trái tim nằm đè trên ảnh (cố ý không viền).
+
 ## Đã thử và bị loại — đừng đề xuất lại
 
 - **Nhận diện khách bằng số điện thoại** → đã code xong rồi bỏ theo yêu cầu.
@@ -2562,7 +2619,7 @@ cái việc đang cố làm.
 Chỉ khoá lúc ghi thì request đọc trúng lúc đang ghi sẽ thấy file rỗng.
 
 **Chrome headless không nhúng được phông Bitter khi xuất PDF** — đã thử mọi cách,
-trình duyệt thật thì bình thường. Bản in dùng Be Vietnam Pro đậm cho tiêu đề.
+trình duyệt thật thì bình thường. Bản in dùng phông chung của web (từ 18/12/2026 là Plus Jakarta Sans) đậm cho tiêu đề.
 
 **`shrink-0` trong flex làm chữ TRÀN RA NGOÀI thẻ rồi bị cắt cụt.** Anh phát
 hiện 09/09/2026 trên thẻ album: nhãn "Xong · file hoàn thiện AB" chạy hẳn ra

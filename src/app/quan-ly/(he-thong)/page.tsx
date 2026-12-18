@@ -223,7 +223,7 @@ export default async function TongQuanPage() {
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <div>
           <p className="eyebrow">Tổng quan</p>
-          <h1 className="mt-2 font-display text-3xl font-light">
+          <h1 className="mt-2 font-display text-3xl font-semibold">
             Chào {nguoi.id ? nguoi.ten : "anh"}
           </h1>
         </div>

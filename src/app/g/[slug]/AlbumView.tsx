@@ -137,7 +137,7 @@ export function AlbumView({
 
         <div className="py-10 text-center sm:py-14">
           <Logo size="md" className="mx-auto" />
-          <h1 className="rule mt-5 font-display text-3xl leading-tight font-light sm:text-5xl">
+          <h1 className="rule mt-5 font-display text-3xl leading-tight font-semibold sm:text-5xl">
             {backHref ? album.name : galleryTitle}
           </h1>
           {/*

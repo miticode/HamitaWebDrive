@@ -93,7 +93,7 @@ export function KhoiTien({
               accent-soft đạt 3,33 là đủ. Thu nhỏ chữ này mà quên đổi màu là
               rơi xuống dưới chuẩn.
             */}
-            <span className={`font-display text-2xl font-light tabular-nums ${conLai < 0 ? "text-accent" : ""}`}>
+            <span className={`font-display text-2xl font-medium tabular-nums ${conLai < 0 ? "text-accent" : ""}`}>
               {conLai === 0 ? "✓" : `${tien(Math.abs(conLai))}đ`}
             </span>
           </div>

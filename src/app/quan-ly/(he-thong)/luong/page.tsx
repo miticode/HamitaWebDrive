@@ -122,7 +122,7 @@ export default async function LuongPage({ searchParams }: Props) {
   return (
     <div>
       <p className="eyebrow">Nhân sự</p>
-      <h1 className="mt-2 font-display text-3xl font-light">
+      <h1 className="mt-2 font-display text-3xl font-semibold">
         {quanTri ? "Bảng lương" : "Phiếu lương của tôi"}
       </h1>
 
