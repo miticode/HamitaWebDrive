@@ -17,14 +17,12 @@ import {
   listGalleries,
   listMucXong,
   storageKind,
-  type Gallery,
 } from "@/lib/store";
 import { docLanBaoTinMoiAlbum, docMoc } from "@/lib/moc";
 import { docThongBao } from "@/lib/thongBao";
 import { demNguoiNhanMoiAlbum } from "@/lib/push";
 import { logoutAction } from "./actions";
 import { NutSaoLuu } from "./NutSaoLuu";
-import { KhoAnh } from "./KhoAnh";
 import { DriveConnection } from "./DriveConnection";
 import { KhoAnhCrm } from "./KhoAnhCrm";
 import { AlbumList } from "./AlbumList";
@@ -39,54 +37,10 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 const NGAY = 86_400_000;
-/** Còn dưới ngần này ngày thì báo trước cho studio khỏi bị động. */
-const BAO_TRUOC_NGAY = 30;
-
-/**
- * Xếp album theo hạn giữ ảnh: cái nào đã quá, cái nào sắp tới.
- *
- * Để NGOÀI thân component có lý do: `Date.now()` là hàm bất thuần, viết thẳng
- * trong thân component thì ESLint của React 19 chặn (đúng cái bẫy đã ghi trong
- * CLAUDE.md). Ở đây trang là server component chạy lại mỗi request nên không
- * có nguy cơ lệch giữa máy chủ và máy khách, nhưng luật vẫn đúng về nguyên
- * tắc — tách ra hàm riêng vừa qua được luật vừa dễ đọc hơn.
- *
- * Trả về số ngày đã tính sẵn chứ không đưa mốc thời gian thô xuống trình
- * duyệt: để phía kia tự trừ là mở đường cho lệch múi giờ.
- */
-function xepTheoHan(galleries: Gallery[]) {
-  const bayGio = Date.now();
-
-  const theoHan = galleries
-    .filter((g) => g.expiresAt)
-    .map((g) => {
-      const conLaiMs = Date.parse(g.expiresAt!) - bayGio;
-      return {
-        id: g.id,
-        ten: g.clientName ?? g.title,
-        slug: g.slug,
-        mb: g.dungLuongMB,
-        soNgay: Math.abs(Math.ceil(conLaiMs / NGAY)),
-        quaHan: conLaiMs < 0,
-        conLaiMs,
-      };
-    });
-
-  return {
-    // Quá lâu nhất lên đầu — đó là album nên dọn trước.
-    quaHan: theoHan
-      .filter((a) => a.quaHan)
-      .sort((a, b) => a.conLaiMs - b.conLaiMs),
-    sapHetHan: theoHan
-      .filter((a) => !a.quaHan && a.conLaiMs <= BAO_TRUOC_NGAY * NGAY)
-      .sort((a, b) => a.conLaiMs - b.conLaiMs),
-  };
-}
-
 /**
  * Lần sao lưu gần nhất cách đây bao nhiêu ngày. null = chưa lần nào.
  *
- * Cùng lý do với `xepTheoHan()` ở trên: `Date.now()` là hàm bất thuần, để
+ * Để NGOÀI thân component vì `Date.now()` là hàm bất thuần — viết thẳng
  * trong thân component thì ESLint của React 19 chặn.
  */
 function cachDayMayNgay(luc: Date | null): number | null {
@@ -195,7 +149,6 @@ export default async function AdminPage() {
     }
   }
 
-  const { quaHan, sapHetHan } = xepTheoHan(galleries);
   const saoLuuCachDay = cachDayMayNgay(await docMoc("saoLuu"));
   // Riêng bản tự động lên Drive — để biết lịch chạy mỗi đêm còn sống không.
   const saoLuuTuDongCachDay = cachDayMayNgay(await docMoc("saoLuuTuDong"));
@@ -310,20 +263,12 @@ export default async function AdminPage() {
       )}
 
       {/*
-        Khung kho ảnh đặt NGAY ĐẦU TRANG, trên cả ô tạo link.
-
-        Đây là việc duy nhất trên trang này có hạn chót thật: Drive đầy là
-        studio không upload được ảnh mới nữa. Đặt xuống cuối thì nó thành thứ
-        phải cuộn mới thấy, mà cái gì phải cuộn mới thấy thì không ai thấy.
-        Component tự giấu đi khi kho còn rộng và không album nào quá hạn.
-
-        Trên ĐIỆN THOẠI (dưới 640px) thì giấu hẳn (18/12/2026, anh yêu cầu):
-        danh sách album quá hạn dài cả màn hình, đẩy ô tạo link và thẻ album
-        xuống tận dưới. Việc dọn kho làm ở máy tính — từ 640px vẫn hiện như cũ.
+        Khung "Kho ảnh trên Drive" (KhoAnh.tsx) đã GỠ khỏi trang này
+        (18/12/2026, anh yêu cầu): danh sách album quá hạn dài cả màn hình,
+        đẩy ô tạo link và thẻ album xuống dưới. Tệp component vẫn giữ — muốn
+        hiện lại thì render <KhoAnh quaHan sapHetHan boMa /> ở đây và ở cột
+        trái (heThong) như commit 6169cd44.
       */}
-      <div className="mt-4 hidden sm:block">
-        <KhoAnh quaHan={quaHan} sapHetHan={sapHetHan} boMa={boMa} />
-      </div>
       </ChiManNho>
 
       {(!adminPasswordIsSet() || onJsonStore) && (
@@ -391,7 +336,6 @@ export default async function AdminPage() {
                         <NutSaoLuu soNgayTruoc={saoLuuCachDay} tuDongCachDay={saoLuuTuDongCachDay} />
                       </div>
                     )}
-                    <KhoAnh quaHan={quaHan} sapHetHan={sapHetHan} boMa={boMa} />
                   </div>
                 </ChiManLon>
               }
