@@ -256,7 +256,7 @@ export function AlbumList({
     Ghi vào `data-da-cuon` qua ref chứ không qua `useState`: đặt state ở đây
     là mỗi lần vượt mốc lại dựng lại cả 24 thẻ `GalleryCard`.
 
-    Lớp mask khoá sau `2xl:` vì dưới 1536px ô này KHÔNG cuộn — cả trang cuộn,
+    Dải mờ khoá sau `2xl:` vì dưới 1536px ô này KHÔNG cuộn — cả trang cuộn,
     hàng nút trôi theo, không có gì bị che nên không có gì phải làm mờ. Thiếu
     `2xl:` thì cuộn ở màn rộng rồi thu nhỏ cửa sổ là dải mờ dính lại trên một
     lưới đứng yên.
@@ -496,8 +496,28 @@ export function AlbumList({
         <div
           ref={oCuon}
           onScroll={doCuon}
-          className="mt-5 2xl:data-[da-cuon=1]:[mask-image:linear-gradient(to_bottom,transparent_0,#000_28px)] 2xl:min-h-0 2xl:flex-1 2xl:overflow-y-auto 2xl:pr-1 2xl:pb-2"
+          className="group mt-5 2xl:min-h-0 2xl:flex-1 2xl:overflow-y-auto 2xl:pr-1 2xl:pb-2"
         >
+          {/*
+            DẢI MỜ = MỘT LỚP MÀU NỀN NỔI LÊN TRÊN, KHÔNG DÙNG `mask-image`.
+
+            Bản 15/12 dùng `mask-image` trên chính ô cuộn. Anh báo 18/12: mở
+            "Chọn ảnh bìa" sau khi đã cuộn thì hộp thoại mất nửa trên, mất luôn
+            hàng chọn thư mục. Lý do: mask cắt MỌI THỨ vẽ bên trong ô — kể cả
+            hộp thoại `fixed inset-0` nằm trong thẻ album — theo khung của ô,
+            rồi làm mờ 28px đầu. Đã dựng trang thử đo: có mask thì lớp phủ toàn
+            màn chỉ hiện trong khung ô; dùng lớp nổi này thì phủ đủ màn hình.
+            Dính cả CaiDatDialog, XoaAlbumDialog, LogKhach, NutGuiIn,
+            NutGuiThongBao, không riêng CoverPicker.
+
+            `sticky top-0` + `-mb-7`: bám mép trên ô khi cuộn mà không chiếm
+            chỗ. `from-bg` lấy biến nền nên tông tối cũng đúng màu.
+            `pointer-events-none`: bấm xuyên qua được vào thẻ bên dưới.
+          */}
+          <div
+            aria-hidden
+            className="pointer-events-none sticky top-0 z-10 -mb-7 hidden h-7 bg-gradient-to-b from-bg to-transparent 2xl:group-data-[da-cuon=1]:block"
+          />
           {ketQua.length === 0 ? (
             <div className="mt-5 text-center">
               <p className="font-display text-2xl">Không tìm thấy album nào</p>

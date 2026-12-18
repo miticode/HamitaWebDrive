@@ -2596,6 +2596,14 @@ sách, chấm công) sẽ kéo theo vài chục KB mỗi dòng nếu để chung
 
 ## Bẫy kỹ thuật đã gặp
 
+**`mask-image` (và `filter`, `transform`) trên một khung NHỐT luôn hộp thoại
+`fixed` nằm bên trong nó.** Dải mờ mép trên lưới album (15/12/2026) đặt mask lên
+ô cuộn; anh báo 18/12 là mở "Chọn ảnh bìa" sau khi cuộn thì hộp thoại mất nửa
+trên, mất hàng chọn thư mục. Đo bằng trang thử: lớp phủ `fixed inset-0` chỉ
+hiện trong khung ô và mờ 28px đầu — `getBoundingClientRect()` vẫn báo đủ màn
+hình, nên **phải chụp màn hình mới thấy**. Muốn làm mờ mép một ô có chứa hộp
+thoại thì dùng một lớp màu nền `sticky` nổi lên trên (xem `AlbumList.tsx`).
+
 **Prisma 7 khác hẳn bản cũ.** Không còn engine nhị phân, bắt buộc dùng driver
 adapter (`@prisma/adapter-neon`). URL kết nối để trong `prisma.config.ts` chứ
 không phải trong schema. Client sinh ra là TypeScript nên script rời phải chạy
