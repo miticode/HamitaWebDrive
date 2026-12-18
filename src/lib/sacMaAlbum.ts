@@ -26,7 +26,7 @@ type Cap = readonly [sang: string, toi: string, nenSang?: string, chamSang?: str
   Màu theo NHÓM — anh chốt 18/12/2026: "HC, AB màu vàng · Her, His, ĐH, DN
   (liên quan đến cưới) màu xanh lá · Bé, Gia đình màu hồng · Tết, NS màu xanh
   dương". Cùng nhóm thì cùng màu; chữ trên viên vẫn phân biệt từng mã.
-  Bầu anh chưa xếp nhóm nên giữ màu riêng (cam đất).
+  Bầu anh xếp vào nhóm hồng cùng ngày.
 */
 const VANG: Cap = ["#92400e", "#fcd34d", "#fef3c7", "#f59e0b"];
 const XANH_LA: Cap = ["#047857", "#6ee7b7"];
@@ -46,7 +46,7 @@ const BIET: Record<string, Cap> = {
   gd: HONG, // gia đình
   tet: XANH_DUONG,
   ns: XANH_DUONG, // nhà Su
-  bau: ["#9a3412", "#fdba74"], // chụp bầu — chưa xếp nhóm
+  bau: HONG, // chụp bầu
 };
 
 const DU_PHONG: readonly Cap[] = [
