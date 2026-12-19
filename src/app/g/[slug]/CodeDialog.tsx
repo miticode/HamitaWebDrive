@@ -47,10 +47,12 @@ export function CodeDialog() {
           <CodeForm slug={slug} onDone={onUnlocked} autoFocus />
         </div>
 
+        {/* Chữ "nhạt vừa" chứ không "nhạt hẳn": đo 19/12/2026 fg-faint trên nền
+            trắng chỉ 2,7:1 — đây là nút bấm, khách lớn tuổi phải đọc được. */}
         <button
           type="button"
           onClick={closeCode}
-          className="mt-2 w-full py-2 text-xs text-fg-faint transition hover:text-accent"
+          className="mt-2 w-full py-2 text-xs text-fg-muted transition hover:text-accent"
         >
           Để sau
         </button>
