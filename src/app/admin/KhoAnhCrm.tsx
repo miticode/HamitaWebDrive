@@ -59,9 +59,9 @@ export function KhoAnhCrm({
   */
   return (
     <details className="group">
-      <summary className="inline-flex cursor-pointer list-none items-center gap-2 text-xs text-fg-faint transition hover:text-fg-muted">
+      <summary className="inline-flex max-w-full cursor-pointer list-none items-center gap-2 text-xs text-fg-faint transition hover:text-fg-muted">
         <span className="inline-block size-1.5 shrink-0 rounded-full bg-emerald-500" />
-        <span className="truncate">Kho ảnh CRM: {account.email}</span>
+        <span className="min-w-0 truncate">Kho ảnh CRM: {account.email}</span>
         <span aria-hidden className="transition group-open:rotate-180">
           ⌄
         </span>

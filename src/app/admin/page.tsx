@@ -250,7 +250,7 @@ export default async function AdminPage() {
       <ChiManNho>
       {quanLy && (
         <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
-          <div className="grid min-w-0 flex-1 gap-2">
+          <div className="grid min-w-0 flex-1 basis-60 grid-cols-1 gap-2">
             <DriveConnection
               account={driveAccount}
               oauthConfigured={oauthIsConfigured()}
@@ -326,7 +326,7 @@ export default async function AdminPage() {
                 <ChiManLon>
                   <div className="grid gap-4">
                     {quanLy && (
-                      <div className="card grid gap-3 p-4">
+                      <div className="card grid grid-cols-1 gap-3 p-4">
                         <DriveConnection
                           account={driveAccount}
                           oauthConfigured={oauthIsConfigured()}
