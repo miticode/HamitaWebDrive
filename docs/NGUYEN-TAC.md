@@ -2538,6 +2538,13 @@ thẻ) cố ý giữ nhạt**: thứ không bấm được đừng tranh mắt v
   `rounded-[3px]` viết tay đã đổi theo.
 - Ô tích / nút tròn `accent-color: var(--fg)` thay vì xanh mặc định.
 
+**Chữ phụ ≥ 4,5:1 (19/12/2026, anh yêu cầu "làm đậm chữ chú thích cho cả
+web").** `--fg-faint` cũ `#a29a92` chỉ 2,5–2,8:1 → nay `#726a62` (4,56–5,31 trên
+bốn nền sáng). `--fg-muted` đậm THEO, `#6f6862` → `#5b5550` (6,3–7,3), vì nếu
+để nguyên thì chữ nhạt mới gần trùng chữ phụ cũ, mất thứ bậc. Khu Baby và khu
+phim trường đổi cùng tỉ lệ. Tông tối KHÔNG đổi (đã đạt 4,7 từ trước). Đừng
+"làm nhạt lại cho thanh" — chữ chú thích là thứ khách và nhân viên phải đọc.
+
 **Ô nhập 16px dưới 640px** — iPhone tự phóng to trang khi bấm vào ô có chữ
 dưới 16px và không tự thu lại. `.input` cũ 15px, ô viết tay `text-sm`/`text-xs`.
 Khối này **viết NGOÀI mọi layer** ở cuối `globals.css` — ngoại lệ thứ ba của

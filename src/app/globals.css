@@ -17,8 +17,19 @@
   --bg-raised: #ffffff;
 
   --fg: #1f1c1a;
-  --fg-muted: #6f6862;
-  --fg-faint: #a29a92;
+  /*
+    HAI BẬC CHỮ PHỤ — đậm lên ngày 19/12/2026, anh yêu cầu "làm đậm chữ chú
+    thích cho cả web". Mức cũ #a29a92 đo chỉ 2,51–2,77:1 (nền xám kem → nền
+    trắng), dưới hẳn chuẩn đọc được 4,5. Mức mới đo trên cả bốn nền hay gặp
+    (#fdfcfa · #f6f3ee · #ffffff · #f3ede2): --fg-faint 4,56–5,31,
+    --fg-muted 6,3–7,3.
+    --fg-muted phải đậm theo, không thì chữ "nhạt" mới gần trùng chữ "phụ"
+    cũ (#6f6862) và hai bậc nhập làm một — mất thứ bậc giữa ghi chú và mô tả.
+    Chữ gợi ý trong ô nhập (.input::placeholder) cố ý vẫn nhạt hơn cả hai,
+    để không ai tưởng ô đã có sẵn nội dung.
+  */
+  --fg-muted: #5b5550;
+  --fg-faint: #726a62;
 
   --line: #ebe7e0;
   /*
@@ -323,7 +334,7 @@ body {
       border-color 0.15s,
       box-shadow 0.15s;
   }
-  /* Chữ gợi ý đậm hơn --fg-faint (2,7:1) cho đọc được, nhưng vẫn nhạt hẳn
+  /* Chữ gợi ý đậm hơn --fg-faint CŨ (2,7:1) cho đọc được, nhưng vẫn nhạt hẳn
      so với chữ đã gõ để không ai tưởng ô đã có sẵn nội dung. */
   .input::placeholder {
     color: #8a8075;
@@ -487,8 +498,8 @@ body {
     --bg-raised: #fffbfa;
     --line: #f4e3df;
     --line-strong: #ad837c; /* viền nút ≥3:1 trên nền hồng (3,07–3,24), 18/12/2026 */
-    --fg-muted: #7a625d;
-    --fg-faint: #a8908b;
+    --fg-muted: #65514d; /* chữ phụ ≥6,3:1 · chữ nhạt ≥4,5:1 trên nền hồng, 19/12/2026 */
+    --fg-faint: #806660;
     --accent: #b07a72;
     --accent-soft: #faeae7;
   }
@@ -517,8 +528,8 @@ body {
     --line: #e2d6c0;
     --line-strong: #9a8558; /* viền nút ≥3:1 trên nền kem (3,02–3,29), 18/12/2026 */
     --fg: #251d12;
-    --fg-muted: #6b5a41;
-    --fg-faint: #9b8968;
+    --fg-muted: #5b4c37; /* chữ phụ ≥6,3:1 · chữ nhạt ≥4,5:1 trên nền kem, 19/12/2026 */
+    --fg-faint: #70624a;
     --accent: #8a6b39;
     --accent-soft: #ece0c8;
   }
