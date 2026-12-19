@@ -1252,7 +1252,7 @@ function ThanhBuoc({
             onClick={() => onChon(b.so)}
             aria-current={dangMo ? "step" : undefined}
             title={b.chu}
-            className={`flex min-w-0 flex-1 items-center gap-2.5 rounded-md border px-3 py-2.5 text-left transition ${
+            className={`flex min-w-0 flex-1 flex-col items-center gap-1 rounded-md border px-2 py-2 text-center transition sm:flex-row sm:gap-2.5 sm:px-3 sm:py-2.5 sm:text-left ${
               dangMo
                 ? "border-accent bg-accent-soft"
                 : "border-line bg-bg-raised hover:border-line-strong"

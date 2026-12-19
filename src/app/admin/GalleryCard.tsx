@@ -409,20 +409,26 @@ export function GalleryCard({
           bỏ lại giữa thẻ còn ba chấm dính mép phải, nhìn như hai thứ rời nhau.
         */}
         <div className="flex items-start gap-1">
-          <div className="flex min-w-0 flex-1 items-center gap-1.5">
+          {/*
+            Điện thoại (19/12/2026): ba nút bên phải ăn ~140px, thêm hai nhãn
+            mã nữa thì tên chỉ còn 66px — đọc được mỗi chữ đầu. Nay nhóm này
+            được xuống hàng: thiếu chỗ (dưới 7rem) thì tên tụt xuống dưới nhãn
+            mã, và hiện tối đa HAI dòng. Từ 640px vẫn một dòng cắt "…" như cũ.
+          */}
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-1">
             {dsMa.map((m) => (
               <span key={m} className="mau-ma vien-ma" style={bienMa(m)}>
                 {m}
               </span>
             ))}
-            <div className="min-w-0 flex-1">
+            <div className="min-w-[7rem] flex-1">
               <TenAlbum
                 galleryId={gallery.id}
                 slug={gallery.slug}
                 ten={title}
                 chuHien={dsMa.length ? tenCon : undefined}
                 tenThuMuc={gallery.title}
-                lop="truncate font-display text-lg leading-snug transition group-hover:text-accent"
+                lop="line-clamp-2 font-display text-lg leading-snug break-words transition group-hover:text-accent sm:line-clamp-1"
               />
             </div>
           </div>

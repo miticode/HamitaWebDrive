@@ -485,7 +485,7 @@ function The({
     <Link
       href={href}
       data-sac={sacCuaDuong(href)}
-      className={`rounded-md border p-4 transition hover:border-[var(--sac)] ${vien} ${rong ? "col-span-2 sm:col-span-1" : ""}`}
+      className={`@container rounded-md border p-4 transition hover:border-[var(--sac)] ${vien} ${rong ? "col-span-2 sm:col-span-1" : ""}`}
     >
       {/*
         Nhãn mang biểu tượng + sắc của trang mà ô này dẫn tới (nguyên tắc 70):
@@ -498,7 +498,15 @@ function The({
       </p>
       <p
         className={`mt-1 font-display tabular-nums ${
-          nho || chu.length > 6 ? "text-xl" : "text-3xl"
+          nho || chu.length > 6
+            ? /* Số tiền 12 ký tự ("944.205.910đ") rộng 128px ở cỡ xl, mà ô ở lưới
+                 3 cột màn 1280px chỉ còn 117px — tràn sang ô bên. Hỏi theo bề
+                 rộng CỦA Ô (container query) chứ không theo màn hình, vì bề rộng
+                 ô đổi theo bố cục chứ không theo cỡ màn. */
+              chu.length > 9
+              ? "text-base @[9rem]:text-xl"
+              : "text-xl"
+            : "text-3xl"
         } ${mauSo}`}
       >
         {chu}

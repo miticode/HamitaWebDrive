@@ -30,7 +30,7 @@ export function ChonLoc({
       name={ten}
       defaultValue={giaTri}
       aria-label={nhan}
-      className="input w-auto"
+      className="input w-auto max-w-full min-w-0"
       onChange={(e) => e.currentTarget.form?.requestSubmit()}
     >
       {muc.map((m) => (
