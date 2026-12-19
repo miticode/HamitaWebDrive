@@ -1274,7 +1274,7 @@ function ThanhBuoc({
               <span className={`block text-sm whitespace-nowrap ${dangMo ? "font-medium text-accent" : ""}`}>
                 {b.ten}
               </span>
-              <span className="hidden truncate text-xs text-fg-faint sm:block">{b.chu}</span>
+              <span className={`hidden truncate text-xs sm:block ${dangMo ? "text-fg-muted" : "text-fg-faint"}`}>{b.chu}</span>
             </span>
           </button>
         );

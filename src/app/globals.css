@@ -773,6 +773,15 @@ body {
 [data-admin-theme="dark"] .text-emerald-900 {
   color: #6ee7b7;
 }
+/*
+  Chữ trắng trên nền màu nhấn (đo 19/12/2026): ở tông tối màu nhấn là vàng
+  đồng SÁNG #c9a46c, chữ trắng trên đó chỉ đạt 2,33:1 — số "52" ở khung Thông
+  báo, số bước "1" ở Lập hợp đồng, nhãn "Bìa" ở chọn ảnh bìa gần như mất. Đổi
+  sang màu nền tối (~8:1). Ở tông sáng màu nhấn là đồng đậm, chữ trắng vẫn ổn.
+*/
+[data-admin-theme="dark"] .bg-accent.text-white {
+  color: var(--bg);
+}
 [data-admin-theme="dark"] .text-amber-800 {
   color: #fcd34d;
 }

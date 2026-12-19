@@ -190,7 +190,7 @@ export default async function SoQuyPage({ searchParams }: Props) {
                 {duong ? "" : "−"}{tien(Math.abs(tongKet.soDu))}đ
               </p>
               {(tongKet.thuChoDuyet > 0 || tongKet.chiChoDuyet > 0) && (
-                <p className="mt-1 text-xs text-fg-faint">
+                <p className="mt-1 text-xs text-fg-muted">
                   đã tính cả{" "}
                   {tongKet.thuChoDuyet > 0 && <>thu chờ duyệt {tien(tongKet.thuChoDuyet)}đ</>}
                   {tongKet.thuChoDuyet > 0 && tongKet.chiChoDuyet > 0 && " · "}
