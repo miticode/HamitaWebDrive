@@ -349,21 +349,35 @@ export default async function Home() {
                 ) : (
                   <div
                     className={`${inTenPhan ? "mt-5" : ""} grid gap-4 sm:gap-5 ${
-                      the.length > 1 ? "sm:grid-cols-2 lg:grid-cols-3" : ""
+                      the.length === 2 ? "lg:grid-cols-2" : the.length > 2 ? "sm:grid-cols-2 lg:grid-cols-3" : ""
                     }`}
                   >
                   {the.map((m, i) => {
                     const anh = anhThe[m.khu];
                     const nhan = m.nhan && m.nhan !== phan.ten ? m.nhan : "";
                     const nenKhu = m.khu === "baby" ? "khu-baby" : "";
+                    /*
+                      HAI thẻ thì cũng thành dải ngang, hai dải chia đôi hàng
+                      (anh chọn 22/12/2026). Từ khi gỡ thẻ Album & hình cổng
+                      (25/09) Hamita Wedding chỉ còn hai thẻ dọc trong lưới ba
+                      cột, chừa một ô trống bên phải trông như thiếu ảnh. Dải
+                      ngang không xén ảnh (khung vẫn 4:5) và chỉ cao ~300px.
+                      Trên điện thoại dải cũng nằm ngang — ảnh 42% bề rộng —
+                      thay cho thẻ dọc cao 419px mỗi cái.
+                    */
+                    const doi = the.length === 2;
 
                     /* Dải ngang: ảnh một bên, chữ trên nền sáng bên kia. */
-                    if (the.length === 1) {
+                    if (the.length <= 2) {
                       return (
-                        <FadeIn key={m.ten} cham={i * 70}>
+                        <FadeIn key={m.ten} cham={i * 70} className="h-full">
                           <a
                             href={hrefThe(m)}
-                            className={`group grid overflow-hidden rounded-[1.75rem] border border-line bg-bg-raised transition hover:border-line-strong sm:grid-cols-[minmax(0,17rem)_1fr] lg:grid-cols-[minmax(0,20rem)_1fr] ${nenKhu}`}
+                            className={`group grid overflow-hidden border border-line bg-bg-raised transition hover:border-line-strong ${
+                              doi
+                                ? "h-full grid-cols-[minmax(0,42%)_1fr] rounded-[1.25rem] sm:grid-cols-[minmax(0,17rem)_1fr] sm:rounded-[1.75rem] lg:grid-cols-[minmax(0,15rem)_1fr]"
+                                : "rounded-[1.75rem] sm:grid-cols-[minmax(0,17rem)_1fr] lg:grid-cols-[minmax(0,20rem)_1fr]"
+                            } ${nenKhu}`}
                           >
                             {/*
                               Khung ảnh DỌC 4:5, y như thẻ ở phần trên. Lúc đầu
@@ -387,13 +401,13 @@ export default async function Home() {
                                 </span>
                               )}
                             </span>
-                            <span className="flex flex-col justify-center p-7 sm:p-9">
+                            <span className={`flex min-w-0 flex-col justify-center ${doi ? "p-4 sm:p-7 lg:p-8" : "p-7 sm:p-9"}`}>
                               {nhan && (
                                 <span className="block text-[11px] font-medium tracking-[0.2em] text-fg-muted uppercase">{nhan}</span>
                               )}
-                              <span className="mt-2 block font-display text-[2rem] leading-tight">{m.ten}</span>
+                              <span className={`mt-2 block font-display leading-tight ${doi ? "text-2xl sm:text-[2rem]" : "text-[2rem]"}`}>{m.ten}</span>
                               {m.moTa && <span className="mt-3 block text-sm leading-relaxed text-fg-muted">{m.moTa}</span>}
-                              <span className="mt-5 flex items-center gap-2 text-sm text-accent">
+                              <span className={`${doi ? "mt-3 sm:mt-5" : "mt-5"} flex items-center gap-2 text-sm text-accent`}>
                                 Xem thử
                                 <span
                                   aria-hidden

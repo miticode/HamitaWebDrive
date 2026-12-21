@@ -342,7 +342,9 @@ nút liên hệ nổi (`NutLienHeNoi`). Mấy điều phải giữ:
 
 - **Lưới "Hamita chụp gì?" chia BỐN PHẦN theo thương hiệu** (`PHAN_DICH_VU`
   trong `studio.ts`, anh yêu cầu 25/09/2026): Hamita Wedding (ảnh cưới, album &
-  hình cổng, Hamita Garden) giữ lưới ba thẻ dọc; Hami Baby Studio, Tiệm ảnh nhà
+  hình cổng, Hamita Garden) giữ lưới ba thẻ dọc — **từ 22/12/2026 thành HAI
+  DẢI NGANG chia đôi hàng** (anh chọn): gỡ thẻ album xong chỉ còn hai thẻ dọc
+  trong lưới ba cột, hổng một ô bên phải; Hami Baby Studio, Tiệm ảnh nhà
   Su và Váy cưới & trang điểm mỗi cái một **dải ngang** ảnh trái chữ phải —
   một thẻ dọc đứng lẻ giữa hàng trông như lưới thiếu ảnh. Hai quy tắc nhỏ:
   **tên phần trùng tên thẻ duy nhất thì không in tên phần** (đọc hai lần cùng
