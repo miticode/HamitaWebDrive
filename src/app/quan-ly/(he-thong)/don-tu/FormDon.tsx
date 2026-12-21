@@ -4,6 +4,7 @@ import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { duyetDonAction, guiDonAction, huyDonAction } from "../../actionsNhanSu";
 import { LOAI_DON, LOAI_NGHI } from "@/lib/donTuChung";
+import { ONgay } from "@/components/ONgayGio";
 
 /**
  * Gửi đơn, huỷ đơn của mình, và hai nút duyệt của quản lý.
@@ -109,8 +110,7 @@ export function NutGuiDon({ homNay }: { homNay: string }) {
 
         <label className="mt-4 block">
           <span className="eyebrow">{laUngLuong ? "Ngày xin ứng" : "Ngày nghỉ"}</span>
-          <input
-            type="date"
+          <ONgay
             name="ngayYeuCau"
             defaultValue={homNay}
             required

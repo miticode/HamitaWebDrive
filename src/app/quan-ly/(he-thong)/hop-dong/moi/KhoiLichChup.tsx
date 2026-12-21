@@ -3,6 +3,7 @@
 import type { Dispatch, SetStateAction } from "react";
 import type { DongLichMoi } from "@/lib/hopDongChung";
 import { Khung, O } from "../ChonDichVu";
+import { OGio, ONgay } from "@/components/ONgayGio";
 
 /*
   MỖI DÒNG LỊCH MANG CĂN CƯỚC RIÊNG — sửa 21/12/2026 sau bản soát quy trình.
@@ -121,18 +122,16 @@ export function KhoiLichChup({
               >
               <div className="grid gap-3 sm:grid-cols-[9rem_6rem_11rem_1fr_auto]">
                 <O nhan="Ngày">
-                  <input
-                    type="date"
+                  <ONgay
                     value={l.ngay}
-                    onChange={(e) => setLich((ds) => ds.map((x, j) => (i === j ? { ...x, ngay: e.target.value } : x)))}
+                    onChange={(v) => setLich((ds) => ds.map((x, j) => (i === j ? { ...x, ngay: v } : x)))}
                     className="input"
                   />
                 </O>
                 <O nhan="Giờ">
-                  <input
-                    type="time"
+                  <OGio
                     value={l.gio}
-                    onChange={(e) => setLich((ds) => ds.map((x, j) => (i === j ? { ...x, gio: e.target.value } : x)))}
+                    onChange={(v) => setLich((ds) => ds.map((x, j) => (i === j ? { ...x, gio: v } : x)))}
                     className="input tabular-nums"
                   />
                 </O>

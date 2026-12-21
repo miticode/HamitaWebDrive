@@ -8,6 +8,7 @@ import { LOAI_DICH_VU, TEN_LOAI, laLoaiDichVu } from "@/lib/dichVuChung";
 import { CAC_BUOC, LOAI_DV_HD, ngayVN, type DongDichVuMoi } from "@/lib/hopDongChung";
 import { suaHopDongAction } from "../../../../actionsHopDong";
 import { ChonDichVu, Hang, Khung, O, type DichVuGon } from "../../ChonDichVu";
+import { ONgay } from "@/components/ONgayGio";
 
 /**
  * Sửa một hợp đồng đã lập — anh chốt 23/09/2026.
@@ -275,10 +276,9 @@ export function FormSuaHopDong({
                   </O>
                   {/* Nhãn đổi theo loại — xem chú thích ở form lập mới. */}
                   <O nhan={d.loai === "trang-phuc" ? "Ngày thuê" : d.loai === "san-pham" ? "Ngày giao" : "Ngày chụp"}>
-                    <input
-                      type="date"
+                    <ONgay
                       value={d.ngayChup}
-                      onChange={(e) => doiDong(i, { ngayChup: e.target.value })}
+                      onChange={(v) => doiDong(i, { ngayChup: v })}
                       className="input"
                     />
                   </O>

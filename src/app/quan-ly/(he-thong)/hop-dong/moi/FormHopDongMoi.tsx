@@ -24,6 +24,7 @@ import { ChonDichVu, Hang, Khung, O, type DichVuGon, type GiaGon } from "../Chon
 import { KhoiMaAlbum } from "./KhoiMaAlbum";
 import { KhoiDauViec, type BuoiChon } from "./KhoiDauViec";
 import { KhoiLichChup, boPhanForm, dongLichTrang, taoUid, type DongLichForm } from "./KhoiLichChup";
+import { ONgay } from "@/components/ONgayGio";
 
 /** Dòng dịch vụ trong form: thêm `uid` để lịch và đầu việc trỏ về nó — xem `DongLichForm`. */
 type DongForm = DongDichVuMoi & { uid: string };
@@ -1037,10 +1038,9 @@ export function FormHopDongMoi({
                             soBuoiCuaDong(d) > 1 ? `Ngày chụp ${k + 1}` : nhanNgay(l?.loai ?? loaiBuoiCua(d, k))
                           }
                         >
-                          <input
-                            type="date"
+                          <ONgay
                             value={l?.ngay ?? ""}
-                            onChange={(e) => datNgayBuoi(d, k, e.target.value)}
+                            onChange={(v) => datNgayBuoi(d, k, v)}
                             className="input"
                           />
                         </O>
@@ -1048,10 +1048,9 @@ export function FormHopDongMoi({
                     })
                   ) : (
                     <O nhan={d.loai === "trang-phuc" ? "Ngày thuê" : d.loai === "san-pham" ? "Ngày giao" : "Ngày chụp"}>
-                      <input
-                        type="date"
+                      <ONgay
                         value={d.ngayChup}
-                        onChange={(e) => doiDong(i, { ngayChup: e.target.value })}
+                        onChange={(v) => doiDong(i, { ngayChup: v })}
                         className="input"
                       />
                     </O>
@@ -1175,10 +1174,9 @@ export function FormHopDongMoi({
                 </select>
               </O>
               <O nhan="Ngày thu">
-                <input
-                  type="date"
+                <ONgay
                   value={t.ngayThu}
-                  onChange={(e) => setThu((ds) => ds.map((x, j) => (i === j ? { ...x, ngayThu: e.target.value } : x)))}
+                  onChange={(v) => setThu((ds) => ds.map((x, j) => (i === j ? { ...x, ngayThu: v } : x)))}
                   className="input"
                 />
               </O>

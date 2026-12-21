@@ -3,6 +3,7 @@
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { themViecLichAction, suaViecLichAction, xoaViecLichAction } from "../../actionsLich";
+import { OGio, ONgay } from "@/components/ONgayGio";
 
 /*
   THÊM VIỆC VÀO LỊCH CHỤP — anh yêu cầu 20/11/2026 ("hoạt động tự tay quản lý
@@ -146,11 +147,11 @@ function CuaSoViec({
         <div className="mt-3 flex flex-wrap gap-3">
           <label className="min-w-40 flex-1">
             <span className="eyebrow block">Ngày</span>
-            <input type="date" value={ngay} onChange={(e) => setNgay(e.target.value)} className="input mt-1.5" />
+            <ONgay value={ngay} onChange={(v) => setNgay(v)} className="input mt-1.5" />
           </label>
           <label className="w-32">
             <span className="eyebrow block">Giờ</span>
-            <input type="time" value={gio} onChange={(e) => setGio(e.target.value)} className="input mt-1.5" />
+            <OGio value={gio} onChange={(v) => setGio(v)} className="input mt-1.5" />
           </label>
         </div>
 

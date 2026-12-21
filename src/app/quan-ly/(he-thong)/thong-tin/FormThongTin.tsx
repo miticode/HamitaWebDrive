@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { suaThongTinStudioAction, type DuLieuThongTin } from "../../actionsStudio";
 import { chuanToaDo, linkBanDo, TRAN_SO_TAI_KHOAN } from "@/lib/studioNoiBo";
+import { OGio } from "@/components/ONgayGio";
 
 /** Ô sửa phần nội bộ của thông tin studio. */
 export function FormThongTin({ banDau }: { banDau: DuLieuThongTin }) {
@@ -114,11 +115,11 @@ export function FormThongTin({ banDau }: { banDau: DuLieuThongTin }) {
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         <label className={o}>
           Giờ bắt đầu
-          <input id="tt-gio-bat-dau" type="time" className="input" value={du.gioBatDau} onChange={(e) => doi("gioBatDau", e.target.value)} />
+          <OGio id="tt-gio-bat-dau" className="input" value={du.gioBatDau} onChange={(v) => doi("gioBatDau", v)} />
         </label>
         <label className={o}>
           Giờ kết thúc
-          <input id="tt-gio-ket-thuc" type="time" className="input" value={du.gioKetThuc} onChange={(e) => doi("gioKetThuc", e.target.value)} />
+          <OGio id="tt-gio-ket-thuc" className="input" value={du.gioKetThuc} onChange={(v) => doi("gioKetThuc", v)} />
         </label>
         <label className={o}>
           Nghỉ giữa buổi (giờ)

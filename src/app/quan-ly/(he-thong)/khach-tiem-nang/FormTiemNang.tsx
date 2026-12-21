@@ -9,6 +9,7 @@ import {
   NGUON_KHACH,
   TINH_TRANG,
 } from "@/lib/khachTiemNangChung";
+import { ONgay } from "@/components/ONgayGio";
 
 /**
  * Thêm và sửa khách tiềm năng — đợt 6 (13/11/2026).
@@ -159,8 +160,7 @@ function Khung({ khach, dong }: { khach: TiemNang | null; dong: () => void }) {
 
           <label className="mt-4 block">
             <span className="eyebrow">Hẹn liên hệ lại</span>
-            <input
-              type="date"
+            <ONgay
               name="ngayLienHeLai"
               defaultValue={khach?.ngayLienHeLai ?? ""}
               className={O_NHAP}

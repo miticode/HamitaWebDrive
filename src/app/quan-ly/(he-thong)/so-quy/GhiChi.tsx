@@ -4,6 +4,7 @@ import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { duyetChiAction, themChiAction, xoaChiAction } from "../../actionsSoQuy";
 import { HINH_THUC_CHI, KHOAN_CHI_HAY_DUNG } from "@/lib/soQuyChung";
+import { ONgay } from "@/components/ONgayGio";
 
 /**
  * Ghi một khoản chi, và hai nút việc trên từng dòng sổ.
@@ -72,8 +73,7 @@ export function NutGhiChi({ taiKhoanCu, homNay }: { taiKhoanCu: string[]; homNay
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
           <label className="block">
             <span className="eyebrow">Ngày chi</span>
-            <input
-              type="date"
+            <ONgay
               name="ngayChi"
               defaultValue={homNay}
               required

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { MUI_GIO, homNayStudio, ngayVietTat, soNgayToiHan } from "@/lib/constants";
 import { useSelection } from "./Selection";
+import { ONgay } from "@/components/ONgayGio";
 
 /**
  * Cửa sổ hỏi NGÀY CẦN LẤY HÌNH, hiện ngay sau khi khách bấm "đã chọn xong"
@@ -114,11 +115,10 @@ export function HoiNgayLay({ tenMuc }: { tenMuc: string }) {
             nhận hay không, cái web không thay họ từ chối khách được. Gấp thì
             chỉ nhắc một dòng bên dưới.
           */}
-          <input
-            type="date"
+          <ONgay
             value={ngay}
             min={nay}
-            onChange={(e) => setNgay(e.target.value)}
+            onChange={(v) => setNgay(v)}
             className="mt-1.5 min-h-11 w-full rounded-lg border border-line-strong bg-bg-raised px-3 text-sm text-fg"
           />
         </label>

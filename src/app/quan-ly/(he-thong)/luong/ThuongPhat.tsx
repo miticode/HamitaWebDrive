@@ -6,6 +6,7 @@ import { tien } from "@/lib/constants";
 import { docTien } from "@/lib/studioNoiBo";
 import { LOAI_DANH_GIA } from "@/lib/danhGiaChung";
 import { suaLuongCungAction, themDanhGiaAction, xoaDanhGiaAction } from "../../actionsNhanSu";
+import { ONgay } from "@/components/ONgayGio";
 
 /*
   GHI THƯỞNG / PHẠT VÀ SỬA LƯƠNG CỨNG — anh yêu cầu 21/12/2026.
@@ -149,10 +150,9 @@ export function NutGhiThuongPhat({
         </div>
         <label className="block">
           <span className="eyebrow block">Ngày</span>
-          <input
-            type="date"
+          <ONgay
             value={du.ngay}
-            onChange={(e) => setDu((c) => ({ ...c, ngay: e.target.value }))}
+            onChange={(v) => setDu((c) => ({ ...c, ngay: v }))}
             className="input mt-1.5"
           />
         </label>

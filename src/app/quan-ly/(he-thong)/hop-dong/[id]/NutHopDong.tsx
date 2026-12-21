@@ -10,6 +10,7 @@ import {
   xoaHopDongAction,
   xoaPhieuThuAction,
 } from "../../../actionsHopDong";
+import { ONgay } from "@/components/ONgayGio";
 
 /**
  * Mấy nút đụng tới dữ liệu ở trang một hợp đồng: thêm phiếu thu, duyệt phiếu,
@@ -130,10 +131,9 @@ export function ThemPhieuThu({
         </label>
         <label className="block">
           <span className="eyebrow block">Ngày thu</span>
-          <input
-            type="date"
+          <ONgay
             value={du.ngayThu}
-            onChange={(e) => setDu((c) => ({ ...c, ngayThu: e.target.value }))}
+            onChange={(v) => setDu((c) => ({ ...c, ngayThu: v }))}
             className="input mt-1.5"
           />
         </label>

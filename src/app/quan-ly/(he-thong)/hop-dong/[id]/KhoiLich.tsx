@@ -4,6 +4,7 @@ import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { LOAI_LICH, LY_DO_TRONG_NGAY } from "@/lib/hopDongChung";
 import { luuLichAction, type DongLichSua } from "../../../actionsHopDong";
+import { OGio, ONgay } from "@/components/ONgayGio";
 
 const TRANG_THAI_BUOI = ["Chưa làm", "Đang làm", "Hoàn thành"] as const;
 
@@ -158,10 +159,9 @@ export function KhoiLich({
           <div className="grid gap-2 @md:grid-cols-6 @3xl:grid-cols-[9rem_6rem_10rem_9rem_minmax(7rem,1fr)_auto]">
           <label className="block @md:col-span-2 @3xl:col-span-1">
             <span className="eyebrow block">Ngày</span>
-            <input
-              type="date"
+            <ONgay
               value={d.ngay}
-              onChange={(e) => doi(i, { ngay: e.target.value })}
+              onChange={(v) => doi(i, { ngay: v })}
               className="input mt-1.5"
             />
           </label>
@@ -171,10 +171,9 @@ export function KhoiLich({
           */}
           <label className="block @md:col-span-1">
             <span className="eyebrow block">Giờ</span>
-            <input
-              type="time"
+            <OGio
               value={d.gio}
-              onChange={(e) => doi(i, { gio: e.target.value })}
+              onChange={(v) => doi(i, { gio: v })}
               className="input mt-1.5 tabular-nums"
             />
           </label>
