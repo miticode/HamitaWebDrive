@@ -77,7 +77,35 @@ export function sacMa(ma: string): Cap {
 
 /** Đặt thẳng vào `style` cùng lớp `mau-ma`. */
 export function bienMa(ma: string): Record<string, string> {
-  const [sang, toi, nenSang, chamSang] = sacMa(ma);
+  return bienTuCap(sacMa(ma));
+}
+
+/**
+ * MÀU NHÓM DỊCH VỤ (Cưới, Baby, Thuê lẻ…) — anh chốt 22/12/2026:
+ * "HC, AB (prewedding) vàng · Cưới xanh lá · Baby, gia đình hồng · Tết xanh
+ * dương · IN ẢNH, Teen, Thuê lẻ, Mâm quả màu tím".
+ *
+ * Dùng LẠI đúng bốn cặp màu của mã album: cùng một loại việc thì cùng màu ở
+ * trang album lẫn lúc chọn dịch vụ trong hợp đồng.
+ *
+ * Trả `null` = TÍM, tức sắc dịch vụ của trang (nguyên tắc 70) — người gọi tự
+ * dùng `--sac`. Nhóm lạ thêm sau này cũng rơi về tím, không bị gán bừa.
+ *
+ * So theo TỪNG TỪ chứ không theo chuỗi con: "ab" nằm trong "baby", so chuỗi
+ * con thì Baby thành vàng. "Chụp gđ" (gia đình) → hồng; "Mâm quả" là đồ cưới
+ * nhưng anh xếp tím, nên luật cưới chỉ bắt đúng chữ "cưới".
+ */
+export function bienNhomDichVu(nhom: string): Record<string, string> | null {
+  const k = khoa(nhom);
+  const tu = new Set(k.split(/[\s/,&-]+/).filter(Boolean));
+  if (tu.has("hc") || tu.has("ab") || tu.has("prewedding") || k.includes("pre wedding")) return bienTuCap(VANG);
+  if (tu.has("cuoi")) return bienTuCap(XANH_LA);
+  if (tu.has("baby") || tu.has("gd") || tu.has("bau") || k.includes("gia dinh")) return bienTuCap(HONG);
+  if (tu.has("tet")) return bienTuCap(XANH_DUONG);
+  return null;
+}
+
+function bienTuCap([sang, toi, nenSang, chamSang]: Cap): Record<string, string> {
   const bien: Record<string, string> = { "--ma-sang": sang, "--ma-toi": toi };
   if (nenSang) bien["--ma-nen-sang"] = nenSang;
   // Chấm tròn là hình, không phải chữ — được dùng vàng tươi.

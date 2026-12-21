@@ -5,6 +5,17 @@ import { boDau, tien } from "@/lib/constants";
 import { LOAI_DICH_VU, TEN_LOAI, laLoaiDichVu, type LoaiDichVu } from "@/lib/dichVuChung";
 import { themDichVuAction } from "../../actionsDichVu";
 import { BieuTuong } from "../BieuTuong";
+import { bienNhomDichVu } from "@/lib/sacMaAlbum";
+
+/**
+ * Màu của một nhóm dịch vụ, dưới dạng biến `--ma` / `--ma-nhat` cho cả hai
+ * trường hợp: nhóm có màu riêng (vàng/xanh lá/hồng/xanh dương — `.mau-ma` lo
+ * bản tối) hoặc nhóm tím, tức mượn thẳng sắc dịch vụ của trang.
+ */
+function mauNhom(nhom: string | null | undefined): { lop: string; style?: Record<string, string> } {
+  const bien = nhom ? bienNhomDichVu(nhom) : null;
+  return bien ? { lop: "mau-ma", style: bien } : { lop: "[--ma:var(--sac)] [--ma-nhat:var(--sac-nhat)]" };
+}
 import type { Sac } from "../_ui/sac";
 
 export type DichVuGon = {
@@ -233,11 +244,16 @@ function CuaSoChon({
   };
 
   /* Chip nhóm nhỏ hơn chip loại một bậc — hàng dưới là lọc PHỤ của hàng trên. */
-  const chipNhom = (bat: boolean) =>
-    `shrink-0 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs transition ${
+  /*
+    Chip nhóm mang MÀU CỦA NHÓM (anh chốt 22/12/2026) — cùng màu viên nhóm trên
+    từng dòng, nên bấm "Cưới" là thấy cả danh sách toàn viên xanh lá. Tắt thì
+    chữ màu nhóm + chấm màu; bật thì nền nhạt + viền màu nhóm.
+  */
+  const chipNhom = (bat: boolean, lopMau: string) =>
+    `${lopMau} inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs transition ${
       bat
-        ? "border-[var(--sac)] bg-[var(--sac-nhat)] font-semibold text-[var(--sac)]"
-        : "border-line text-fg-muted hover:border-[var(--sac)] hover:text-fg"
+        ? "border-[var(--ma)] bg-[var(--ma-nhat)] font-semibold text-[var(--ma)]"
+        : "border-line text-[var(--ma)] hover:border-[var(--ma)]"
     }`;
 
   return (
@@ -362,20 +378,26 @@ function CuaSoChon({
                   <button
                     type="button"
                     onClick={() => { setNhom(null); setHien(MOI_LAN); }}
-                    className={chipNhom(nhom === null)}
+                    className={chipNhom(nhom === null, "[--ma:var(--sac)] [--ma-nhat:var(--sac-nhat)]")}
                   >
                     Mọi nhóm
                   </button>
-                  {cacNhom.map(([n, c]) => (
-                    <button
-                      key={n}
-                      type="button"
-                      onClick={() => { setNhom(n); setHien(MOI_LAN); }}
-                      className={chipNhom(nhom === n)}
-                    >
-                      {n} <span className="tabular-nums opacity-70">{c}</span>
-                    </button>
-                  ))}
+                  {cacNhom.map(([n, c]) => {
+                    const m = mauNhom(n);
+                    return (
+                      <button
+                        key={n}
+                        type="button"
+                        onClick={() => { setNhom(n); setHien(MOI_LAN); }}
+                        aria-pressed={nhom === n}
+                        style={m.style}
+                        className={chipNhom(nhom === n, m.lop)}
+                      >
+                        <span aria-hidden className="size-1.5 rounded-full bg-[var(--ma)]" />
+                        {n} <span className="tabular-nums opacity-70">{c}</span>
+                      </button>
+                    );
+                  })}
                 </div>
               )}
             </>
@@ -483,7 +505,9 @@ function DongMuc({
             <span className={`${vien} border border-[var(--sac-vien)] text-[var(--sac)]`}>{TEN_LOAI[d.loai]}</span>
           )}
           {hienNhom && d.nhom && (
-            <span className={`${vien} bg-[var(--sac-nhat)] font-medium text-[var(--sac)]`}>{d.nhom}</span>
+            <span style={mauNhom(d.nhom).style} className={`${vien} ${mauNhom(d.nhom).lop} bg-[var(--ma-nhat)] font-medium text-[var(--ma)]`}>
+              {d.nhom}
+            </span>
           )}
         </span>
       </span>
