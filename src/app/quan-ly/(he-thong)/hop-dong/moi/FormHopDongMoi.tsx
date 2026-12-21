@@ -1192,9 +1192,17 @@ export function FormHopDongMoi({
                 số kèm tên ngân hàng) dài hơn mọi ô còn lại, nhét vào một phần
                 sáu bề ngang là đọc không ra.
               */}
+              {/*
+                Từ 21/12/2026 chuyển khoản BẮT BUỘC chọn tài khoản (anh chốt —
+                xem `kiemTaiKhoanThu`). Chưa khai tài khoản nào thì nói rõ, đừng
+                giấu ô rồi để máy chủ từ chối lúc bấm Lập.
+              */}
+              {t.hinhThuc !== "Tiền mặt" && dsTaiKhoan.length === 0 && (
+                <p className="text-sm text-red-800 sm:col-span-2">Studio chưa khai số tài khoản nào — vào trang Thông tin studio thêm trước, rồi mới lưu được phiếu chuyển khoản.</p>
+              )}
               {t.hinhThuc !== "Tiền mặt" && dsTaiKhoan.length > 0 && (
                 <div className="sm:col-span-2">
-                  <O nhan="Vào tài khoản">
+                  <O nhan="Vào tài khoản (bắt buộc)">
                     <select
                       value={t.taiKhoan}
                       onChange={(e) =>

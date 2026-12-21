@@ -571,8 +571,21 @@ export async function luuLichAction(
         daGiaoVay: d.daGiaoVay ? (truoc?.daGiaoVay ?? bayGio) : null,
         daGuiAnhGoc: d.daGuiAnhGoc ? (truoc?.daGuiAnhGoc ?? bayGio) : null,
       };
-      if (d.id) await tx.lichChup.update({ where: { id: d.id }, data });
-      else await tx.lichChup.create({ data: { ...data, hopDongId, nguoiTaoMaNV: maNV } });
+      if (d.id) {
+        await tx.lichChup.update({ where: { id: d.id }, data });
+        /*
+          Buổi ĐỔI NGÀY thì việc đã xong của buổi đó đổi ngày hoàn thành theo —
+          anh chốt 21/12/2026 việc phải có mặt tính đúng ngày buổi (xem
+          `doiTrangThaiViecAction`). Không theo thì sửa lịch xong, lương vẫn
+          tính tiền công vào ngày cũ.
+        */
+        if (d.ngay) {
+          await tx.congViec.updateMany({
+            where: { lichChupId: d.id, trangThai: "Đã làm" },
+            data: { ngayHoanThanh: d.ngay },
+          });
+        }
+      } else await tx.lichChup.create({ data: { ...data, hopDongId, nguoiTaoMaNV: maNV } });
     }
   });
 

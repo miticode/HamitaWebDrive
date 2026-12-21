@@ -209,6 +209,25 @@ export async function doiTrangThaiViecAction(
     if (!nhanVe) return { loi: "Tài khoản này chưa có mã nhân viên nên chưa nhận việc được — nhờ quản lý giao giúp." };
   }
 
+  /*
+    NGÀY HOÀN THÀNH TÍNH THEO LOẠI VIỆC — anh chốt 21/12/2026.
+
+      · Việc PHẢI CÓ MẶT (gắn vào một buổi chụp có ngày) → ngày của buổi đó.
+        Thợ chụp 30/11 mà 02/12 mới bấm xong thì tiền công vẫn thuộc tháng 11
+        — lương sản phẩm cộng theo cột này (`luong.ts`).
+      · Việc HẬU KỲ (không gắn buổi, hoặc buổi chưa có ngày) → ngày bấm xong.
+
+    Ngày buổi đọc NGAY LÚC BẤM, không tin `viec.ngayHoanThanh` cũ: việc gắn
+    buổi thì ngày đúng luôn là ngày buổi, kể cả khi trước đó đã ghi khác.
+  */
+  let ngayXong: string | null = null;
+  if (trangThai === "Đã làm") {
+    const buoi = viec.lichChupId
+      ? await prisma.lichChup.findUnique({ where: { id: viec.lichChupId }, select: { ngay: true } })
+      : null;
+    ngayXong = buoi?.ngay || viec.ngayHoanThanh || homNay();
+  }
+
   /* Có điều kiện như ở `giaoViecAction` — hai người cùng nhận một việc chưa giao. */
   const daGhi = await prisma.congViec.updateMany({
     where: { id, ...(quanTri ? {} : { nguoiPhuTrachMaNV: viec.nguoiPhuTrachMaNV }) },
@@ -219,7 +238,7 @@ export async function doiTrangThaiViecAction(
         Ngày hoàn thành ghi khi chuyển sang "Đã làm", và XOÁ khi mở lại việc —
         để lại ngày cũ trên một việc đang làm dở là con số nói dối.
       */
-      ngayHoanThanh: trangThai === "Đã làm" ? (viec.ngayHoanThanh ?? homNay()) : null,
+      ngayHoanThanh: ngayXong,
     },
   });
   if (daGhi.count === 0) return { loi: "Vừa có người khác nhận việc này trước — tải lại trang để xem." };

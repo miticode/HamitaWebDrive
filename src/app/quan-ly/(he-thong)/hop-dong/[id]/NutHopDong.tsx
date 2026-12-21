@@ -145,24 +145,31 @@ export function ThemPhieuThu({
             className="input mt-1.5"
           />
         </label>
-        {/* Ô tài khoản chỉ mọc khi chuyển khoản — xem `FormHopDongMoi`. */}
-        {du.hinhThuc !== "Tiền mặt" && dsTaiKhoan.length > 0 && (
-          <label className="block sm:col-span-2">
-            <span className="eyebrow block">Vào tài khoản</span>
-            <select
-              value={du.taiKhoan}
-              onChange={(e) => setDu((c) => ({ ...c, taiKhoan: e.target.value }))}
-              className="input mt-1.5"
-            >
-              <option value="">— chưa chọn —</option>
-              {dsTaiKhoan.map((tk) => (
-                <option key={tk} value={tk}>
-                  {tk}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
+        {/*
+          Ô tài khoản chỉ mọc khi chuyển khoản — xem `FormHopDongMoi`. Từ
+          21/12/2026 BẮT BUỘC chọn (`kiemTaiKhoanThu`), nên chưa khai tài khoản
+          nào thì nói rõ thay vì giấu ô đi rồi để máy chủ từ chối.
+        */}
+        {du.hinhThuc !== "Tiền mặt" &&
+          (dsTaiKhoan.length > 0 ? (
+            <label className="block sm:col-span-2">
+              <span className="eyebrow block">Vào tài khoản (bắt buộc)</span>
+              <select
+                value={du.taiKhoan}
+                onChange={(e) => setDu((c) => ({ ...c, taiKhoan: e.target.value }))}
+                className="input mt-1.5"
+              >
+                <option value="">— chưa chọn —</option>
+                {dsTaiKhoan.map((tk) => (
+                  <option key={tk} value={tk}>
+                    {tk}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : (
+            <p className="text-sm text-red-800 sm:col-span-2">Studio chưa khai số tài khoản nào — vào trang Thông tin studio thêm trước, rồi mới lưu được phiếu chuyển khoản.</p>
+          ))}
       </div>
 
       {loi && <p className="rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800">{loi}</p>}

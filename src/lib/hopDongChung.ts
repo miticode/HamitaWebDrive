@@ -574,7 +574,15 @@ export function kiemTaiKhoanThu(
   taiKhoan: unknown,
 ): { loi: string } | { taiKhoan: string } {
   const tk = gon(String(taiKhoan ?? ""));
-  if (!tk) return { taiKhoan: "" };
+  /*
+    CHUYỂN KHOẢN PHẢI CÓ TÀI KHOẢN — anh chốt 21/12/2026. Không biết tiền vào
+    tài khoản nào thì không đối chiếu được với sao kê ngân hàng. Hàm này chỉ
+    chạy khi TẠO phiếu mới (cọc lúc lập hợp đồng, thu thêm sau đó), nên 1.000+
+    phiếu cũ chép từ AppSheet không bị ảnh hưởng.
+  */
+  if (!tk) {
+    return hinhThuc === "Tiền mặt" ? { taiKhoan: "" } : { loi: "Chuyển khoản thì phải chọn tiền vào tài khoản nào." };
+  }
   if (hinhThuc === "Tiền mặt") return { loi: "Thu tiền mặt thì không ghi tài khoản." };
   if (tk.length > 200) return { loi: "Tên tài khoản dài quá." };
   return { taiKhoan: tk };
