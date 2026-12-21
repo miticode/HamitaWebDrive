@@ -230,13 +230,19 @@ export function AlbumList({
       galleries.map((g) => {
         const tu = cac_tu(g);
         const maAlbum = khoaMa.filter((k) => tu.some((t) => t.startsWith(k)));
-        /* Mã nào có thư mục đã xong / đang nhờ sửa — xem `maCuaThuMuc`. */
-        const maXong = new Set<string>();
-        const maCanSua = new Set<string>();
+        /* Mã nào có thư mục đã xong / đang nhờ sửa — xem `maCuaThuMuc` —
+           kèm LẦN BÁO MỚI NHẤT của mã đó (để xếp, xem `ketQua`). Khoá "" là
+           mốc mới nhất của cả album, không kể mã. */
+        const maXong = new Map<string, string>();
+        const maCanSua = new Map<string, string>();
+        const ghi = (dich: Map<string, string>, k: string, luc: string) => {
+          if ((dich.get(k) ?? "") < luc) dich.set(k, luc);
+        };
         for (const m of mucXong) {
           if (m.galleryId !== g.id) continue;
           const dich = m.loai === "can-sua" ? maCanSua : maXong;
-          for (const k of maCuaThuMuc(m.tenMuc, maAlbum)) dich.add(k);
+          ghi(dich, "", m.xongLuc);
+          for (const k of maCuaThuMuc(m.tenMuc, maAlbum)) ghi(dich, k, m.xongLuc);
         }
         return {
           g,
@@ -259,7 +265,7 @@ export function AlbumList({
     album — chưa có thư mục nào báo thì chẳng có gì để tách.
   */
   const hopMaTheoTienDo = (
-    m: { tu: string[]; maXong: Set<string>; maCanSua: Set<string> },
+    m: { tu: string[]; maXong: Map<string, string>; maCanSua: Map<string, string> },
     k: string,
     td: TienDo | null,
   ) =>
@@ -314,6 +320,22 @@ export function AlbumList({
     if (moc) ds = ds.filter((m) => hopMoc(m.g.createdAt, moc));
 
     if (tienDo) ds = ds.filter((m) => hopTienDo(m, tienDo));
+
+    /*
+      Bật "Đã chọn xong" / "Cần chỉnh lại" thì XẾP THEO LẦN KHÁCH BÁO MỚI
+      NHẤT, giảm dần — anh yêu cầu 21/12/2026. Thứ tự ngày tạo link không nói
+      nhà nào vừa báo: nhà tạo link từ tháng trước mà sáng nay mới báo xong thì
+      bị chìm tận dưới. Đang chọn một mã thì lấy mốc của thư mục thuộc mã đó
+      (HIS → lần báo mới nhất của phần nhà trai). Mốc là `xongLuc`, đổi mỗi
+      lần khách bấm lại, nên nhà vừa nhờ chỉnh lại sẽ nhảy lên đầu.
+      "Chưa chọn xong" không có mốc báo nào — giữ thứ tự link mới nhất trước.
+      Lọc hạn trả ảnh (bên dưới) vẫn được ưu tiên xếp theo hạn.
+    */
+    if (tienDo === "xong" || tienDo === "can-sua") {
+      const lanBao = (m: (typeof ds)[number]) =>
+        (tienDo === "xong" ? m.maXong : m.maCanSua).get(nhan ?? "") ?? "";
+      ds = [...ds].sort((a, b) => lanBao(b).localeCompare(lanBao(a)));
+    }
 
     if (hanLoc) {
       ds = ds.filter((m) => hopHan(m.han, hanLoc));
