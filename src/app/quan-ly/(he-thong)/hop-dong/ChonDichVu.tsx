@@ -213,9 +213,12 @@ function CuaSoChon({
     setHien(MOI_LAN);
   };
 
+  /* Chip nhóm nhỏ hơn chip loại một bậc — hàng dưới là lọc PHỤ của hàng trên. */
   const chipNhom = (bat: boolean) =>
     `rounded-full border px-2.5 py-0.5 text-xs transition ${
-      bat ? "border-accent bg-accent-soft text-accent" : "border-line text-fg-faint hover:border-line-strong"
+      bat
+        ? "border-[var(--sac)] bg-[var(--sac-nhat)] font-semibold text-[var(--sac)]"
+        : "border-line text-fg-muted hover:border-[var(--sac)] hover:text-fg"
     }`;
 
   return (
@@ -231,16 +234,26 @@ function CuaSoChon({
         role="dialog"
         aria-modal="true"
         aria-label="Chọn dịch vụ, trang phục, sản phẩm"
+        data-sac="dich-vu"
         className="flex max-h-[94dvh] w-full max-w-3xl flex-col rounded-t-lg bg-bg shadow-[var(--shadow-lift)] sm:max-h-[86dvh] sm:rounded-lg"
       >
         {/* Đầu cửa sổ đứng yên: ô tìm và chip luôn trong tầm tay dù danh sách dài. */}
         <div className="border-b border-line px-5 py-4">
           <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <p className="eyebrow">Thêm vào hợp đồng</p>
-              <h3 className="mt-1 font-display text-xl leading-snug font-semibold">
-                Dịch vụ, trang phục, sản phẩm
-              </h3>
+            <div className="flex min-w-0 items-center gap-3">
+              {/* Ô biểu tượng sắc dịch vụ (tím), cùng kiểu đầu popup lập hợp đồng. */}
+              <span
+                aria-hidden
+                className="grid size-10 shrink-0 place-items-center rounded-xl bg-[var(--sac-nhat)] text-[var(--sac)] [&>svg]:size-[22px]"
+              >
+                <BieuTuong href="/quan-ly/dich-vu" />
+              </span>
+              <div className="min-w-0">
+                <p className="eyebrow">Thêm vào hợp đồng</p>
+                <h3 className="mt-1 font-display text-xl leading-snug font-semibold">
+                  Dịch vụ, trang phục, sản phẩm
+                </h3>
+              </div>
             </div>
             <button
               type="button"
@@ -253,15 +266,30 @@ function CuaSoChon({
           </div>
 
           <div className="mt-3 flex flex-wrap gap-2">
-            <input
-              ref={oTim}
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder="Gõ mã hoặc tên dịch vụ, trang phục, sản phẩm…"
-              aria-label="Tìm dịch vụ"
-              autoComplete="off"
-              className="input flex-1"
-            />
+            <div className="relative min-w-0 flex-1 basis-56">
+              <svg
+                viewBox="0 0 24 24"
+                aria-hidden
+                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-fg-faint"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+              >
+                <circle cx="11" cy="11" r="6.5" />
+                <path d="m16 16 4 4" />
+              </svg>
+              <input
+                ref={oTim}
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder="Gõ mã hoặc tên dịch vụ, trang phục, sản phẩm…"
+                aria-label="Tìm dịch vụ"
+                autoComplete="off"
+                className="input"
+                style={{ paddingLeft: "2.25rem" }}
+              />
+            </div>
             {/*
               TẠO MỤC MỚI ngay tại đây — anh yêu cầu 14/11/2026, đối chiếu với
               AppSheet (ô "Mã DV" bên đó có sẵn mục "Tạo mới").
@@ -291,10 +319,11 @@ function CuaSoChon({
                       key={l}
                       type="button"
                       onClick={() => doiLoai(l)}
+                      aria-pressed={loai === l}
                       className={`rounded-full border px-3 py-1 text-xs transition ${
                         loai === l
-                          ? "border-accent bg-accent-soft text-accent"
-                          : "border-line text-fg-muted hover:border-line-strong"
+                          ? "border-[var(--sac)] bg-[var(--sac-nhat)] font-semibold text-[var(--sac)]"
+                          : "border-line-strong bg-bg-raised text-fg-muted hover:border-[var(--sac)] hover:text-fg"
                       }`}
                     >
                       {TEN_LOAI[l]} <span className="tabular-nums opacity-70">{soMuc}</span>
@@ -343,7 +372,15 @@ function CuaSoChon({
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
           <div className="grid gap-1.5">
             {(dangTim ? ketQua : dangDuyet.slice(0, hien)).map((d) => (
-              <DongMuc key={d.id} d={d} luot={luotDung?.[d.maDV] ?? 0} onChon={() => onChon(d)} />
+              <DongMuc
+                key={d.id}
+                d={d}
+                luot={luotDung?.[d.maDV] ?? 0}
+                onChon={() => onChon(d)}
+                /* Đang duyệt một loại thì cả danh sách cùng loại — in ra chỉ là chữ thừa. */
+                hienLoai={dangTim}
+                hienNhom={dangTim || !nhom}
+              />
             ))}
           </div>
 
@@ -381,23 +418,56 @@ function CuaSoChon({
  * "đã dùng N lần" là thứ nói hộ người mới biết đâu là gói chính của tiệm và
  * đâu là mục lẻ — con số đếm từ hợp đồng thật, không phải ai đó đánh dấu tay.
  */
-function DongMuc({ d, luot, onChon }: { d: DichVuGon; luot: number; onChon: () => void }) {
+/*
+  LÀM LẠI 22/12/2026 — anh thấy "rối mắt vì quá nhiều chữ".
+
+  Bản cũ dồn mọi thứ vào MỘT chuỗi xám sau tên: "LENS MẮT · Dịch vụ · Thuê lẻ ·
+  đã dùng 210 lần" — bốn loại thông tin cùng một màu, một cỡ, mắt phải đọc
+  hết mới tách ra được. Giờ mỗi loại một chỗ, một dáng:
+  · TÊN đứng riêng hàng trên — cột tên thẳng, dò dọc nhanh.
+  · MÃ là viên xám chữ hoa, NHÓM là viên tím (sắc dịch vụ) — nhận ra bằng dáng.
+  · GIÁ xanh lá đậm bên phải (sắc tiền), LƯỢT DÙNG nhỏ ngay dưới giá.
+  · Bỏ chữ "Dịch vụ" ở mỗi dòng khi đang duyệt một loại: cả danh sách cùng
+    loại, in lại 96 lần là chữ thừa. Chỉ hiện khi đang TÌM (kết quả lẫn loại).
+*/
+function DongMuc({
+  d,
+  luot,
+  onChon,
+  hienLoai = true,
+  hienNhom = true,
+}: {
+  d: DichVuGon;
+  luot: number;
+  onChon: () => void;
+  hienLoai?: boolean;
+  hienNhom?: boolean;
+}) {
+  const vien = "inline-flex items-center rounded px-1.5 py-px text-[11px] leading-4";
   return (
     <button
       type="button"
       onClick={onChon}
-      className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line px-3 py-2 text-left text-sm transition hover:border-accent"
+      className="flex items-center justify-between gap-3 rounded-md border border-line bg-bg-raised px-3 py-2 text-left transition hover:border-[var(--sac)] hover:bg-[var(--sac-nhat)]"
     >
       <span className="min-w-0">
-        <b className="font-medium">{d.ten}</b>
-        <span className="ml-2 text-xs text-fg-faint">
-          {d.maDV}
-          {laLoaiDichVu(d.loai) ? ` · ${TEN_LOAI[d.loai]}` : ""}
-          {d.nhom ? ` · ${d.nhom}` : ""}
-          {luot > 0 ? ` · đã dùng ${luot} lần` : ""}
+        <span className="block text-sm font-medium text-fg">{d.ten}</span>
+        <span className="mt-1 flex flex-wrap items-center gap-1">
+          <span className={`${vien} bg-bg-soft font-medium tracking-wide text-fg-muted`}>{d.maDV}</span>
+          {hienLoai && laLoaiDichVu(d.loai) && (
+            <span className={`${vien} border border-[var(--sac-vien)] text-[var(--sac)]`}>{TEN_LOAI[d.loai]}</span>
+          )}
+          {hienNhom && d.nhom && (
+            <span className={`${vien} bg-[var(--sac-nhat)] font-medium text-[var(--sac)]`}>{d.nhom}</span>
+          )}
         </span>
       </span>
-      <span className="tabular-nums text-fg-muted">{tien(d.donGia)}</span>
+      <span className="shrink-0 text-right">
+        <span data-sac="tien" className="block text-sm font-semibold text-[var(--sac)] tabular-nums">
+          {tien(d.donGia)}
+        </span>
+        {luot > 0 && <span className="mt-0.5 block text-[11px] text-fg-faint tabular-nums">dùng {luot} lần</span>}
+      </span>
     </button>
   );
 }
