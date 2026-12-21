@@ -103,10 +103,16 @@ export default async function HeThongLayout({ children }: { children: React.Reac
       : []),
     // Có số tài khoản ngân hàng — chỉ quản lý (AppSheet cũ cũng chỉ Admin xem).
     ...(quanTri ? [{ nhom: "Thông tin studio", ten: "Thông tin studio", href: "/quan-ly/thong-tin" }] : []),
-    // Sổ sự cố: CẢ TIỆM. Người thấy máy hỏng là người đang đứng ở đó, không
-    // phải quản lý — giấu mục này là sổ trống rỗng y như bên AppSheet. Chỉ
-    // việc ĐÓNG sự cố mới là của quản lý, chặn trong server action.
-    { nhom: "Hệ thống", ten: "Sổ sự cố", href: "/quan-ly/su-co" },
+    /*
+      Sổ sự cố: CHỈ QUẢN LÝ — anh chốt 21/12/2026 ("ẩn phần sổ sự cố này ở
+      trang dành cho nhân viên"). Trước đó mở cho cả tiệm (13/11) với lý do
+      "người thấy máy hỏng là người đang đứng đó". Thực tế sổ chỉ có 19 dòng
+      chép từ AppSheet — toàn ghi chú sửa phần mềm (chỉnh view lương, xoá hợp
+      đồng → xoá công việc…) — chẳng có gì nhân viên làm được. Chặn đủ BỐN chỗ:
+      mục này, trang (notFound), nút ghi (server action) và dòng nhắc ở
+      Tổng quan.
+    */
+    ...(quanTri ? [{ nhom: "Hệ thống", ten: "Sổ sự cố", href: "/quan-ly/su-co" }] : []),
     ...(quanTri
       ? [{ nhom: "Hệ thống", ten: "Nhật ký thao tác", href: "/quan-ly/nhat-ky" }]
       : []),

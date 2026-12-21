@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import type { Prisma } from "@/generated/prisma/client";
 import { getPrisma } from "@/lib/db";
 import { batBuocDangNhap, laQuanTri } from "@/lib/phienNhanVien";
@@ -38,7 +39,7 @@ function lucVN(d: Date | null): string {
 /**
  * SỔ SỰ CỐ — bảng "Log" bên AppSheet. Thêm 13/11/2026 (đợt 6).
  *
- * CẢ TIỆM xem và ghi; chỉ quản lý đóng. Lọc mặc định là "chưa xong" — đó là
+ * CHỈ QUẢN LÝ xem, ghi và đóng (từ 21/12/2026; trước đó cả tiệm xem và ghi). Lọc mặc định là "chưa xong" — đó là
  * thứ duy nhất đòi ai làm gì (nguyên tắc 29).
  *
  * 22 dòng chép từ AppSheet không có thời điểm nào: ba cột thời gian bên đó
@@ -59,6 +60,8 @@ const CHUA_XONG: Prisma.SuCoWhereInput = {
 export default async function SuCoPage({ searchParams }: Props) {
   const nguoi = await batBuocDangNhap();
   const quanTri = laQuanTri(nguoi);
+  // Chỉ quản lý (21/12/2026) — gõ thẳng địa chỉ cũng không vào được.
+  if (!quanTri) notFound();
   const sp = await searchParams;
   const loc = sp.loc === "tat-ca" || sp.loc === "da-xong" ? sp.loc : "chua-xong";
 

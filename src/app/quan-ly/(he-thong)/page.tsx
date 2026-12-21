@@ -163,13 +163,16 @@ export default async function TongQuanPage() {
       nên không ai biết chúng còn thật hay đã xong từ năm ngoái. Đếm chúng vào
       đây là bắt cả tiệm nhìn một con số 19 không ai xử lý được.
     */
-    prisma.suCo.count({
-      where: {
-        matBenAppSheet: null,
-        bamAppSheet: null,
-        OR: [{ trangThai: null }, { trangThai: { not: SU_CO_DA_XONG } }],
-      },
-    }),
+    // Sổ sự cố chỉ dành cho quản lý (21/12/2026) — nhân viên không thấy dòng nhắc.
+    quanTri
+      ? prisma.suCo.count({
+          where: {
+            matBenAppSheet: null,
+            bamAppSheet: null,
+            OR: [{ trangThai: null }, { trangThai: { not: SU_CO_DA_XONG } }],
+          },
+        })
+      : Promise.resolve(0),
     quanTri
       ? prisma.donTu.count({ where: { matBenAppSheet: null, trangThai: DON_DANG_TAO } })
       : Promise.resolve(0),

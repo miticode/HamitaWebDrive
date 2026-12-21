@@ -9,9 +9,9 @@ import { kiemSuCo, SU_CO_DA_XONG, SU_CO_DANG_TAO, type DuLieuSuCo } from "@/lib/
 /**
  * SỔ SỰ CỐ — ghi và đóng. Đợt 6 (13/11/2026).
  *
- * GHI thì CẢ TIỆM làm được: người thấy máy hỏng, thấy đèn cháy, thấy khách
- * phàn nàn là người đang đứng ở đó, không phải quản lý. Chặn họ lại là sổ này
- * trống rỗng y như bên AppSheet.
+ * Từ 21/12/2026 CẢ GHI LẪN ĐÓNG chỉ dành cho quản lý — anh chốt ẩn sổ này
+ * khỏi trang của nhân viên. (Bản 13/11 cho cả tiệm ghi, với lý do người thấy
+ * máy hỏng là người đang đứng đó; sổ thực tế chỉ toàn ghi chú sửa phần mềm.)
  *
  * ĐÓNG thì chỉ quản lý — nói "đã xong" là một lời kết, phải có người chịu.
  */
@@ -19,6 +19,8 @@ import { kiemSuCo, SU_CO_DA_XONG, SU_CO_DANG_TAO, type DuLieuSuCo } from "@/lib/
 export async function ghiSuCoAction(du: DuLieuSuCo): Promise<{ loi: string } | { id: string }> {
   const nguoi = await layNguoiDung();
   if (!nguoi) return { loi: "Phiên đăng nhập đã hết." };
+  // Từ 21/12/2026 sổ sự cố chỉ dành cho quản lý — chặn cả ở đây, không chỉ giấu nút.
+  if (!laQuanTri(nguoi)) return { loi: "Chỉ quản lý mới ghi được sự cố." };
 
   const sach = kiemSuCo(du);
   if ("loi" in sach) return sach;
