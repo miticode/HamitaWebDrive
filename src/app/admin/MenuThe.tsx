@@ -52,8 +52,11 @@ export function MenuThe({ ten, children }: { ten: string; children: ReactNode })
     const tren = r.top - LE * 1.5;
     if (cao <= duoi) setViTri({ top: r.bottom + 4, right });
     else if (cao <= tren) setViTri({ top: r.top - 4 - cao, right });
-    else if (duoi >= tren) setViTri({ top: r.bottom + 4, right, maxH: duoi });
-    else setViTri({ top: LE, right, maxH: tren });
+    else {
+      const maxH = catGiuaMuc(bang.current, Math.max(duoi, tren));
+      if (duoi >= tren) setViTri({ top: r.bottom + 4, right, maxH });
+      else setViTri({ top: r.top - 4 - maxH, right, maxH });
+    }
   }, [mo]);
 
   /*
@@ -128,6 +131,38 @@ export function MenuThe({ ten, children }: { ten: string; children: ReactNode })
         )}
     </div>
   );
+}
+
+/**
+ * Bảng phải tự cuộn (điện thoại màn thấp, ví dụ iPhone SE / 8) thì cho mép
+ * cắt rơi vào GIỮA một mục, đừng rơi đúng khe giữa hai mục.
+ *
+ * Đo 21/12/2026 ở 320×568: mép cắt rơi gọn sau "Đã gửi ảnh cho khách", trông
+ * y như bảng hết ở đó — "Chép link", "Đổi ảnh bìa", "Xoá album" như bị mất.
+ * Thấy nửa dòng chữ lấp ló thì ai cũng biết còn nữa, vuốt lên là ra.
+ */
+function catGiuaMuc(bang: HTMLElement, choCo: number): number {
+  /* Chỉ tính các mục thật; vạch ngăn cao 1px thì bỏ qua. */
+  const muc = (Array.from(bang.children) as HTMLElement[]).filter((m) => m.offsetHeight >= 20);
+  /* Chữ nằm giữa mục cao 44px, nên hở 13px vẫn chỉ thấy khoảng trống — phải
+     cắt ngang chính dòng chữ (khoảng 45–75% chiều cao mục) mới nhìn ra.
+     `maxHeight` tính cả 2px viền, `offsetTop` thì không — bù 2px hai chiều. */
+  const VIEN = 2;
+  const giua = (m: HTMLElement) => m.offsetTop + m.offsetHeight * 0.6 + VIEN;
+  let truoc: HTMLElement | null = null;
+  for (const m of muc) {
+    const dau = m.offsetTop;
+    const cao = m.offsetHeight;
+    if (dau + cao <= choCo - VIEN) {
+      truoc = m;
+      continue;
+    }
+    const ho = choCo - VIEN - dau;
+    if (ho >= cao * 0.45 && ho <= cao * 0.75) return choCo;
+    if (ho > cao * 0.75) return giua(m);
+    return Math.max(giua(truoc ?? m), 120);
+  }
+  return choCo;
 }
 
 /** Một dòng trong bảng, dạng liên kết sang trang khác. */
