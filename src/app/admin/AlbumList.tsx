@@ -200,6 +200,27 @@ export function AlbumList({
     [chiMuc, boMa],
   );
 
+  /*
+    "ĐÃ CHỌN XONG" TÁCH THEO MÃ ALBUM — anh yêu cầu 21/12/2026: một con số
+    183 chung chung không nói nhà nào xong cái gì.
+
+    Đếm theo MÃ ĐẦU TÊN album, cùng luật với hàng mã bên trên (khớp đầu từ),
+    nên album "HIS - HER - …" nằm ở cả HIS lẫn HER — đúng như bấm từng mã ở
+    hàng trên rồi bấm "Đã chọn xong". Vì thế cộng các ô lại sẽ LỚN HƠN tổng.
+    Thứ tự theo bộ mã (giống hàng mã), không theo số: mã nào cũng đứng một
+    chỗ cố định, mắt quen chỗ là tìm ra.
+  */
+  const xongTheoMa = useMemo(
+    () =>
+      nhanCoDung
+        .map((n) => ({
+          ...n,
+          so: chiMuc.filter((m) => m.tienDo === "xong" && m.tu.some((t) => t.startsWith(n.key))).length,
+        }))
+        .filter((n) => n.so > 0),
+    [chiMuc, nhanCoDung],
+  );
+
   const ketQua = useMemo(() => {
     let ds = chiMuc;
 
@@ -482,6 +503,50 @@ export function AlbumList({
             </button>
           )}
         </div>
+
+        {/*
+          Hàng "Đã chọn xong" tách theo mã (21/12/2026). Mỗi ô là MỘT cú bấm
+          thay cho hai (nút "Đã chọn xong" + nút mã): bật cả hai bộ lọc một
+          lượt, bấm lại thì tắt cả hai.
+
+          Màu theo nguyên tắc 70: SẮC của mã nói "loại gì" (HC/AB vàng, HIS/
+          HER/ĐH/DN xanh lá, Baby/GD/Bầu hồng, TET/NS xanh dương — lấy từ
+          `bienMa`, cùng nguồn với viên mã trên thẻ), còn CHẤM XANH LÁ ở nhãn
+          đầu hàng nói "ổn" — đã chọn xong. Không tô cả ô màu xanh lá: thế là
+          mã nào cũng thành màu của HIS/HER.
+        */}
+        {xongTheoMa.length > 0 && (
+          <div className="mt-2 flex flex-wrap items-center gap-1.5">
+            <span className="flex items-center gap-1.5 pr-1 text-xs text-fg-muted">
+              <span aria-hidden className="size-1.5 rounded-full bg-emerald-500" />
+              Đã chọn xong
+            </span>
+            {xongTheoMa.map((n) => {
+              const dang = tienDo === "xong" && nhan === n.key;
+              return (
+                <button
+                  key={n.ma}
+                  type="button"
+                  aria-pressed={dang}
+                  title={`Album ${n.ma} khách đã báo chọn xong ít nhất một thư mục`}
+                  onClick={() => {
+                    setTienDo(dang ? null : "xong");
+                    setNhan(dang ? null : n.key);
+                    setHienBaoNhieu(TRANG);
+                  }}
+                  style={bienMa(n.ma)}
+                  className={`mau-ma flex min-h-8 items-center gap-1 rounded-full border px-2.5 text-xs font-medium tracking-wide transition ${
+                    dang
+                      ? "border-[var(--ma)] bg-[var(--ma-nhat)] text-[var(--ma)]"
+                      : "border-line-strong bg-bg-raised text-[var(--ma)] hover:border-[var(--ma)]"
+                  }`}
+                >
+                  {n.ma} <span className="opacity-70 tabular-nums">{n.so}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         {/*
           ĐÂY là ô cuộn duy nhất của trang từ 1536px trở lên.
