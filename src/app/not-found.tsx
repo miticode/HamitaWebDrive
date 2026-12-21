@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Logo } from "@/components/Logo";
 import { STUDIO } from "@/lib/studio";
+import { NutQuayLai } from "./NutQuayLai";
 
 /**
  * Trang hiện khi khách gõ sai link, hoặc album đã bị xoá.
@@ -24,7 +25,9 @@ export default function KhongTimThay() {
       </p>
 
       <div className="mt-9 flex flex-wrap items-center justify-center gap-3">
-        <Link href="/" className="btn-primary">
+        {/* Lùi một bước đứng đầu: đa số người tới đây là bấm từ trang khác của web. */}
+        <NutQuayLai className="btn-primary" />
+        <Link href="/" className="btn">
           Về trang chủ
         </Link>
         <a href={STUDIO.facebook} target="_blank" rel="noreferrer" className="btn">

@@ -1,0 +1,40 @@
+"use client";
+
+/**
+ * Nút "Quay lại trang trước" của trang 404 — anh yêu cầu 21/12/2026.
+ *
+ * Người rơi vào 404 thường là bấm từ một trang khác của chính web này (nhân
+ * viên mở đường dẫn tới trang chỉ quản lý được xem, link cũ trong tin nhắn…).
+ * "Về trang chủ" đưa họ ra trang giới thiệu cho khách — xa hẳn chỗ đang làm;
+ * lùi một bước mới là thứ họ cần.
+ *
+ * Không còn trang nào để lùi (mở thẳng link trong tab mới) thì `history.back()`
+ * không làm gì cả — khách bấm mà đứng yên. Lúc đó đưa về trang chủ thay vì để
+ * nút chết.
+ */
+export function NutQuayLai({ className }: { className?: string }) {
+  return (
+    <button
+      type="button"
+      className={className}
+      onClick={() => {
+        if (window.history.length > 1) window.history.back();
+        else window.location.href = "/";
+      }}
+    >
+      <svg
+        viewBox="0 0 24 24"
+        className="size-4"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden
+      >
+        <path d="M19 12H5m0 0 6-6m-6 6 6 6" />
+      </svg>
+      Quay lại trang trước
+    </button>
+  );
+}
