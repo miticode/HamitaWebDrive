@@ -63,6 +63,36 @@ function hopTienDo(m: { xong: boolean; canSua: boolean }, td: TienDo): boolean {
 }
 
 /*
+  THƯ MỤC NÀY THUỘC MÃ NÀO — anh báo 21/12/2026: album "HIS - HER - Nhã hân &
+  Tân Lộc" nhờ chỉnh lại "file hoàn thiện nhà trai" mà hàng "Cần chỉnh lại"
+  lại đếm vào cả HER (nhà gái). Lý do: trước đó đếm theo MÃ CỦA CẢ ALBUM, album
+  hai mã thì thư mục nào cũng tính cho cả hai.
+
+  Giờ đọc tên thư mục:
+    • "nhà trai" → HIS, "nhà gái" → HER ("nhà gái, trai" → cả hai)
+    • "hình cổng" → HC, "album" → AB
+    • tên thư mục mang sẵn mã ("file gốc HC", "file hoàn thiện AB") → mã đó
+  CHỈ giữ mã mà album thật sự mang — "file hoàn thiện album" trong album
+  "HC - HER" không tự sinh ra AB. Đọc không ra mã nào ("file gốc", "pts")
+  thì thư mục tính cho mọi mã của album, đúng như trước.
+
+  Album một mã thì kết quả không đổi gì. Đo 21/12: 13 kiểu album nhiều mã,
+  tên thư mục đều theo mấy nếp trên (kể cả gõ sai "File góc nhà trai",
+  "hoàng thiện" — không ảnh hưởng vì chỉ dò "trai"/"gái").
+*/
+function maCuaThuMuc(tenMuc: string, maAlbum: readonly string[]): string[] {
+  const chu = bo_dau(tenMuc);
+  const tu = chu.split(/[^a-z0-9]+/).filter(Boolean);
+  const thay = new Set<string>(maAlbum.filter((k) => tu.some((t) => t.startsWith(k))));
+  if (tu.includes("trai")) thay.add("his");
+  if (tu.includes("gai")) thay.add("her");
+  if (/hinh cong/.test(chu)) thay.add("hc");
+  if (tu.includes("album")) thay.add("ab");
+  const co = maAlbum.filter((k) => thay.has(k));
+  return co.length > 0 ? co : [...maAlbum];
+}
+
+/*
   LỌC THEO HẠN TRẢ ẢNH KHÁCH HẸN — anh yêu cầu 14/12/2026.
 
   Nguồn là `MucXong.hanLay`: ngày khách tự khai lúc bấm "đã chọn xong" ở thư
@@ -192,18 +222,48 @@ export function AlbumList({
   // danh sach cap nhat sau mot nhip.
   const tuKhoaCho = useDeferredValue(tuKhoa);
 
+  /* Khoá (bỏ dấu) của bộ mã — "ĐH" thành "dh", khớp với `cac_tu`. */
+  const khoaMa = useMemo(() => (boMa ? boMa.map((m) => m.ma) : NHAN_MAC_DINH).map(bo_dau), [boMa]);
+
   const chiMuc = useMemo(
     () =>
-      galleries.map((g) => ({
-        g,
-        chu: kho_chu(g),
-        tu: cac_tu(g),
-        xong: coXong(g, mucXong),
-        canSua: coCanSua(g, mucXong),
-        han: hanCua(g, mucXong),
-      })),
-    [galleries, mucXong],
+      galleries.map((g) => {
+        const tu = cac_tu(g);
+        const maAlbum = khoaMa.filter((k) => tu.some((t) => t.startsWith(k)));
+        /* Mã nào có thư mục đã xong / đang nhờ sửa — xem `maCuaThuMuc`. */
+        const maXong = new Set<string>();
+        const maCanSua = new Set<string>();
+        for (const m of mucXong) {
+          if (m.galleryId !== g.id) continue;
+          const dich = m.loai === "can-sua" ? maCanSua : maXong;
+          for (const k of maCuaThuMuc(m.tenMuc, maAlbum)) dich.add(k);
+        }
+        return {
+          g,
+          chu: kho_chu(g),
+          tu,
+          xong: coXong(g, mucXong),
+          canSua: coCanSua(g, mucXong),
+          maXong,
+          maCanSua,
+          han: hanCua(g, mucXong),
+        };
+      }),
+    [galleries, mucXong, khoaMa],
   );
+
+  /*
+    Lọc theo mã khi đang bật "Đã chọn xong" / "Cần chỉnh lại": phải là THƯ MỤC
+    của mã đó xong / nhờ sửa, không chỉ là album có mã đó. "HER + Cần chỉnh
+    lại" là "phần nhà gái cần chỉnh lại". Nút "Chưa chọn xong" vẫn theo cả
+    album — chưa có thư mục nào báo thì chẳng có gì để tách.
+  */
+  const hopMaTheoTienDo = (
+    m: { tu: string[]; maXong: Set<string>; maCanSua: Set<string> },
+    k: string,
+    td: TienDo | null,
+  ) =>
+    td === "xong" ? m.maXong.has(k) : td === "can-sua" ? m.maCanSua.has(k) : m.tu.some((t) => t.startsWith(k));
 
   const ngayTao = useMemo(() => galleries.map((g) => g.createdAt), [galleries]);
 
@@ -241,7 +301,7 @@ export function AlbumList({
         o: nhanCoDung
           .map((n) => ({
             ...n,
-            so: chiMuc.filter((m) => hopTienDo(m, td) && m.tu.some((t) => t.startsWith(n.key))).length,
+            so: chiMuc.filter((m) => hopMaTheoTienDo(m, n.key, td)).length,
           }))
           .filter((n) => n.so > 0),
       })),
@@ -269,7 +329,7 @@ export function AlbumList({
     if (nhan) {
       // So khop theo dau tu, khong phai chuoi con: "hc" khop "hc Ngọc Thơ"
       // nhung khong khop "thach" — tranh ket qua thua.
-      ds = ds.filter((m) => m.tu.some((t) => t.startsWith(nhan)));
+      ds = ds.filter((m) => hopMaTheoTienDo(m, nhan, tienDo));
     }
 
     const q = bo_dau(tuKhoaCho.trim());
@@ -557,8 +617,8 @@ export function AlbumList({
                     aria-pressed={dang}
                     title={
                       td === "xong"
-                        ? `Album ${n.ma} khách đã báo chọn xong ít nhất một thư mục`
-                        : `Album ${n.ma} khách nhờ chỉnh lại ít nhất một thư mục`
+                        ? `Album có thư mục phần ${n.ma} khách đã báo chọn xong`
+                        : `Album có thư mục phần ${n.ma} khách nhờ chỉnh lại`
                     }
                     onClick={() => {
                       setTienDo(dang ? null : td);
