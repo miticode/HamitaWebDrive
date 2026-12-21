@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 
 /**
  * Bảng "…" ở góc thẻ album — chỗ để mọi việc làm với album đó.
@@ -18,24 +19,70 @@ import { useState, type ReactNode } from "react";
  * `stopPropagation` ở thân bảng để bấm một mục không đóng ngay trước khi mục
  * đó kịp chạy; riêng các mục đi tới trang khác thì tự đóng khi trang đổi.
  */
-/** Bảng cao chừng này — đủ để biết còn chỗ mở xuống hay phải mở ngược lên. */
-const CAO_BANG = 340;
+/** Khoảng chừa với mép màn hình và với nút "…". */
+const LE = 8;
+
+type ViTri = { top: number; right: number; maxH?: number };
 
 export function MenuThe({ ten, children }: { ten: string; children: ReactNode }) {
   const [mo, setMo] = useState(false);
   /*
-    Thẻ nằm gần đáy màn thì bảng mở NGƯỢC LÊN. Lưới album là một ô cuộn riêng
-    (nguyên tắc 45), nên bảng mở xuống ở hàng thẻ cuối sẽ thò quá đáy ô đó và
-    người dùng phải cuộn mới thấy mục cuối — mà cuộn thì thẻ chạy mất.
+    BẢNG VẼ RA NGOÀI THẺ (portal vào <body>) VÀ ĐO THẬT RỒI MỚI ĐẶT CHỖ.
+
+    Bản cũ đặt bảng `absolute` ngay trong thẻ, đoán cao 340px để chọn mở
+    xuống hay mở ngược lên. Anh báo 21/12/2026: thẻ ở hàng đầu lưới, bảng mở
+    ngược lên bị cắt mất mục trên cùng ("Đã sửa xong · …"). Hai lý do cộng lại:
+      1. Lưới album là ô cuộn riêng (`overflow-y-auto`, nguyên tắc 45) — mọi
+         thứ `absolute` bên trong bị cắt theo khung ô đó, không thò ra được.
+      2. Bảng có thêm mục "Đã sửa xong…" nên cao hơn con số 340 đoán sẵn.
+    Giờ bảng là `fixed` gắn vào <body> nên không ô cuộn nào cắt được nó; đo
+    chiều cao thật sau khi vẽ: đủ chỗ phía dưới thì mở xuống, không thì mở
+    lên, cả hai phía đều thiếu thì lấy phía rộng hơn và cho bảng tự cuộn.
   */
-  const [len, setLen] = useState(false);
+  const [viTri, setViTri] = useState<ViTri | null>(null);
+  const nut = useRef<HTMLButtonElement>(null);
+  const bang = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    if (!mo || !nut.current || !bang.current) return;
+    const r = nut.current.getBoundingClientRect();
+    const cao = bang.current.scrollHeight;
+    const right = Math.max(LE, window.innerWidth - r.right);
+    const duoi = window.innerHeight - r.bottom - LE * 1.5;
+    const tren = r.top - LE * 1.5;
+    if (cao <= duoi) setViTri({ top: r.bottom + 4, right });
+    else if (cao <= tren) setViTri({ top: r.top - 4 - cao, right });
+    else if (duoi >= tren) setViTri({ top: r.bottom + 4, right, maxH: duoi });
+    else setViTri({ top: LE, right, maxH: tren });
+  }, [mo]);
+
+  /*
+    z-[45]: trên tấm phủ (z-40) nhưng DƯỚI các hộp thoại (z-50, z-60). "Đổi
+    ảnh bìa", "Xoá album" mở hộp thoại nằm ngoài bảng trong khi bảng vẫn mở —
+    bảng mà cùng z-50 thì nó vẽ đè lên hộp thoại vì nằm sau trong <body>.
+  */
+  /* Bảng `fixed` không chạy theo khi trang cuộn hay đổi cỡ — đóng luôn cho gọn. */
+  useEffect(() => {
+    if (!mo) return;
+    const dong = (e: Event) => {
+      if (e.type === "scroll" && bang.current?.contains(e.target as Node)) return;
+      setMo(false);
+    };
+    window.addEventListener("resize", dong);
+    window.addEventListener("scroll", dong, true);
+    return () => {
+      window.removeEventListener("resize", dong);
+      window.removeEventListener("scroll", dong, true);
+    };
+  }, [mo]);
 
   return (
     <div className="relative shrink-0">
       <button
+        ref={nut}
         type="button"
-        onClick={(e) => {
-          setLen(e.currentTarget.getBoundingClientRect().bottom + CAO_BANG > window.innerHeight);
+        onClick={() => {
+          setViTri(null);
           setMo((m) => !m);
         }}
         aria-expanded={mo}
@@ -52,25 +99,33 @@ export function MenuThe({ ten, children }: { ten: string; children: ReactNode })
         <span className="sr-only">Mở bảng việc cần làm</span>
       </button>
 
-      {mo && (
-        <>
-          <button
-            type="button"
-            aria-label="Đóng bảng"
-            onClick={() => setMo(false)}
-            className="fixed inset-0 z-40 cursor-default"
-          />
-          <div
-            role="menu"
-            onClick={(e) => e.stopPropagation()}
-            className={`absolute right-0 z-50 grid w-60 gap-0.5 rounded-md border border-line bg-bg-raised p-1.5 shadow-[var(--shadow-lift)] ${
-              len ? "bottom-full mb-1" : "mt-1"
-            }`}
-          >
-            {children}
-          </div>
-        </>
-      )}
+      {mo &&
+        createPortal(
+          <>
+            <button
+              type="button"
+              aria-label="Đóng bảng"
+              onClick={() => setMo(false)}
+              className="fixed inset-0 z-40 cursor-default"
+            />
+            <div
+              ref={bang}
+              role="menu"
+              onClick={(e) => e.stopPropagation()}
+              style={{
+                top: viTri?.top ?? 0,
+                right: viTri?.right ?? 0,
+                maxHeight: viTri?.maxH,
+                /* Lượt vẽ đầu chỉ để đo — giấu đi cho khỏi nháy ở góc màn. */
+                visibility: viTri ? "visible" : "hidden",
+              }}
+              className="fixed z-[45] grid w-60 gap-0.5 overflow-y-auto overscroll-contain rounded-md border border-line bg-bg-raised p-1.5 shadow-[var(--shadow-lift)]"
+            >
+              {children}
+            </div>
+          </>,
+          document.body,
+        )}
     </div>
   );
 }
