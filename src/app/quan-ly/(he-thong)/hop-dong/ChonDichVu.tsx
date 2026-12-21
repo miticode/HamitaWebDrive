@@ -204,8 +204,27 @@ function CuaSoChon({
   const ketQua = useMemo(() => {
     const k = boDau(q.trim());
     if (k.length < 2) return [];
-    return dichVu.filter((d) => boDau(`${d.maDV} ${d.ten} ${d.nhom ?? ""}`).includes(k)).slice(0, 40);
-  }, [q, dichVu]);
+    /*
+      XẾP KẾT QUẢ trước khi cắt 40 — thêm 22/12/2026. Trước đó giữ thứ tự của
+      bảng, nên gõ "vest" thì mục đã dùng lẫn giữa cả chục mục chưa ai dùng, và
+      mục hay dùng có thể rơi ra ngoài 40 dòng đầu. Thứ tự: mã gõ ĐÚNG Y đứng
+      đầu (người gõ mã là biết mình cần gì), rồi mã bắt đầu bằng chữ gõ, rồi
+      mục dùng nhiều, cuối cùng theo tên.
+    */
+    const hang = (d: DichVuGon) => {
+      const ma = boDau(d.maDV);
+      return ma === k ? 0 : ma.startsWith(k) ? 1 : 2;
+    };
+    return dichVu
+      .filter((d) => boDau(`${d.maDV} ${d.ten} ${d.nhom ?? ""}`).includes(k))
+      .sort(
+        (a, b) =>
+          hang(a) - hang(b) ||
+          (luotDung?.[b.maDV] ?? 0) - (luotDung?.[a.maDV] ?? 0) ||
+          a.ten.localeCompare(b.ten, "vi"),
+      )
+      .slice(0, 40);
+  }, [q, dichVu, luotDung]);
 
   const doiLoai = (l: LoaiDichVu) => {
     setLoai(l);
