@@ -539,8 +539,10 @@ export function AlbumList({
             tiệm chưa có nhà nào hẹn ngày thì cả ba nút biến mất, hàng lọc y
             như trước khi có tính năng này. Cùng cách hàng mã album đang làm.
           */}
+          {/* Vạch ngăn nhóm chỉ hiện từ 640px: trên điện thoại hàng tự xuống
+              dòng, vạch rơi lẻ loi ở đầu/cuối dòng (đo 21/12/2026 ở 320 và 375px). */}
           {soTheoHan.co > 0 && (
-            <span aria-hidden className="mx-1 h-5 w-px bg-line-strong" />
+            <span aria-hidden className="mx-1 hidden h-5 w-px bg-line-strong sm:block" />
           )}
           {HAN_LOC.filter((h) => soTheoHan[h.key] > 0).map((h) => {
             const dang = hanLoc === h.key;
@@ -572,7 +574,7 @@ export function AlbumList({
             );
           })}
           {nhanCoDung.length > 0 && (
-            <span aria-hidden className="mx-1 h-5 w-px bg-line-strong" />
+            <span aria-hidden className="mx-1 hidden h-5 w-px bg-line-strong sm:block" />
           )}
           {nhanCoDung.map((n) => {
             const dang = nhan === n.key;
