@@ -64,6 +64,19 @@ export function QuanLyGioiThieu({
   };
   const [dangMo, setDangMo] = useState<Muc | null>(null);
 
+  /*
+    Mở thẳng `?nhom=be-gia-dinh` trên điện thoại thì tab đang chọn nằm khuất
+    ngoài mép phải hàng vuốt — người dùng không biết mình đang ở nhóm nào.
+    Cuộn NGANG hàng tab tới nó, một lần lúc mở; chỉnh `scrollLeft` thay vì
+    scrollIntoView để trang không bị kéo dọc theo.
+  */
+  const hangTab = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const hang = hangTab.current;
+    const dang = hang?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (hang && dang && hang.scrollWidth > hang.clientWidth) hang.scrollLeft = dang.offsetLeft - hang.offsetLeft - 20;
+  }, []); // chỉ chạy lúc mở trang
+
   return (
     <>
       {/*
@@ -72,6 +85,7 @@ export function QuanLyGioiThieu({
       */}
       {/* Điện thoại: một hàng vuốt ngang thay vì ba hàng nút chồng nhau đẩy mục đầu tiên xuống dưới. */}
       <nav
+        ref={hangTab}
         aria-label="Nhóm dịch vụ"
         className="-mx-5 mt-6 flex gap-2 overflow-x-auto px-5 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0"
       >
