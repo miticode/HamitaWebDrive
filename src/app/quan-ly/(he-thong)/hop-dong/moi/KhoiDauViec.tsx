@@ -80,7 +80,13 @@ export function KhoiDauViec({
               Dịch vụ thì lần sau tự có — hoặc thêm tay ngay bên dưới.
             </p>
           ) : (
-            <div className="grid gap-1.5">
+            <div className="grid grid-cols-1 gap-1.5">
+              {/*
+                `grid-cols-1` + `min-w-0` ở hàng và ô chọn — sửa 21/12/2026. Cột lưới
+                mặc định rộng bằng NỘI DUNG DÀI NHẤT, mà ô chọn buổi không chịu co
+                dưới chữ của lựa chọn dài nhất ("Buổi 1 · Chụp hình cổng (chưa có
+                ngày)"), nên ở 375px mỗi hàng việc rộng hơn khung 20px.
+              */}
               {viecGoiY.map((v) => {
                 const bo = boViec.has(v.khoa);
                 const b = buoiCua(v);
@@ -88,7 +94,7 @@ export function KhoiDauViec({
                 return (
                   <div
                     key={v.khoa}
-                    className={`flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border border-line px-3 py-2 text-sm ${bo ? "opacity-50" : ""}`}
+                    className={`flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 rounded-md border border-line px-3 py-2 text-sm ${bo ? "opacity-50" : ""}`}
                   >
                     {/*
                       Điện thoại: tên việc chiếm trọn một hàng, ô buổi xuống
@@ -123,7 +129,7 @@ export function KhoiDauViec({
                         value={b ?? ""}
                         onChange={(e) => setBuoiViec((cu) => new Map(cu).set(v.khoa, e.target.value))}
                         disabled={bo}
-                        className="input w-full py-1 text-xs sm:w-auto sm:min-w-[11rem]"
+                        className="input w-full min-w-0 py-1 text-xs sm:w-auto sm:min-w-[11rem]"
                         title="Người làm việc này có mặt ở buổi chụp nào — quyết định nó hiện lên lịch ngày nào"
                       >
                         <option value="">— Làm sau, không ra buổi —</option>
@@ -157,11 +163,11 @@ export function KhoiDauViec({
           */}
           <div className="mt-4 border-t border-line pt-3">
             {viecTay.length > 0 && (
-              <div className="grid gap-1.5">
+              <div className="grid grid-cols-1 gap-1.5">
                 {viecTay.map((v, i) => (
                   <div
                     key={i}
-                    className="flex flex-wrap items-center gap-2 rounded-md border border-dashed border-line-strong px-3 py-2"
+                    className="flex min-w-0 flex-wrap items-center gap-2 rounded-md border border-dashed border-line-strong px-3 py-2"
                   >
                     <input
                       value={v.loai}
@@ -186,7 +192,7 @@ export function KhoiDauViec({
                         onChange={(e) =>
                           setViecTay((ds) => ds.map((x, j) => (i === j ? { ...x, buoi: e.target.value } : x)))
                         }
-                        className="input w-full py-1 text-xs sm:w-auto sm:min-w-[11rem]"
+                        className="input w-full min-w-0 py-1 text-xs sm:w-auto sm:min-w-[11rem]"
                       >
                         <option value="">— Làm sau, không ra buổi —</option>
                         {dsBuoi.map((x) => (
