@@ -1309,17 +1309,21 @@ body {
 }
 
 /*
-  Màn hình hẹp: ô chỉ còn 48px, ở cỡ chữ 11px chip hiện được đúng hai ký tự
-  rồi "…". Hạ cỡ chữ và bớt lề trong để thêm được vài ký tự nữa — đủ phân
-  biệt "Hoài…" với "Hồng…", là thứ duy nhất ô nhỏ cần làm được. Đọc đủ thì
-  bấm vào ngày, panel bên dưới có hết.
+  Màn hình hẹp — làm lại theo Lark ngày 22/12/2026 (ảnh anh gửi).
+
+  Bản cũ hạ chữ xuống 9,5px cho nhét thêm ký tự, nhưng chữ ấy quá nhỏ để đọc
+  ngoài hiện trường. Lark trên cùng bề ngang ô (~53px) để chữ ~11px, chip cao
+  hơn và để chữ tự cắt — đọc được 6–7 ký tự đầu là đủ nhận ra nhà nào; đọc đủ
+  thì bấm ngày, panel bên dưới có hết. Lưới giờ tràn hai mép và không kẻ ô
+  nên chip rộng hơn trước.
 */
 @media (max-width: 640px) {
   .chip-lich {
-    padding: 0 2px;
+    padding: 1px 3px;
     border-left-width: 2px;
-    font-size: 9.5px;
-    line-height: 1.5;
+    border-radius: 2px;
+    font-size: 11px;
+    line-height: 1.4;
   }
 }
 

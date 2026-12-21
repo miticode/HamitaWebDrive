@@ -24,6 +24,12 @@ const THU = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
 
 /** Bao nhiêu chip hiện trong một ô trước khi gom phần còn lại vào "+N". */
 const CHIP_MOI_O = 3;
+/*
+  Điện thoại hiện TỚI 5 buổi mỗi ô, như Lark (ảnh anh gửi 22/12/2026). Ô điện
+  thoại hẹp nhưng CAO — cả màn hình chỉ là lưới — nên chỗ dư nằm theo chiều
+  dọc. Máy tính giữ 3: ô ở đó thấp, thêm hàng là lưới dài quá màn.
+*/
+const CHIP_DIEN_THOAI = 5;
 
 /*
   LƯỚI LỊCH KIỂU LARK — anh yêu cầu 15/11/2026.
@@ -177,7 +183,11 @@ export function LuoiLich({
         40px cho bảy cột, mỗi ô rộng ~53px thay vì ~47px. Anh yêu cầu 22/12/2026
         "lịch chụp ở mobile rộng to và dễ nhìn".
       */}
-      <div className="mt-4 grid grid-cols-7 gap-px overflow-hidden border-y border-line bg-line max-sm:-mx-5 sm:mt-5 sm:rounded-md sm:border-x">
+      {/*
+        Điện thoại: KHÔNG kẻ ô (giống Lark) — đường kẻ 1px giữa bảy cột hẹp ăn
+        mất chỗ chữ và làm lưới rối; chỉ giữ một vạch mảnh trên mỗi tuần.
+      */}
+      <div className="mt-4 grid grid-cols-7 overflow-hidden border-y border-line max-sm:-mx-5 max-sm:bg-bg-raised sm:mt-5 sm:gap-px sm:rounded-md sm:border-x sm:bg-line">
         {THU.map((t) => (
           /* Hàng thứ trong tuần mang sắc "lịch" (chàm) — nguyên tắc 70. */
           <div key={t} className="bg-[var(--sac-nhat,var(--bg-soft))] px-1 py-1.5 text-center text-[11px] font-semibold text-[var(--sac,var(--fg-muted))] sm:text-xs">
@@ -185,7 +195,7 @@ export function LuoiLich({
           </div>
         ))}
         {Array.from({ length: troTruoc }).map((_, i) => (
-          <div key={`trong-${i}`} className="min-h-20 bg-bg-raised sm:min-h-24" />
+          <div key={`trong-${i}`} className="min-h-32 border-t border-line bg-bg-raised sm:min-h-24 sm:border-t-0" />
         ))}
         {Array.from({ length: soNgay }).map((_, i) => {
           const ngay = `${thang}-${String(i + 1).padStart(2, "0")}`;
@@ -198,22 +208,23 @@ export function LuoiLich({
               type="button"
               onClick={() => chonNgay(ngay)}
               aria-pressed={dangChon}
-              className={`min-h-20 cursor-pointer p-1 text-left transition sm:min-h-24 sm:p-1.5 ${
+              className={`min-h-32 cursor-pointer border-t border-line px-0.5 pt-1.5 pb-2 text-left transition sm:min-h-24 sm:border-t-0 sm:p-1.5 ${
                 dangChon
                   ? "bg-[var(--sac-nhat,var(--accent-soft))] ring-2 ring-[var(--sac,var(--accent))] ring-inset"
                   : "bg-bg-raised hover:bg-bg-soft"
               }`}
             >
-              <span className="flex items-center justify-between gap-1">
+              <span className="flex items-center justify-between gap-1 max-sm:px-1">
+                {/* Số ngày to và rõ trên điện thoại — Lark để cỡ này, mắt bám vào nó để dò. */}
                 <span
-                  className={`text-[11px] tabular-nums sm:text-xs ${
+                  className={`text-sm font-medium tabular-nums sm:text-xs sm:font-normal ${
                     laNay
                       /* Chữ `text-bg-raised`, không `text-white`: bản tối
                          sắc chàm là màu SÁNG, chữ trắng trên đó không đọc được. */
-                      ? "inline-flex h-5 w-5 items-center justify-center rounded-full bg-[var(--sac,var(--accent))] font-semibold text-bg-raised"
+                      ? "inline-flex size-6 items-center justify-center rounded-full bg-[var(--sac,var(--accent))] font-semibold text-bg-raised sm:size-5"
                       : dangChon
                         ? "font-semibold text-[var(--sac,var(--accent))]"
-                        : "text-fg-faint"
+                        : "text-fg sm:text-fg-faint"
                   }`}
                 >
                   {i + 1}
@@ -223,15 +234,23 @@ export function LuoiLich({
                   (bản cũ để ở cuối). Ngày dày việc thì ô đã kín chip, một dòng
                   "+5 nữa" ở dưới cùng bị đẩy khuất; ở trên này thì luôn thấy.
                 */}
+                {cua.length > CHIP_DIEN_THOAI && (
+                  <span className="rounded bg-bg-soft px-1 text-[10px] text-fg-muted tabular-nums sm:hidden">
+                    +{cua.length - CHIP_DIEN_THOAI}
+                  </span>
+                )}
                 {cua.length > CHIP_MOI_O && (
-                  <span className="rounded bg-bg-soft px-1 text-[10px] text-fg-muted tabular-nums">
+                  <span className="rounded bg-bg-soft px-1 text-[10px] text-fg-muted tabular-nums max-sm:hidden">
                     +{cua.length - CHIP_MOI_O}
                   </span>
                 )}
               </span>
-              <span className="mt-0.5 block space-y-0.5">
-                {cua.slice(0, CHIP_MOI_O).map((l) => (
-                  <span key={l.id} className={`chip-lich ${LOP_NHOM[nhomCuaBuoi(l)]}`}>
+              <span className="mt-1 block space-y-[3px] sm:mt-0.5 sm:space-y-0.5">
+                {cua.slice(0, CHIP_DIEN_THOAI).map((l, k) => (
+                  <span
+                    key={l.id}
+                    className={`chip-lich ${LOP_NHOM[nhomCuaBuoi(l)]} ${k >= CHIP_MOI_O ? "sm:hidden" : ""}`}
+                  >
                     {l.tieuDe || l.tenKhach || l.loai || "—"}
                   </span>
                 ))}
