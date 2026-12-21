@@ -30,14 +30,36 @@ const NHAN_MAC_DINH = MA_ALBUM.map((m) => m.ma);
   Tính theo bảng MucXong (khách bấm báo xong), không theo số tim: thả tim rồi
   chưa báo thì khách vẫn đang chọn.
 */
-type TienDo = "chua" | "xong";
-const TIEN_DO: { key: TienDo; ten: string }[] = [
-  { key: "chua", ten: "Chưa chọn xong" },
-  { key: "xong", ten: "Đã chọn xong" },
+/*
+  "CẦN CHỈNH LẠI" — nút thứ ba, anh yêu cầu 21/12/2026. Là thư mục khách xem
+  ảnh đã chỉnh rồi bấm nhờ Media sửa (MucXong.loai "can-sua"), cùng màu cam
+  với nhãn "Cần chỉnh lại" trên thẻ.
+
+  Sửa kèm một chỗ lệch: trước đó MỌI dòng MucXong đều tính "Đã chọn xong",
+  kể cả dòng "can-sua" — trong khi thẻ vẽ dòng đó thành nhãn cam, không phải
+  nhãn xanh. Nay "xong" chỉ đếm dòng xong thật. Đo 21/12: 3 album cần chỉnh
+  lại, cả 3 đều còn thư mục khác đã xong, nên số 183 không đổi.
+
+  Một album có thể nằm ở CẢ "Đã chọn xong" lẫn "Cần chỉnh lại" (thư mục này
+  xong, thư mục kia nhờ sửa) — đúng như hai nhãn cùng nằm trên thẻ.
+*/
+type TienDo = "chua" | "xong" | "can-sua";
+const TIEN_DO: { key: TienDo; ten: string; cham: string }[] = [
+  { key: "chua", ten: "Chưa chọn xong", cham: "bg-fg-faint" },
+  { key: "xong", ten: "Đã chọn xong", cham: "bg-emerald-500" },
+  { key: "can-sua", ten: "Cần chỉnh lại", cham: "bg-amber-500" },
 ];
 
-function tienDoCua(g: Gallery, mucXong: MucXong[]): TienDo {
-  return mucXong.some((m) => m.galleryId === g.id) ? "xong" : "chua";
+function coXong(g: Gallery, mucXong: MucXong[]): boolean {
+  return mucXong.some((m) => m.galleryId === g.id && m.loai !== "can-sua");
+}
+
+function coCanSua(g: Gallery, mucXong: MucXong[]): boolean {
+  return mucXong.some((m) => m.galleryId === g.id && m.loai === "can-sua");
+}
+
+function hopTienDo(m: { xong: boolean; canSua: boolean }, td: TienDo): boolean {
+  return td === "chua" ? !m.xong : td === "xong" ? m.xong : m.canSua;
 }
 
 /*
@@ -176,7 +198,8 @@ export function AlbumList({
         g,
         chu: kho_chu(g),
         tu: cac_tu(g),
-        tienDo: tienDoCua(g, mucXong),
+        xong: coXong(g, mucXong),
+        canSua: coCanSua(g, mucXong),
         han: hanCua(g, mucXong),
       })),
     [galleries, mucXong],
@@ -210,14 +233,18 @@ export function AlbumList({
     Thứ tự theo bộ mã (giống hàng mã), không theo số: mã nào cũng đứng một
     chỗ cố định, mắt quen chỗ là tìm ra.
   */
-  const xongTheoMa = useMemo(
+  /* Cùng cách đếm cho hàng "Cần chỉnh lại" (21/12/2026). */
+  const tachTheoMa = useMemo(
     () =>
-      nhanCoDung
-        .map((n) => ({
-          ...n,
-          so: chiMuc.filter((m) => m.tienDo === "xong" && m.tu.some((t) => t.startsWith(n.key))).length,
-        }))
-        .filter((n) => n.so > 0),
+      (["xong", "can-sua"] as const).map((td) => ({
+        td,
+        o: nhanCoDung
+          .map((n) => ({
+            ...n,
+            so: chiMuc.filter((m) => hopTienDo(m, td) && m.tu.some((t) => t.startsWith(n.key))).length,
+          }))
+          .filter((n) => n.so > 0),
+      })),
     [chiMuc, nhanCoDung],
   );
 
@@ -226,7 +253,7 @@ export function AlbumList({
 
     if (moc) ds = ds.filter((m) => hopMoc(m.g.createdAt, moc));
 
-    if (tienDo) ds = ds.filter((m) => m.tienDo === tienDo);
+    if (tienDo) ds = ds.filter((m) => hopTienDo(m, tienDo));
 
     if (hanLoc) {
       ds = ds.filter((m) => hopHan(m.han, hanLoc));
@@ -401,7 +428,9 @@ export function AlbumList({
         <div className="mt-3 flex flex-wrap items-center gap-2">
           {TIEN_DO.map((t) => {
             const dang = tienDo === t.key;
-            const so = chiMuc.filter((m) => m.tienDo === t.key).length;
+            const so = chiMuc.filter((m) => hopTienDo(m, t.key)).length;
+            /* "Cần chỉnh lại" = 0 là tin tốt — không chiếm chỗ (như nút hạn). */
+            if (t.key === "can-sua" && so === 0 && !dang) return null;
             return (
               <button
                 key={t.key}
@@ -417,12 +446,7 @@ export function AlbumList({
                     : "border-line-strong bg-bg-raised text-fg-muted hover:border-accent hover:text-fg"
                 }`}
               >
-                <span
-                  aria-hidden
-                  className={`size-1.5 rounded-full ${
-                    t.key === "xong" ? "bg-emerald-500" : "bg-fg-faint"
-                  }`}
-                />
+                <span aria-hidden className={`size-1.5 rounded-full ${t.cham}`} />
                 {t.ten} <span className="opacity-60">{so}</span>
               </button>
             );
@@ -515,38 +539,46 @@ export function AlbumList({
           đầu hàng nói "ổn" — đã chọn xong. Không tô cả ô màu xanh lá: thế là
           mã nào cũng thành màu của HIS/HER.
         */}
-        {xongTheoMa.length > 0 && (
-          <div className="mt-2 flex flex-wrap items-center gap-1.5">
-            <span className="flex items-center gap-1.5 pr-1 text-xs text-fg-muted">
-              <span aria-hidden className="size-1.5 rounded-full bg-emerald-500" />
-              Đã chọn xong
-            </span>
-            {xongTheoMa.map((n) => {
-              const dang = tienDo === "xong" && nhan === n.key;
-              return (
-                <button
-                  key={n.ma}
-                  type="button"
-                  aria-pressed={dang}
-                  title={`Album ${n.ma} khách đã báo chọn xong ít nhất một thư mục`}
-                  onClick={() => {
-                    setTienDo(dang ? null : "xong");
-                    setNhan(dang ? null : n.key);
-                    setHienBaoNhieu(TRANG);
-                  }}
-                  style={bienMa(n.ma)}
-                  className={`mau-ma flex min-h-8 items-center gap-1 rounded-full border px-2.5 text-xs font-medium tracking-wide transition ${
-                    dang
-                      ? "border-[var(--ma)] bg-[var(--ma-nhat)] text-[var(--ma)]"
-                      : "border-line-strong bg-bg-raised text-[var(--ma)] hover:border-[var(--ma)]"
-                  }`}
-                >
-                  {n.ma} <span className="opacity-70 tabular-nums">{n.so}</span>
-                </button>
-              );
-            })}
-          </div>
-        )}
+        {tachTheoMa.map(({ td, o }) => {
+          if (o.length === 0) return null;
+          const loai = TIEN_DO.find((t) => t.key === td)!;
+          return (
+            <div key={td} className="mt-2 flex flex-wrap items-center gap-1.5">
+              <span className="flex items-center gap-1.5 pr-1 text-xs text-fg-muted">
+                <span aria-hidden className={`size-1.5 rounded-full ${loai.cham}`} />
+                {loai.ten}
+              </span>
+              {o.map((n) => {
+                const dang = tienDo === td && nhan === n.key;
+                return (
+                  <button
+                    key={n.ma}
+                    type="button"
+                    aria-pressed={dang}
+                    title={
+                      td === "xong"
+                        ? `Album ${n.ma} khách đã báo chọn xong ít nhất một thư mục`
+                        : `Album ${n.ma} khách nhờ chỉnh lại ít nhất một thư mục`
+                    }
+                    onClick={() => {
+                      setTienDo(dang ? null : td);
+                      setNhan(dang ? null : n.key);
+                      setHienBaoNhieu(TRANG);
+                    }}
+                    style={bienMa(n.ma)}
+                    className={`mau-ma flex min-h-8 items-center gap-1 rounded-full border px-2.5 text-xs font-medium tracking-wide transition ${
+                      dang
+                        ? "border-[var(--ma)] bg-[var(--ma-nhat)] text-[var(--ma)]"
+                        : "border-line-strong bg-bg-raised text-[var(--ma)] hover:border-[var(--ma)]"
+                    }`}
+                  >
+                    {n.ma} <span className="opacity-70 tabular-nums">{n.so}</span>
+                  </button>
+                );
+              })}
+            </div>
+          );
+        })}
 
         {/*
           ĐÂY là ô cuộn duy nhất của trang từ 1536px trở lên.
