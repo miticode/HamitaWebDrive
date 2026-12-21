@@ -569,6 +569,8 @@ xám về đen. Máy in mặc định không in nền màu, nên mọi chữ xá
 mờ hơn hẳn trên màn hình.
 
 **29. Thống kê xếp theo VIỆC CẦN LÀM, không theo con số đẹp.**
+*Trang `/admin/thong-ke` đã GỠ ngày 21/12/2026 — anh thấy không có ý nghĩa.
+Giữ mục này làm bài học: dựng lại trang số liệu nào thì vẫn theo đúng ý dưới.*
 Phần đầu `/admin/thong-ke` là danh sách khách nên nhắn, số liệu để ở dưới. Một
 trang thống kê chỉ toàn biểu đồ thì xem một lần rồi thôi; mở ra mà biết ngay
 hôm nay phải gọi cho ai thì mới có người mở lại.

@@ -3,15 +3,14 @@ import { getPrisma } from "@/lib/db";
 /**
  * Nhung viec STUDIO phai tu lam, gom vao mot cho tren trang quan ly.
  *
- * Ranh gioi voi trang thong ke, dung nham thi hai cho se lap nhau:
+ * (Trang `/admin/thong-ke` — lo viec nhac khach chua mo link, chua chon — da
+ * go 21/12/2026 vi anh thay khong co y nghia.)
  *
- * - `/admin/thong-ke` lo viec NHAC KHACH — nha nao chua mo link, chua chon tam
- *   nao, chon do roi dung. Do la nhung cu dien thoai studio nen goi.
  * - Khung nay lo viec CUA CHINH STUDIO — khach da bao chon xong, chua dat goi
  *   anh, khach chon them sau khi da bao xong, album khong con ma bao ve. Khong
  *   ai goi dien duoc cho nhung viec nay ca, phai tu mo ra lam.
  *
- * Doc thang bang getPrisma() nhu thongKe.ts, va cung chi chay khi co database.
+ * Doc thang bang getPrisma(), va chi chay khi co database.
  *
  * KHONG GOI DRIVE (nguyen tac 9). Vi vay khung nay khong the biet media vua do
  * them anh vao mot thu muc cu hay chua — do la thu chi lo ra khi doc lai Drive.

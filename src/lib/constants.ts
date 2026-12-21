@@ -152,9 +152,9 @@ export function lucGon(iso: string): string {
  * tuong chua ai tai. The album so bang ngay tao de biet co nen hien so hay
  * giau di.
  *
- * De o day chu KHONG phai thongKe.ts (noi co MOC_DEM_LUOT_XEM cung loai): the
- * album chay o may khach, ma thongKe.ts nhap `getPrisma` — nhap qua do la keo
- * ca Prisma vao goi phia khach va vo build.
+ * De o constants.ts vi the album chay o may khach — dung dat o tep nao nhap
+ * `getPrisma`, keo ca Prisma vao goi phia khach la vo build. (Truoc day co
+ * thongKe.ts dung moc cung loai; trang thong ke da go 21/12/2026.)
  */
 export const MOC_DEM_LUOT_TAI = new Date("2026-09-06T00:00:00Z");
 

@@ -209,12 +209,7 @@ export default async function AdminPage() {
           >
             Trang giới thiệu
           </Link>
-          <Link
-            href="/admin/thong-ke"
-            className="eyebrow transition hover:text-accent"
-          >
-            Thống kê
-          </Link>
+          {/* Trang "Thống kê" đã gỡ 21/12/2026 — anh thấy không có ý nghĩa. */}
           {/*
             Ghép album với hợp đồng (14/11/2026). Chỉ hiện khi CÒN album chưa
             gắn — hết rồi thì một lối vào trống là thứ gây nhiễu.
