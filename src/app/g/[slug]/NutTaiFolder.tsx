@@ -232,7 +232,13 @@ function TaiFileNen({ slug, ten, anh, tongByte }: Props) {
       }
       setTrangThai("san-sang");
     } catch (err) {
-      if ((err as Error)?.name === "AbortError") {
+      /*
+        Hỏi CHÍNH lệnh huỷ, đừng hỏi tên lỗi. Đo 21/12/2026: khách bấm "dừng" thì
+        từng lượt tải đúng là ném AbortError, nhưng lỗi đó đi qua dòng chảy của
+        file nén rồi mới tới đây, và `blob()` ném ra một lỗi KHÁC tên — nên bản
+        cũ hiện chữ đỏ "Chưa tải được" cho một việc khách tự dừng.
+      */
+      if (boHuy.signal.aborted || (err as Error)?.name === "AbortError") {
         setTrangThai("san-sang");
         return;
       }

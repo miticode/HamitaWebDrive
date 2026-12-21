@@ -292,6 +292,21 @@ export function TaiTungTam({
       return;
     }
 
+    /*
+      iPhone không có khay chia sẻ kèm tệp (Zalo, Messenger, iOS đời cũ) thì
+      báo NGAY, trước khi tải. Bản cũ tải xong cả đợt đầu — 20 tấm, cỡ 30 MB
+      dữ liệu 4G của khách — rồi mới phát hiện không có chỗ giao (đo
+      21/12/2026). Thử bằng một tệp giả một byte, y cách `TaiFileNen` đã làm.
+      Đứng trước phép kiểm "bộ nặng" vì cùng lý do với phép kiểm ngay trên.
+    */
+    if (
+      may === "ios" &&
+      !coKhayChiaSeNhieu([new File([new Uint8Array(1)], "thu.jpg", { type: "image/jpeg" })])
+    ) {
+      setTrang("khong-ho-tro");
+      return;
+    }
+
     if (nang && !boQuaCanhBao) {
       setTrang("hoi-nang");
       return;
@@ -338,8 +353,17 @@ export function TaiTungTam({
         dot,
         dieuKhien
       );
-    } catch {
-      setTrang("loi");
+    } catch (err) {
+      /*
+        Từ đợt thứ hai trở đi, đợt mới được tải TỪ ĐÂY (sau khi khay đóng) chứ
+        không từ `batDau`. Khách bấm "dừng" giữa đợt đó thì lỗi huỷ rơi vào
+        đây — bản cũ không phân biệt nên báo "Chưa tải được" (21/12/2026).
+      */
+      if (dieuKhien.signal.aborted || (err as Error)?.name === "AbortError") {
+        setTrang("san-sang");
+      } else {
+        setTrang("loi");
+      }
     }
   }
 
