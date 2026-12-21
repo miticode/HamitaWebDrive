@@ -157,7 +157,7 @@ export function FormSuaHopDong({
         </p>
       )}
 
-      <Khung ten="Hợp đồng" chu={maHD}>
+      <Khung ten="Hợp đồng" chu={maHD} sac="hop-dong" bieuTuong="/quan-ly/hop-dong">
         <div className="grid gap-3 sm:grid-cols-2">
           <O nhan="Tên ghi trên hợp đồng">
             <input value={tenKhach} onChange={(e) => setTenKhach(e.target.value)} className="input" />
@@ -196,8 +196,11 @@ export function FormSuaHopDong({
         </div>
       </Khung>
 
+      {/* Tô màu như form lập mới (nguyên tắc 70) — anh yêu cầu 21/12/2026 cho hai form đồng bộ. */}
       <Khung
         ten="Dịch vụ, trang phục, sản phẩm"
+        sac="dich-vu"
+        bieuTuong="/quan-ly/dich-vu"
         chu="Bỏ một dòng thì đầu việc CHƯA AI LÀM của dòng đó cũng bỏ theo; việc đã giao hay đã xong thì giữ lại."
       >
         <ChonDichVu dichVu={dichVu} luotDung={luotDung} onChon={themDong} />
@@ -210,10 +213,11 @@ export function FormSuaHopDong({
               <div
                 key={d.id ?? `moi-${i}`}
                 ref={i === dong.length - 1 ? dongCuoi : null}
-                className="rounded-md border border-line p-3"
+                className="rounded-md border border-[var(--sac-vien)] p-3"
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div className="min-w-0">
+                  {/* `flex-1`: thiếu thì ô tên co ~200px và tên gói bị cắt (như form lập mới). */}
+                  <div className="min-w-0 flex-1 basis-60">
                     <input
                       value={d.tenDV}
                       onChange={(e) => doiDong(i, { tenDV: e.target.value })}
@@ -283,7 +287,9 @@ export function FormSuaHopDong({
                     />
                   </O>
                   <O nhan="Thành tiền">
-                    <p className="input flex items-center tabular-nums">{tien(Math.round(d.donGia * d.soLuong))}</p>
+                    <p data-sac="tien" className="input flex items-center font-medium text-[var(--sac)] tabular-nums">
+                      {tien(Math.round(d.donGia * d.soLuong))}
+                    </p>
                   </O>
                 </div>
 
@@ -310,7 +316,8 @@ export function FormSuaHopDong({
           </div>
         )}
 
-        <div className="mt-4 grid gap-2 border-t border-line pt-3 text-sm sm:max-w-sm">
+        {/* Bảng cộng tiền là TIỀN — sắc xanh lá dù nằm trong khung dịch vụ. */}
+        <div data-sac="tien" className="mt-4 grid gap-2 rounded-md bg-[var(--sac-nhat)] p-3 text-sm sm:max-w-sm">
           <Hang ten="Tiền hàng" gia={thanhTien} />
           <div className="flex items-center justify-between gap-3">
             <span className="text-fg-muted">Khuyến mãi</span>
@@ -322,7 +329,7 @@ export function FormSuaHopDong({
               className="input w-40 text-right tabular-nums"
             />
           </div>
-          <Hang ten="Tổng tiền" gia={tongTien} dam />
+          <Hang ten="Tổng tiền" gia={tongTien} dam sac />
           <p className="text-xs text-fg-faint">
             Đã thu và còn lại do phiếu thu quyết định — web cộng lại ngay sau khi lưu.
           </p>
