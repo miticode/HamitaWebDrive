@@ -1,7 +1,7 @@
 import { getPrisma } from "./db";
 import { loadTree, loadTreeMoi } from "./gallery";
 import { mucHopLe } from "./mucDichVu";
-import { tenKhongMa } from "./maAlbum";
+import { tenKhachDoc } from "./tenCanh";
 
 /**
  * THƯ MỤC DRIVE GỐC của một dòng giới thiệu — nơi mọi lượt đọc ảnh bắt đầu.
@@ -18,6 +18,11 @@ function thuMucGoc(d: {
   gallery?: { driveFolderId: string } | null;
 }): string {
   return d.driveFolderId ?? d.gallery?.driveFolderId ?? "";
+}
+
+/** Tên album khách như trang quản lý album vẫn gọi: tên khách, không có thì tiêu đề. */
+function tenAlbumCua(g?: { clientName: string | null; title: string } | null): string | null {
+  return g ? (g.clientName ?? g.title) : null;
 }
 
 /** Một thư mục đã đưa lên trang giới thiệu, đủ để trang quản lý hiện mà không gọi Drive. */
@@ -55,7 +60,7 @@ export async function docThuMucGioiThieu(): Promise<ThuMucGioiThieu[]> {
     nhom: d.nhom,
     muc: d.muc,
     galleryId: d.galleryId,
-    tenAlbum: d.gallery ? (d.gallery.clientName ?? d.gallery.title) : null,
+    tenAlbum: tenAlbumCua(d.gallery),
     slug: d.gallery?.slug ?? null,
     driveFolderId: thuMucGoc(d),
     albumId: d.albumId,
@@ -218,8 +223,10 @@ export async function docThuMucCongKhai(nhom: string, muc: string) {
          cảnh đều ra "Hamita Garden" giống hệt nhau. Để trống ô tên cảnh là tên
          tự chạy theo Drive: đổi tên thư mục rồi bấm "Đọc lại từ Drive" là xong.
       3. Ảnh nằm ngay thư mục gốc (tenMuc rỗng) thì mới lấy tên album.
+      Từ 22/12/2026 bậc 2 bỏ qua tên KỸ THUẬT ("pts", "file gốc") — xem
+      `tenKhachDoc` trong src/lib/tenCanh.ts, dùng chung với trang quản lý.
     */
-    ten: d.tenHien?.trim() || d.tenMuc.trim() || tenKhongMa(d.gallery?.clientName ?? d.gallery?.title ?? ""),
+    ten: tenKhachDoc({ tenHien: d.tenHien, tenMuc: d.tenMuc, tenAlbum: tenAlbumCua(d.gallery) }),
     moTa: d.moTa?.trim() || null,
     anhBia: d.anhBia,
     soAnh: d.soAnh,
@@ -247,7 +254,7 @@ export async function docAnhThuMuc(nhom: string, id: string) {
     muc: d.muc,
     // Cùng thứ tự ưu tiên với lưới ngoài: tên studio đặt → tên thư mục Drive →
     // tên album (xem chú thích ở `docThuMucCongKhai`).
-    ten: d.tenHien?.trim() || d.tenMuc.trim() || tenKhongMa(d.gallery?.clientName ?? d.gallery?.title ?? ""),
+    ten: tenKhachDoc({ tenHien: d.tenHien, tenMuc: d.tenMuc, tenAlbum: tenAlbumCua(d.gallery) }),
     anh,
   };
 }

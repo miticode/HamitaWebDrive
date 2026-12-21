@@ -24,6 +24,7 @@ import {
 } from "../actionsGioiThieu";
 import { DoiBiaThuMuc } from "./DoiBiaThuMuc";
 import { duongDanAnh } from "@/lib/anhXem";
+import { tenKhachDoc } from "@/lib/tenCanh";
 
 type AlbumGon = { id: string; ten: string; bia: string | null; soThuMuc: number; ngayTao: string };
 type Muc = MucGioiThieu;
@@ -69,7 +70,11 @@ export function QuanLyGioiThieu({
         Mỗi nhóm một tab, khớp từng thẻ trong lưới "Hamita chụp gì?" ở trang
         chủ. Số bên cạnh là số thư mục đã chọn — nhìn là biết nhóm nào còn trống.
       */}
-      <nav aria-label="Nhóm dịch vụ" className="mt-6 flex flex-wrap gap-2">
+      {/* Điện thoại: một hàng vuốt ngang thay vì ba hàng nút chồng nhau đẩy mục đầu tiên xuống dưới. */}
+      <nav
+        aria-label="Nhóm dịch vụ"
+        className="-mx-5 mt-6 flex gap-2 overflow-x-auto px-5 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0"
+      >
         {nhomDs.map((n) => {
           const dang = n.key === nhom.key;
           const so = daChon.filter((d) => d.nhom === n.key).length;
@@ -79,7 +84,7 @@ export function QuanLyGioiThieu({
               type="button"
               aria-pressed={dang}
               onClick={() => doiNhom(n.key)}
-              className={`min-h-10 rounded-full border px-4 text-sm transition ${
+              className={`min-h-10 shrink-0 rounded-full border px-4 text-sm whitespace-nowrap transition ${
                 dang
                   ? "border-transparent bg-fg text-bg"
                   : "border-line-strong bg-bg-raised text-fg-muted hover:border-accent hover:text-fg"
@@ -321,13 +326,19 @@ function DauMuc({
                 router.refresh();
               })
             }
-            className="btn min-h-9 gap-1.5 px-3 text-sm"
+            className="btn min-h-9 gap-1.5 px-3 text-sm whitespace-nowrap"
           >
             <span aria-hidden>↻</span>
-            {dangChay ? "Đang đọc…" : "Đọc lại Drive"}
+            {dangChay ? (
+              "Đang đọc…"
+            ) : (
+              <>
+                Đọc lại<span className="max-sm:hidden"> Drive</span>
+              </>
+            )}
           </button>
           )}
-          <button type="button" onClick={onThem} className="btn-primary min-h-9 gap-1.5 px-4 text-sm">
+          <button type="button" onClick={onThem} className="btn-primary min-h-9 gap-1.5 px-4 text-sm whitespace-nowrap">
             <span aria-hidden className="text-base leading-none">+</span>
             Thêm thư mục
           </button>
@@ -504,14 +515,20 @@ function TheDaChon({ d, dauDanh, cuoiDanh }: { d: ThuMucGioiThieu; dauDanh: bool
   const [moTa, setMoTa] = useState(d.moTa ?? "");
   const [moOMoTa, setMoOMoTa] = useState(!!d.moTa);
   const [bao, setBao] = useState<string | null>(null);
+  const [hoiGo, setHoiGo] = useState(false);
 
   /*
     Dòng dán thẳng link Drive không thuộc album nào (anh yêu cầu 24/11/2026),
     nên `tenAlbum` có thể trống. Ghép sẵn một lần ở đây để ba chỗ dưới không
     nơi nào in ra chữ "null · Váy cưới".
   */
-  const nhanDayDu = d.tenAlbum ? `${d.tenAlbum} · ${d.tenMuc}` : d.tenMuc;
-  const tenDuPhong = d.tenMuc || d.tenAlbum || "thư mục trên Drive";
+  const nhanDayDu = d.tenAlbum ? `${d.tenAlbum} · ${d.tenMuc || "thư mục gốc"}` : d.tenMuc || "thư mục trên Drive";
+  /*
+    Chữ mờ trong ô tên = ĐÚNG tên khách đang đọc, tính bằng cùng một hàm với
+    trang khách (src/lib/tenCanh.ts). Trước 22/12/2026 chỗ này tự ghép riêng
+    nên lệch: ô hiện "pts" trong khi studio không biết khách cũng đọc "pts".
+  */
+  const tenKhach = tenKhachDoc({ tenHien: null, tenMuc: d.tenMuc, tenAlbum: d.tenAlbum }) || "thư mục trên Drive";
 
   /* Chỉ gọi máy chủ khi thật sự có gì đổi — rời ô mà không sửa gì thì thôi. */
   const luuNeuDoi = () => {
@@ -564,7 +581,7 @@ function TheDaChon({ d, dauDanh, cuoiDanh }: { d: ThuMucGioiThieu; dauDanh: bool
 
         {/* Ba việc ít làm gom vào một bảng, khỏi chiếm hai dòng chữ dưới thẻ. */}
         <div className="absolute top-2 right-2">
-          <MenuGon nhan={`Việc khác với ${d.tenHien || d.tenMuc}`}>
+          <MenuGon nhan={`Việc khác với ${d.tenHien || tenKhach}`}>
             <button type="button" onClick={() => setMoBia(true)} className="muc-menu hover:bg-bg-soft">
               Đổi ảnh bìa
             </button>
@@ -581,18 +598,29 @@ function TheDaChon({ d, dauDanh, cuoiDanh }: { d: ThuMucGioiThieu; dauDanh: bool
             >
               {dangLuu ? "Đang đọc…" : "Đọc lại từ Drive"}
             </button>
+            {/*
+              Bấm HAI lần, như "Xoá mục": gỡ ra là mất luôn tên cảnh và mô tả
+              đã gõ — thêm lại thư mục không lấy lại được hai thứ đó.
+            */}
             <button
               type="button"
               disabled={dangXoa}
-              onClick={() =>
+              onClick={(e) => {
+                if (!hoiGo) {
+                  e.stopPropagation();
+                  setHoiGo(true);
+                  setTimeout(() => setHoiGo(false), 4000);
+                  return;
+                }
                 start(async () => {
-                  await xoaAnhGioiThieuAction(d.id);
+                  const kq = await xoaAnhGioiThieuAction(d.id);
+                  if (kq.loi) setBao(kq.loi);
                   router.refresh();
-                })
-              }
-              className="muc-menu text-red-700/80 hover:bg-red-50"
+                });
+              }}
+              className={`muc-menu ${hoiGo ? "font-medium text-red-700" : "text-red-700/80"} hover:bg-red-50`}
             >
-              {dangXoa ? "Đang gỡ…" : "Gỡ khỏi trang"}
+              {dangXoa ? "Đang gỡ…" : hoiGo ? "Bấm lần nữa để gỡ" : "Gỡ khỏi trang"}
             </button>
           </MenuGon>
         </div>
@@ -618,7 +646,7 @@ function TheDaChon({ d, dauDanh, cuoiDanh }: { d: ThuMucGioiThieu; dauDanh: bool
           value={ten}
           onChange={(e) => setTen(e.target.value)}
           onBlur={luuNeuDoi}
-          placeholder={tenDuPhong}
+          placeholder={tenKhach}
           aria-label="Tên cảnh khách đọc"
           className="input text-sm"
         />
@@ -644,7 +672,7 @@ function TheDaChon({ d, dauDanh, cuoiDanh }: { d: ThuMucGioiThieu; dauDanh: bool
         )}
 
         <p className="mt-2 truncate text-xs text-fg-faint" title={nhanDayDu}>
-          {d.soAnh} ảnh · {tenDuPhong}
+          {d.soAnh} ảnh · {nhanDayDu}
         </p>
         {bao && <p className="mt-1 text-xs text-accent">{bao}</p>}
       </div>

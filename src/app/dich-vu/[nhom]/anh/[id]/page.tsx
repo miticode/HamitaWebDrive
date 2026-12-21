@@ -5,7 +5,7 @@ import { FadeIn } from "@/components/FadeIn";
 import { STUDIO } from "@/lib/studio";
 import { STUDIO_NAME } from "@/lib/constants";
 import { docMuc, docNhom } from "@/lib/mucDichVu";
-import { docAnhThuMuc, mucDangCo, type AnhCongKhai } from "@/lib/anhGioiThieu";
+import { docAnhThuMuc, mucDangCo } from "@/lib/anhGioiThieu";
 import { KhungDichVu, chuNhom } from "../../../KhungDichVu";
 import { duongDanAnh } from "@/lib/anhXem";
 
@@ -37,17 +37,22 @@ export default async function AnhThuMucPage({ params }: Props) {
   const nhom = await docNhom(p.nhom);
   if (!nhom) notFound();
 
-  let du: { muc: string; ten: string; anh: AnhCongKhai[] } | null = null;
-  let driveLoi = false;
-  try {
-    du = await docAnhThuMuc(nhom.key, p.id);
-  } catch {
-    driveLoi = true;
-  }
-  if (!du && !driveLoi) notFound();
+  /*
+    Drive lỗi thì ĐỂ LỖI NÉM RA, không bắt lại rồi in câu "ảnh đang tải chưa
+    được" (sửa 22/12/2026). Trang này giữ bản dựng 24 giờ (`revalidate` ở
+    trên): bắt lỗi rồi trả trang bình thường thì Next coi đó là một bản TỐT và
+    phục vụ câu báo lỗi ấy suốt một ngày, dù Drive đã lành sau năm phút.
+
+    Ném ra thì theo tài liệu Next (guides/incremental-static-regeneration.md):
+    bản tốt lần trước vẫn được phục vụ, lượt sau thử dựng lại. Lần đầu tiên mà
+    đã lỗi thì khách gặp src/app/error.tsx — có nút "Thử lại" và số điện
+    thoại, nên vẫn đúng nguyên tắc 19: không trang trắng, có đường liên hệ.
+  */
+  const du = await docAnhThuMuc(nhom.key, p.id);
+  if (!du) notFound();
 
   const co = await mucDangCo(nhom.key);
-  const muc = du ? await docMuc(nhom.key, du.muc) : undefined;
+  const muc = await docMuc(nhom.key, du.muc);
   // Nút quay lại: nhóm nhiều mục về đúng mục, nhóm một mục về trang nhóm.
   const quayLai =
     nhom.muc.length > 1 && muc
@@ -55,7 +60,7 @@ export default async function AnhThuMucPage({ params }: Props) {
       : { href: `/dich-vu/${nhom.key}`, ten: chuNhom(nhom).tieuDe };
 
   return (
-    <KhungDichVu nhom={nhom} muc={du?.muc ?? ""} mucCo={co}>
+    <KhungDichVu nhom={nhom} muc={du.muc} mucCo={co}>
       <section>
         <div className="mx-auto max-w-[1700px] px-5 py-10 sm:px-6 sm:py-14">
           <div className="mb-6 flex flex-wrap items-end justify-between gap-3 sm:mb-8">
@@ -63,15 +68,15 @@ export default async function AnhThuMucPage({ params }: Props) {
               <Link href={quayLai.href} className="eyebrow transition hover:text-accent">
                 ← {quayLai.ten}
               </Link>
-              {du && <h2 className="mt-2 font-display text-3xl font-semibold sm:text-4xl">{du.ten}</h2>}
+              <h2 className="mt-2 font-display text-3xl font-semibold sm:text-4xl">{du.ten}</h2>
             </div>
-            {du && <p className="text-sm text-fg-muted">{du.anh.length} ảnh</p>}
+            <p className="text-sm text-fg-muted">{du.anh.length} ảnh</p>
           </div>
 
-          {!du || du.anh.length === 0 ? (
-            /* Drive trục trặc: nói thật, kèm đường liên hệ (nguyên tắc 19). */
+          {du.anh.length === 0 ? (
+            /* Thư mục vừa bị dọn trống trên Drive (Drive LỖI thì đã ném ra ở trên). */
             <p className="py-16 text-center text-sm text-fg-muted">
-              Ảnh đang tải chưa được, anh chị thử lại sau ít phút hoặc gọi Hamita{" "}
+              Bộ ảnh này đang được Hamita cập nhật. Anh chị xem các bộ khác, hoặc gọi Hamita{" "}
               <a href={`tel:${STUDIO.dienThoaiSo}`} className="font-medium text-fg underline underline-offset-4">
                 {STUDIO.dienThoai}
               </a>

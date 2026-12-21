@@ -164,6 +164,8 @@ function lamMoi() {
   revalidatePath("/admin/gioi-thieu");
   revalidatePath("/");
   revalidatePath("/dich-vu", "layout");
+  // Sitemap liệt kê các mục đang có ảnh — thêm/gỡ thư mục, thêm/xoá mục đều đổi danh sách đó.
+  revalidatePath("/sitemap.xml");
 }
 
 /* ── Đặt tên cảnh, sắp thứ tự, đọc lại Drive (anh yêu cầu 23/09/2026) ──── */

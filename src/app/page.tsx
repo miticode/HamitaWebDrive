@@ -301,7 +301,13 @@ export default async function Home() {
                 )}
 
                 {bayMucCon ? (
-                  <div className={`${inTenPhan ? "mt-5" : ""} grid gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-4`}>
+                  /*
+                    HAI CỘT ngay trên điện thoại (22/12/2026). Một cột thì mỗi
+                    thẻ 4:5 cao 419px — đo ở 375px, 11 thẻ mục đẩy khu "Hamita
+                    chụp gì?" dài 6.565px, khoảng tám màn hình khách phải lướt
+                    trước khi tới "Về Hamita". Khung vẫn 4:5, chỉ nhỏ lại.
+                  */
+                  <div className={`${inTenPhan ? "mt-5" : ""} grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4`}>
                     {mucCon.map((mc, i) => {
                       const anh = biaCuaMuc(nhomDon.key, mc.key);
                       const nenKhu = the[0].khu === "baby" ? "khu-baby" : "";
@@ -310,7 +316,7 @@ export default async function Home() {
                         <FadeIn key={mc.key} cham={i * 70}>
                           <a
                             href={href}
-                            className={`group relative block aspect-[4/5] overflow-hidden rounded-[1.75rem] ${nenKhu} ${anh ? "bg-bg-soft" : "border border-line bg-gradient-to-br from-accent-soft to-bg-soft"}`}
+                            className={`group relative block aspect-[4/5] overflow-hidden rounded-[1.25rem] sm:rounded-[1.75rem] ${nenKhu} ${anh ? "bg-bg-soft" : "border border-line bg-gradient-to-br from-accent-soft to-bg-soft"}`}
                           >
                             {anh ? (
                               // eslint-disable-next-line @next/next/no-img-element
@@ -321,16 +327,16 @@ export default async function Home() {
                                 className="absolute inset-0 size-full object-cover transition duration-700 ease-out group-hover:scale-105"
                               />
                             ) : (
-                              <span className="absolute top-5 left-5 grid size-14 place-items-center rounded-full border border-line-strong bg-bg-raised text-accent">
-                                <StudioIcon ten={the[0].icon} className="size-6" />
+                              <span className="absolute top-3.5 left-3.5 grid size-11 place-items-center rounded-full border border-line-strong bg-bg-raised text-accent sm:top-5 sm:left-5 sm:size-14">
+                                <StudioIcon ten={the[0].icon} className="size-5 sm:size-6" />
                               </span>
                             )}
                             {anh && <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />}
-                            <span className={`absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-5 ${anh ? "text-white" : "text-fg"}`}>
-                              <span className="font-display text-[1.6rem] leading-tight">{mc.ten}</span>
+                            <span className={`absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-3.5 sm:p-5 ${anh ? "text-white" : "text-fg"}`}>
+                              <span className="font-display text-lg leading-tight sm:text-[1.6rem]">{mc.ten}</span>
                               <span
                                 aria-hidden
-                                className={`grid size-8 shrink-0 place-items-center rounded-full transition ${anh ? "bg-white/20 backdrop-blur-sm group-hover:bg-white/35" : "border border-line-strong group-hover:border-accent group-hover:text-accent"}`}
+                                className={`grid size-8 shrink-0 max-sm:hidden place-items-center rounded-full transition ${anh ? "bg-white/20 backdrop-blur-sm group-hover:bg-white/35" : "border border-line-strong group-hover:border-accent group-hover:text-accent"}`}
                               >
                                 →
                               </span>
@@ -551,14 +557,15 @@ export default async function Home() {
                     <li className="flex gap-3"><IconDongHo /> {STUDIO.gioMoCua}</li>
                     <li className="flex gap-3">
                       <IconGoi />
-                      <a href={`tel:${c.co.dienThoaiSo}`} className="font-medium text-fg hover:text-accent">{c.co.dienThoai}</a>
+                      {/* -my-3 py-3: vùng bấm cao 44px cho ngón tay mà dòng chữ không giãn ra. */}
+                      <a href={`tel:${c.co.dienThoaiSo}`} className="-my-3 py-3 font-medium text-fg hover:text-accent">{c.co.dienThoai}</a>
                     </li>
                   </ul>
                   <a
                     href={chiDuong(c.co.diaChi)}
                     target="_blank"
                     rel="noreferrer"
-                    className="mt-6 inline-flex items-center gap-1.5 text-sm text-accent hover:underline hover:underline-offset-4"
+                    className="mt-3 inline-flex min-h-11 items-center gap-1.5 text-sm text-accent hover:underline hover:underline-offset-4"
                   >
                     Chỉ đường <span aria-hidden>→</span>
                   </a>

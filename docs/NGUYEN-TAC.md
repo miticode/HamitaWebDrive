@@ -410,6 +410,13 @@ nút liên hệ nổi (`NutLienHeNoi`). Mấy điều phải giữ:
     còn lấy tên album thì mọi cảnh đều ra "Hamita Garden" giống hệt nhau. Ô
     "Tên cảnh" ở trang quản lý để trống = chạy theo Drive, chữ mờ trong ô
     chính là tên khách sẽ đọc.
+    **Tên thư mục KỸ THUẬT thì bỏ qua** (22/12/2026): đo trên web thật, 11/35
+    thẻ để trống tên và khách đọc "pts", "file gốc", "hoàn thiện", "All View
+    HamitaGarden" — trang Baby - Thôi nôi có hai thẻ cùng tên "pts". Gặp tên
+    như vậy thì lùi xuống tên album đã bỏ mã. Cả trang khách lẫn chữ mờ ở
+    trang quản lý đều gọi **một** hàm `tenKhachDoc` (`src/lib/tenCanh.ts`) —
+    trước đó hai bên tự tính và đã lệch nhau. Chữ đơn ("gốc", "final") chỉ
+    tính là kỹ thuật khi đứng một mình: "Gốc cây cổ thụ" là tên cảnh thật.
   - **Nút "↻ Đọc lại Drive" ở MỤC** (`docLaiCaMuc`, anh yêu cầu 25/09/2026) lo
     thứ nút trên từng thẻ không lo được: **thư mục vừa tạo trên Drive thì chưa
     có thẻ nào để bấm**. Nó đọc mỗi album **đúng một lần** dù mục có mười thẻ
