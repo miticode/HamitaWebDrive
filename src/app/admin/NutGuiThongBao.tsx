@@ -131,6 +131,18 @@ export function NutGuiThongBao({
     kết sang chỗ ghép.
   */
   const guiHoanThien = laLuotGuiHoanThien(buocHopDong);
+  /*
+    KHÔNG BIẾT BƯỚC THÌ NÓI CHỮ TRUNG TÍNH — anh yêu cầu 21/12/2026.
+
+    Album chưa gắn hợp đồng (hoặc hợp đồng chưa gõ bước) thì web không biết
+    studio vừa gửi file gốc hay ảnh hoàn thiện. Trước đó chữ mặc định là "Đã
+    gửi file gốc", nên album đã lên ảnh hoàn thiện vẫn ghi file gốc — đo
+    21/12: 168/177 album có thư mục hoàn thiện rơi vào cảnh này.
+
+    Không đoán theo thư mục: nút áp cho CẢ album, mà một album thường có cả
+    thư mục file gốc lẫn thư mục hoàn thiện.
+  */
+  const chuaRoBuoc = typeof buocHopDong !== "number";
 
   if (
     soMay === 0 &&
@@ -157,12 +169,20 @@ export function NutGuiThongBao({
           disabled={dangGui}
           className={lop ?? "btn"}
           title={
-            guiHoanThien
+            chuaRoBuoc
+              ? "Chưa ai bật thông báo trong app nên không gửi tin được — nút này cũng KHÔNG nhắn gì cho khách. Bấm đây để ghi nhận studio đã gửi ảnh cho khách qua Zalo hoặc link."
+              : guiHoanThien
               ? "Chưa ai bật thông báo trong app nên không gửi tin được. Bấm đây để ghi nhận studio đã gửi ảnh hoàn thiện cho khách xem — hợp đồng sẽ chuyển sang bước “Chờ Khách duyệt”."
               : "Chưa ai bật thông báo trong app nên không gửi tin được. Bấm đây để ghi nhận studio đã gửi file gốc cho khách — hợp đồng sẽ chuyển sang bước “đã gửi ảnh gốc”."
           }
         >
-          {dangGui ? "Đang ghi…" : guiHoanThien ? "Đã gửi ảnh hoàn thiện" : "Đã gửi file gốc"}
+          {dangGui
+            ? "Đang ghi…"
+            : chuaRoBuoc
+              ? "Đã gửi ảnh cho khách"
+              : guiHoanThien
+                ? "Đã gửi ảnh hoàn thiện"
+                : "Đã gửi file gốc"}
         </button>
         {ketQua && (
           <span className="self-center text-xs text-fg-muted">

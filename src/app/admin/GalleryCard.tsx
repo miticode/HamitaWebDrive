@@ -131,7 +131,7 @@ function trangThaiTin(
     return {
       chu: "Khách chưa bật thông báo",
       giaiThich:
-        "Chưa máy nào của nhà khách đăng ký nhận tin cho album này, nên nút gửi thông báo không tới được ai. Muốn nhắc thì nhắn Zalo, rồi bấm “Đã gửi file gốc” để hợp đồng sang bước kế tiếp.",
+        "Chưa máy nào của nhà khách đăng ký nhận tin cho album này, nên nút gửi thông báo không tới được ai. Muốn nhắc thì nhắn Zalo, rồi bấm “Đã gửi…” trong menu để ghi nhận (nút đó không nhắn gì cho khách).",
       mau: "tat",
     };
   }
