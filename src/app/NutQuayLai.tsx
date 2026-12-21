@@ -1,5 +1,7 @@
 "use client";
 
+import { useRouter } from "next/navigation";
+
 /**
  * Nút "Quay lại trang trước" của trang 404 — anh yêu cầu 21/12/2026.
  *
@@ -13,13 +15,14 @@
  * nút chết.
  */
 export function NutQuayLai({ className }: { className?: string }) {
+  const router = useRouter();
   return (
     <button
       type="button"
       className={className}
       onClick={() => {
-        if (window.history.length > 1) window.history.back();
-        else window.location.href = "/";
+        if (window.history.length > 1) router.back();
+        else router.push("/");
       }}
     >
       <svg
