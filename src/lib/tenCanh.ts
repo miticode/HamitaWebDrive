@@ -21,7 +21,13 @@ export function tenKhachDoc(d: { tenHien: string | null; tenMuc: string; tenAlbu
   if (hien) return hien;
   // "Váy ngắn_After party" → "Váy ngắn After party": gạch dưới là thói quen đặt tên tệp, không phải chữ cho khách.
   const thuMuc = d.tenMuc.replace(/_+/g, " ").replace(/\s+/g, " ").trim();
-  const album = d.tenAlbum ? tenKhongMa(d.tenAlbum) : "";
+  /*
+    Tên album luôn dạng "MÃ - Tên khách". `tenKhongMa` chỉ bỏ mã có trong bộ
+    MA_ALBUM; album gõ mã lạ ("NB - Vy Nguyễn", bộ mã chỉ có NP) thì còn
+    nguyên. Bỏ thêm MỘT cụm chữ ngắn (≤ 6 ký tự, không dấu cách) đứng trước
+    " - " — tên khách thật không bao giờ mở đầu kiểu đó.
+  */
+  const album = d.tenAlbum ? tenKhongMa(d.tenAlbum).replace(/^[\p{L}\d]{1,6}\s+-\s+(?=\S)/u, "") : "";
   if (thuMuc && !laTenKyThuat(thuMuc)) return thuMuc;
   return album || thuMuc;
 }

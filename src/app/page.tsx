@@ -121,9 +121,11 @@ export default async function Home() {
   */
   let anhPhimTruong: string[] = [];
   let tongGocChup = 0;
+  let conTrenDrive: Set<string> | null = null;
   if (thuMucCuaKhu("phimtruong").length > 0) {
     const tatCa = await docAnhNhom("hamita-garden");
     tongGocChup = tatCa.length;
+    conTrenDrive = new Set(tatCa.map((p) => p.id));
     const doc = tatCa.filter((p) => p.width && p.height && p.height > p.width);
     anhPhimTruong = [...doc, ...tatCa.filter((p) => !doc.includes(p))].slice(0, 8).map((p) => p.id);
   }
@@ -131,7 +133,17 @@ export default async function Home() {
   /* Ảnh đặt lên từng thẻ của lưới "Hamita chụp gì?". */
   const anhThe: Record<string, string | undefined> = {
     cuoi: biaNhom("cuoi"),
-    phimtruong: biaNhom("phimtruong") ?? anhPhimTruong[0],
+    /*
+      Bìa đã lưu mà KHÔNG CÒN trên Drive thì lấy tấm đầu của khu phim trường.
+      Đo 22/12/2026: thư mục Hamita Garden bớt 4 tấm (66 → 62), trong đó có
+      tấm bìa — thẻ trên trang chủ trắng trơn, chỉ cỡ ảnh nào CDN còn giữ mới
+      hiện. Kiểm được mà không tốn gì: danh sách ảnh thật vừa đọc ở trên.
+    */
+    phimtruong: (() => {
+      const bia = biaNhom("phimtruong");
+      if (bia && (!conTrenDrive || conTrenDrive.size === 0 || conTrenDrive.has(bia))) return bia;
+      return anhPhimTruong[0] ?? bia;
+    })(),
     baby: biaNhom("baby"),
     // Váy & trang điểm chưa có thư mục riêng thì mượn ảnh cưới — tấm nào cũng là váy và trang điểm.
     vay: biaNhom("vay") ?? anhTieuBieu[1] ?? anhTieuBieu[0],
