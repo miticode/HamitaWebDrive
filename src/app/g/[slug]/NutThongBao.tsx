@@ -112,25 +112,6 @@ export function NutThongBao({ slug }: { slug: string }) {
     }
   };
 
-  const tat = async () => {
-    setDangChay(true);
-    try {
-      const dk = await navigator.serviceWorker.ready;
-      const phieu = await dk.pushManager.getSubscription();
-      if (phieu) {
-        await fetch("/api/push", {
-          method: "DELETE",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ endpoint: phieu.endpoint }),
-        }).catch(() => {});
-        await phieu.unsubscribe();
-      }
-      setTrangThai("chua-bat");
-    } finally {
-      setDangChay(false);
-    }
-  };
-
   // Chưa dò xong, hoặc máy không làm được — không hiện gì.
   if (trangThai === "chua-biet" || trangThai === "khong-ho-tro") return null;
 
@@ -154,14 +135,14 @@ export function NutThongBao({ slug }: { slug: string }) {
           <p className="min-w-0 flex-1 text-xs leading-relaxed text-fg-muted">
             Hamita sẽ báo anh chị ngay khi có ảnh mới.
           </p>
-          <button
-            type="button"
-            onClick={tat}
-            disabled={dangChay}
-            className="shrink-0 text-xs text-fg-faint underline underline-offset-2 hover:text-accent"
-          >
-            tắt
-          </button>
+          {/*
+            KHÔNG CÒN NÚT "tắt" — anh yêu cầu 21/12/2026. Album Tết Khánh Linh
+            mất máy nhận tin ngay sau lần báo đầu, và đường duy nhất xoá máy mà
+            không cần gửi tin chính là nút này: chữ nhỏ, nằm sát dòng xác nhận,
+            khách lướt qua bấm nhầm là studio mất đường báo tin. Khách thật sự
+            muốn tắt thì tắt trong cài đặt điện thoại; lần gửi sau máy chủ nhận
+            404/410 và tự bỏ máy đó (ghi vào nhật ký lượt gửi).
+          */}
         </div>
       </div>
     );

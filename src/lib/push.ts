@@ -14,6 +14,24 @@ import { STUDIO_NAME } from "@/lib/constants";
  * của Apple/Google chỉ chuyển hộ chứ không đọc được studio nhắn gì.
  */
 
+/**
+ * Loại máy đoán từ địa chỉ dịch vụ đẩy tin — chỉ để ghi nhật ký cho studio đọc
+ * (anh yêu cầu 21/12/2026). Không in cả địa chỉ: đó là chìa riêng của máy khách.
+ */
+export function loaiMay(endpoint: string): string {
+  let host = "";
+  try {
+    host = new URL(endpoint).host;
+  } catch {
+    return "máy lạ";
+  }
+  if (host.endsWith("push.apple.com")) return "iPhone / iPad";
+  if (host.endsWith("googleapis.com")) return "Android / Chrome";
+  if (host.endsWith("mozilla.com")) return "Firefox";
+  if (host.endsWith("notify.windows.com")) return "Edge / Windows";
+  return "máy khác";
+}
+
 export function pushDaBat(): boolean {
   return Boolean(
     process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY?.trim() &&

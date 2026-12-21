@@ -307,7 +307,13 @@ export async function guiThongBaoAction(
     "đã báo tin" thì chỉ ghi khi có người nhận, còn nhật ký là để trả lời "ai
     đã bấm nút này lúc mấy giờ" — bấm hụt cũng là đã bấm.
   */
-  await ghiViecAlbum("gui-thong-bao", galleryId, { daGui: kq.daGui, ten: g.clientName ?? g.title });
+  /* `daXoa`: máy báo không còn nhận (khách gỡ app / tắt trong cài đặt máy) nên
+     bị xoá ngay lượt này — ghi lại để tra được vì sao số máy tụt (21/12/2026). */
+  await ghiViecAlbum("gui-thong-bao", galleryId, {
+    daGui: kq.daGui,
+    ...(kq.daXoa ? { daXoa: kq.daXoa } : {}),
+    ten: g.clientName ?? g.title,
+  });
 
   if (kq.daGui > 0) {
     await ghiMoc(khoaBaoTin(galleryId), new Date()).catch(() => {});
@@ -671,6 +677,8 @@ export type ViecStudioGon = {
   nguoiTen: string;
   luc: string;
   daGui?: number;
+  /** Số máy bị xoá trong lượt gửi vì không còn nhận tin. */
+  daXoa?: number;
   doi?: string;
 };
 
@@ -701,18 +709,36 @@ export async function docLogAction(
     return {
       ds: ds.map((d) => ({ albumId: d.albumId, tenMuc: d.tenMuc, luc: d.luc.toISOString() })),
       viec: viec.map((v) => {
-        const ct = v.chiTiet as { daGui?: number; doi?: unknown } | null;
+        const ct = v.chiTiet as {
+          daGui?: number;
+          daXoa?: number;
+          doi?: unknown;
+          may?: unknown;
+          chuyenTu?: unknown;
+          sang?: unknown;
+        } | null;
+        /* Dòng của khách (21/12/2026): ghép loại máy + album chuyển từ/sang. */
+        const doiKhach = v.hanhDong.startsWith("khach-")
+          ? [
+              typeof ct?.may === "string" ? ct.may : null,
+              typeof ct?.chuyenTu === "string" ? `chuyển từ “${ct.chuyenTu}”` : null,
+              typeof ct?.sang === "string" ? `sang “${ct.sang}”` : null,
+            ]
+              .filter(Boolean)
+              .join(" · ") || undefined
+          : undefined;
         return {
           hanhDong: v.hanhDong,
           nguoiTen: v.nguoiTen,
           luc: v.luc.toISOString(),
           daGui: typeof ct?.daGui === "number" ? ct.daGui : undefined,
+          daXoa: typeof ct?.daXoa === "number" ? ct.daXoa : undefined,
           /*
             Chỉ nhận `doi` khi nó là CHUỖI. Vài chỗ ghi nó dạng bảng
             {truoc, sau} cho trang Nhật ký vẽ hai cột — bày thẳng vật ấy ra
             đây thì ra "[object Object]".
           */
-          doi: typeof ct?.doi === "string" ? ct.doi : undefined,
+          doi: doiKhach ?? (typeof ct?.doi === "string" ? ct.doi : undefined),
         };
       }),
     };

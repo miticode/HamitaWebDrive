@@ -39,6 +39,13 @@ export function LogKhach({
 }) {
   const [ds, setDs] = useState<DongLogGon[] | null>(null);
   const [viec, setViec] = useState<ViecStudioGon[]>([]);
+  /*
+    Dòng KHÁCH bật/tắt thông báo (21/12/2026) đi chung một nguồn nhật ký với
+    việc studio, nhưng tách ra khối riêng: để dưới chữ "Studio đã làm" là nói
+    sai người làm.
+  */
+  const viecKhach = viec.filter((v) => v.hanhDong.startsWith("khach-"));
+  const viecStudio = viec.filter((v) => !v.hanhDong.startsWith("khach-"));
   const [guiIn, setGuiIn] = useState<DotGuiIn[]>([]);
   /*
     LỊCH SỬ GỬI IN mở ra bằng một cú bấm, không bày sẵn — anh yêu cầu
@@ -114,11 +121,11 @@ export function LogKhach({
           anh hỏi 28/09/2026. Đặt TRÊN phần của khách vì việc studio xảy ra
           trước: gửi tin rồi khách mới mở.
         */}
-        {viec.length > 0 && (
+        {viecStudio.length > 0 && (
           <>
             <p className="eyebrow mt-5">Studio đã làm</p>
             <ul className="mt-2 divide-y divide-line border-y border-line">
-              {viec.map((v, i) => (
+              {viecStudio.map((v, i) => (
                 <li key={i} className="flex items-baseline justify-between gap-4 py-2.5">
                   <span className="min-w-0">
                     <span className="block truncate text-sm font-medium">
@@ -129,8 +136,32 @@ export function LogKhach({
                           · {v.daGui > 0 ? `tới ${v.daGui} máy` : "không máy nào nhận"}
                         </span>
                       )}
+                      {v.daXoa !== undefined && v.daXoa > 0 && (
+                        <span className="ml-1.5 font-normal text-amber-800">
+                          · {v.daXoa} máy đã gỡ app, bỏ khỏi danh sách
+                        </span>
+                      )}
                     </span>
                     <span className="text-xs text-fg-muted">{v.nguoiTen}</span>
+                  </span>
+                  <span className="shrink-0 text-xs text-fg-muted tabular-nums">{GIO_NGAY.format(new Date(v.luc))}</span>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+
+        {viecKhach.length > 0 && (
+          <>
+            <p className="eyebrow mt-5">Thông báo trên máy khách</p>
+            <ul className="mt-2 divide-y divide-line border-y border-line">
+              {viecKhach.map((v, i) => (
+                <li key={i} className="flex items-baseline justify-between gap-4 py-2.5">
+                  <span className="min-w-0">
+                    <span className="block text-sm font-medium">
+                      {CHU_HANH_DONG[v.hanhDong as HanhDong] ?? v.hanhDong}
+                    </span>
+                    {v.doi && <span className="block text-xs text-fg-muted">{v.doi}</span>}
                   </span>
                   <span className="shrink-0 text-xs text-fg-muted tabular-nums">{GIO_NGAY.format(new Date(v.luc))}</span>
                 </li>

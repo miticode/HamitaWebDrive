@@ -89,6 +89,14 @@ export type HanhDong =
   | "lam-moi-album"
   | "gui-thong-bao"
   /*
+    KHÁCH bật / tắt thông báo — anh yêu cầu 21/12/2026, sau khi album Tết
+    Khánh Linh mất máy nhận tin mà không tra được vì sao. Người ghi là "Khách",
+    không phải nhân viên.
+  */
+  | "khach-bat-thong-bao"
+  | "khach-tat-thong-bao"
+  | "khach-chuyen-thong-bao"
+  /*
     Đổi bước hợp đồng từ TRANG ALBUM (anh yêu cầu 19/11/2026) — bấm "Gửi
     thông báo" hoặc "Đã gửi file gốc" là hợp đồng nhảy sang bước đã gửi ảnh
     gốc. Ghi riêng một hành động chứ không gộp vào "sua-hop-dong": người mở
@@ -221,6 +229,9 @@ export const CHU_HANH_DONG: Record<HanhDong, string> = {
   // nhung dong CU trong so nhat ky he thong van doc duoc ra tieng Viet.
   "lam-moi-album": "Đọc lại album từ Drive",
   "gui-thong-bao": "Gửi thông báo cho khách",
+  "khach-bat-thong-bao": "Khách bật thông báo",
+  "khach-tat-thong-bao": "Khách tắt thông báo",
+  "khach-chuyen-thong-bao": "Máy khách chuyển sang nhận tin album khác",
   "doi-buoc-anh-goc": "Đổi bước: đã gửi ảnh gốc",
   "doi-buoc-hoan-thien": "Đổi bước: đã gửi ảnh hoàn thiện",
   "doi-buoc-giao-vay": "Đổi bước: đã giao váy mọi buổi",
