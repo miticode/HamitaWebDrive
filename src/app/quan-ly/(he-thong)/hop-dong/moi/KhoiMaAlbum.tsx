@@ -37,6 +37,8 @@ export function KhoiMaAlbum({
   return (
     <Khung
       ten="Mã album"
+      sac="album"
+      bieuTuong="/admin"
       chu="Album trên web sẽ mang mã này ở đầu tên. Thư mục trên Drive thì không — mã chỉ để lọc ở trang quản lý album."
     >
       <div className="flex flex-wrap gap-1.5">

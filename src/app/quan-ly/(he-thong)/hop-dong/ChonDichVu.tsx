@@ -4,6 +4,8 @@ import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { boDau, tien } from "@/lib/constants";
 import { LOAI_DICH_VU, TEN_LOAI, laLoaiDichVu, type LoaiDichVu } from "@/lib/dichVuChung";
 import { themDichVuAction } from "../../actionsDichVu";
+import { BieuTuong } from "../BieuTuong";
+import type { Sac } from "../_ui/sac";
 
 export type DichVuGon = {
   id: string;
@@ -423,27 +425,50 @@ export function O({
 export function Khung({
   ten,
   chu,
+  sac,
+  bieuTuong,
   children,
 }: {
   ten: string;
   chu?: string;
+  /**
+   * Sắc của LOẠI thông tin trong khung (nguyên tắc 70) — thêm 21/12/2026, anh
+   * yêu cầu "cho thêm màu sắc để dễ nhìn hơn" ở form lập hợp đồng. Có sắc thì
+   * tiêu đề thành dải đầu thẻ kèm biểu tượng, y kiểu khối Khách / Tiền ở
+   * trang chi tiết hợp đồng. Không truyền thì giữ dáng cũ (form sửa).
+   */
+  sac?: Sac;
+  /** Đường dẫn mục thanh bên để mượn biểu tượng — "/quan-ly/lich"… */
+  bieuTuong?: string;
   children: React.ReactNode;
 }) {
+  if (!sac) {
+    return (
+      <section className="rounded-md border border-line bg-bg-raised p-4">
+        <h2 className="eyebrow">{ten}</h2>
+        {chu && <p className="mt-1 text-xs text-fg-faint">{chu}</p>}
+        <div className="mt-3">{children}</div>
+      </section>
+    );
+  }
   return (
-    <section className="rounded-md border border-line bg-bg-raised p-4">
-      <h2 className="eyebrow">{ten}</h2>
-      {chu && <p className="mt-1 text-xs text-fg-faint">{chu}</p>}
+    <section data-sac={sac} className="overflow-hidden rounded-md border border-[var(--sac-vien)] bg-bg-raised p-4">
+      <h2 className="eyebrow -mx-4 -mt-4 flex items-center gap-2 bg-[var(--sac-nhat)] px-4 py-2.5 font-semibold">
+        {bieuTuong && <BieuTuong href={bieuTuong} />}
+        {ten}
+      </h2>
+      {chu && <p className="mt-2.5 text-xs text-fg-faint">{chu}</p>}
       <div className="mt-3">{children}</div>
     </section>
   );
 }
 
 /** Một dòng "tên — số tiền" trong bảng tổng kết. */
-export function Hang({ ten, gia, dam }: { ten: string; gia: number; dam?: boolean }) {
+export function Hang({ ten, gia, dam, sac }: { ten: string; gia: number; dam?: boolean; /** Tô số theo sắc vùng chứa — dòng Tổng tiền. */ sac?: boolean }) {
   return (
     <div className="flex items-center justify-between gap-3">
-      <span className="text-fg-muted">{ten}</span>
-      <span className={`tabular-nums ${dam ? "font-medium text-fg" : ""}`}>{tien(gia)}</span>
+      <span className={sac ? "font-medium text-[var(--sac)]" : "text-fg-muted"}>{ten}</span>
+      <span className={`tabular-nums ${sac ? "font-semibold text-[var(--sac)]" : dam ? "font-medium text-fg" : ""}`}>{tien(gia)}</span>
     </div>
   );
 }

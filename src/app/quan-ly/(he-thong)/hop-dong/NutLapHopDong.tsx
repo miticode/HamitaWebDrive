@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { duLieuFormHopDongAction, type DuLieuFormHopDong } from "../../actionsHopDong";
 import { FormHopDongMoi } from "./moi/FormHopDongMoi";
+import { BieuTuong } from "../BieuTuong";
 
 /**
  * Nút "Lập hợp đồng" mở một CỬA SỔ ngay trên trang danh sách — anh yêu cầu
@@ -89,9 +90,19 @@ export function NutLapHopDong() {
             }`}
           >
             <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-4">
-              <div>
-                <p className="eyebrow">Hợp đồng mới</p>
-                <h2 className="mt-1 font-display text-xl leading-snug font-semibold">Lập hợp đồng</h2>
+              <div className="flex items-center gap-3">
+                {/* Ô biểu tượng mang sắc hợp đồng, y như đầu trang (`BieuTuongTrang`). */}
+                <span
+                  aria-hidden
+                  data-sac="hop-dong"
+                  className="grid size-10 shrink-0 place-items-center rounded-xl bg-[var(--sac-nhat)] text-[var(--sac)] [&>svg]:size-[22px]"
+                >
+                  <BieuTuong href="/quan-ly/hop-dong" />
+                </span>
+                <div>
+                  <p className="eyebrow">Hợp đồng mới</p>
+                  <h2 className="mt-1 font-display text-xl leading-snug font-semibold">Lập hợp đồng</h2>
+                </div>
               </div>
               <button
                 type="button"
@@ -103,8 +114,13 @@ export function NutLapHopDong() {
               </button>
             </div>
 
-            {/* Ruột cuộn riêng: form dài hơn màn hình, nền phía sau đã khoá cuộn. */}
-            <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-5">
+            {/*
+              Ruột cuộn riêng: form dài hơn màn hình, nền phía sau đã khoá cuộn.
+              KHÔNG có lề dưới: thanh dính đáy của form tính vị trí từ mép trong
+              lề, nên `pb-5` làm nó lơ lửng cách đáy 20px và chữ của form trôi
+              lộ ra bên dưới (đo 21/12/2026).
+            */}
+            <div className="min-h-0 flex-1 overflow-y-auto px-5">
               {loi && (
                 <p className="mt-4 rounded-md border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">
                   {loi}

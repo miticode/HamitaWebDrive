@@ -70,6 +70,8 @@ export function KhoiDauViec({
   return (
         <Khung
           ten="Đầu việc"
+          sac="viec"
+          bieuTuong="/quan-ly/cong-viec"
           chu="Việc tự sinh theo bảng giá hạng mục của từng dịch vụ, kèm tiền công người làm nhận. Ô bên phải không hỏi việc đó là việc gì — nó hỏi người làm phải có mặt ở buổi chụp nào, và quyết định việc hiện lên lịch ngày nào."
         >
           {viecGoiY.length === 0 ? (
@@ -134,7 +136,10 @@ export function KhoiDauViec({
                     )}
 
                     <span className="ml-auto shrink-0 tabular-nums text-fg-muted">
-                      {tien(Math.round(v.donGia * v.soLuong))}
+                      {/* Tiền công là TIỀN — xanh lá như mọi con số tiền khác (nguyên tắc 70). */}
+                      <span data-sac="tien" className="font-medium text-[var(--sac)]">
+                        {tien(Math.round(v.donGia * v.soLuong))}
+                      </span>
                       {han && <span className="ml-2 text-fg-faint">hạn {ngayVN(han)}</span>}
                     </span>
                   </div>

@@ -92,6 +92,8 @@ export function KhoiLichChup({
   return (
         <Khung
           ten="Lịch chụp"
+          sac="lich"
+          bieuTuong="/quan-ly/lich"
           chu="Mỗi buổi quay/chụp một dòng. Chưa biết ngày thì cứ chọn loại buổi và để trống ngày — buổi vẫn được lưu."
         >
           {ngayChupChuaCoLich.length > 0 && (

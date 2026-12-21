@@ -712,7 +712,7 @@ export function FormHopDongMoi({
 
       {/* ── Bước 1: khách và thông tin hợp đồng ───────────────────────── */}
       <div className={buoc === 1 ? "grid gap-5" : "hidden"}>
-      <Khung ten="Khách hàng">
+      <Khung ten="Khách hàng" sac="khach" bieuTuong="/quan-ly/khach-hang">
         {khachCu ? (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-md bg-bg-soft px-3.5 py-3 text-sm">
             <span>
@@ -832,7 +832,7 @@ export function FormHopDongMoi({
       </Khung>
 
       {/* ── Hợp đồng ──────────────────────────────────────────────────── */}
-      <Khung ten="Hợp đồng">
+      <Khung ten="Hợp đồng" sac="hop-dong" bieuTuong="/quan-ly/hop-dong">
         <div className="grid gap-3 sm:grid-cols-2">
           <O
             nhan="Tên ghi trên hợp đồng"
@@ -898,7 +898,7 @@ export function FormHopDongMoi({
 
       {/* ── Bước 2: dịch vụ và tiền ───────────────────────────────────── */}
       <div className={buoc === 2 ? "grid gap-5" : "hidden"}>
-      <Khung ten="Dịch vụ, trang phục, sản phẩm">
+      <Khung ten="Dịch vụ, trang phục, sản phẩm" sac="dich-vu" bieuTuong="/quan-ly/dich-vu">
         <ChonDichVu dichVu={dichVu} luotDung={luotDung} onChon={themDong} />
 
         {dong.length === 0 ? (
@@ -911,7 +911,7 @@ export function FormHopDongMoi({
               <div
                 key={i}
                 ref={i === dong.length - 1 ? dongCuoi : null}
-                className="rounded-md border border-line p-3"
+                className="rounded-md border border-[var(--sac-vien)] p-3"
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   {/*
@@ -926,7 +926,12 @@ export function FormHopDongMoi({
                     Form SỬA hợp đồng vốn đã có ô này; chỉ form lập mới thiếu —
                     hai form lệch nhau, và cái hỏng lại là cái dùng nhiều hơn.
                   */}
-                  <div className="min-w-0">
+                  {/*
+                    `flex-1`: thiếu nó thì khối co về bề rộng mặc định của ô
+                    nhập (~200px) và tên gói bị cắt — đo 21/12/2026 trong cửa sổ
+                    lập hợp đồng: "Gói tiệc cưới 2 ngày BASI".
+                  */}
+                  <div className="min-w-0 flex-1 basis-60">
                     <input
                       value={d.tenDV}
                       onChange={(e) => doiDong(i, { tenDV: e.target.value })}
@@ -1052,7 +1057,9 @@ export function FormHopDongMoi({
                     </O>
                   )}
                   <O nhan="Thành tiền">
-                    <p className="input flex items-center tabular-nums">{tien(Math.round(d.donGia * d.soLuong))}</p>
+                    <p data-sac="tien" className="input flex items-center font-medium text-[var(--sac)] tabular-nums">
+                      {tien(Math.round(d.donGia * d.soLuong))}
+                    </p>
                   </O>
                 </div>
 
@@ -1079,7 +1086,8 @@ export function FormHopDongMoi({
           </div>
         )}
 
-        <div className="mt-4 grid gap-2 border-t border-line pt-3 text-sm sm:max-w-sm">
+        {/* Bảng cộng tiền là TIỀN — mang sắc xanh lá dù nằm trong khung dịch vụ. */}
+        <div data-sac="tien" className="mt-4 grid gap-2 rounded-md bg-[var(--sac-nhat)] p-3 text-sm sm:max-w-sm">
           <Hang ten="Tiền hàng" gia={thanhTien} />
           <div className="flex items-center justify-between gap-3">
             <span className="text-fg-muted">Khuyến mãi</span>
@@ -1091,7 +1099,7 @@ export function FormHopDongMoi({
               className="input w-40 text-right tabular-nums"
             />
           </div>
-          <Hang ten="Tổng tiền" gia={tongTien} dam />
+          <Hang ten="Tổng tiền" gia={tongTien} dam sac />
           <Hang ten="Đã thu" gia={daThu} />
           <Hang ten="Còn lại" gia={tongTien - daThu} dam />
         </div>
@@ -1100,6 +1108,8 @@ export function FormHopDongMoi({
       {/* ── Cọc ───────────────────────────────────────────────────────── */}
       <Khung
         ten="Tiền cọc"
+        sac="tien"
+        bieuTuong="/quan-ly/phieu-thu"
         chu={
           laQuanLy
             ? "Anh chị là quản lý nên phiếu ghi thẳng là đã thu."
@@ -1306,7 +1316,7 @@ export function FormHopDongMoi({
           */}
           <span className="text-sm">
             <span className="text-fg-muted">Tổng tiền </span>
-            <b className="tabular-nums">{tien(tongTien)}đ</b>
+            <b data-sac="tien" className="text-[var(--sac)] tabular-nums">{tien(tongTien)}đ</b>
             {daThu > 0 && (
               <span className="text-fg-muted">
                 {" · còn lại "}
@@ -1358,10 +1368,11 @@ export function FormHopDongMoi({
 /** Tên bước sau, hiện trên nút "… →" ở thanh dưới. */
 const TEN_BUOC: Record<number, string> = { 1: "Dịch vụ", 2: "Lịch chụp" };
 
+/* Mỗi bước mang sắc của thứ CHÍNH nó hỏi (nguyên tắc 70) — khách xanh dương, dịch vụ tím, lịch chàm. */
 const BUOC = [
-  { so: 1, ten: "Khách", chu: "Khách hàng & thông tin hợp đồng" },
-  { so: 2, ten: "Dịch vụ", chu: "Dịch vụ, trang phục & tiền cọc" },
-  { so: 3, ten: "Lịch chụp", chu: "Lịch chụp, mã album & đầu việc" },
+  { so: 1, ten: "Khách", chu: "Khách hàng & thông tin hợp đồng", sac: "khach" },
+  { so: 2, ten: "Dịch vụ", chu: "Dịch vụ, trang phục & tiền cọc", sac: "dich-vu" },
+  { so: 3, ten: "Lịch chụp", chu: "Lịch chụp, mã album & đầu việc", sac: "lich" },
 ] as const;
 
 /**
@@ -1391,18 +1402,23 @@ function ThanhBuoc({
             onClick={() => onChon(b.so)}
             aria-current={dangMo ? "step" : undefined}
             title={b.chu}
+            data-sac={b.sac}
             className={`flex min-w-0 flex-1 flex-col items-center gap-1 rounded-md border px-2 py-2 text-center transition sm:flex-row sm:gap-2.5 sm:px-3 sm:py-2.5 sm:text-left ${
               dangMo
-                ? "border-accent bg-accent-soft"
-                : "border-line bg-bg-raised hover:border-line-strong"
+                ? "border-[var(--sac)] bg-[var(--sac-nhat)]"
+                : "border-line bg-bg-raised hover:border-[var(--sac-vien)]"
             }`}
           >
+            {/*
+              Chữ trên nền sắc đặc dùng `text-bg-raised`, không `text-white` —
+              bản tối sắc là màu sáng (nguyên tắc 70).
+            */}
             <span
               className={`flex size-6 shrink-0 items-center justify-center rounded-full text-xs tabular-nums ${
                 dangMo
-                  ? "bg-accent font-medium text-white"
+                  ? "bg-[var(--sac)] font-medium text-bg-raised"
                   : xong[b.so]
-                    ? "bg-accent-soft text-accent"
+                    ? "bg-[var(--sac-nhat)] font-semibold text-[var(--sac)]"
                     : "bg-bg-soft text-fg-faint"
               }`}
             >
@@ -1410,7 +1426,7 @@ function ThanhBuoc({
               {xong[b.so] && !dangMo ? "✓" : b.so}
             </span>
             <span className="min-w-0">
-              <span className={`block text-sm whitespace-nowrap ${dangMo ? "font-medium text-accent" : ""}`}>
+              <span className={`block text-sm whitespace-nowrap ${dangMo ? "font-medium text-[var(--sac)]" : ""}`}>
                 {b.ten}
               </span>
               <span className={`hidden truncate text-xs sm:block ${dangMo ? "text-fg-muted" : "text-fg-faint"}`}>{b.chu}</span>
