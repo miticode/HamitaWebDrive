@@ -234,7 +234,7 @@ function CuaSoChon({
 
   /* Chip nhóm nhỏ hơn chip loại một bậc — hàng dưới là lọc PHỤ của hàng trên. */
   const chipNhom = (bat: boolean) =>
-    `rounded-full border px-2.5 py-0.5 text-xs transition ${
+    `shrink-0 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs transition ${
       bat
         ? "border-[var(--sac)] bg-[var(--sac-nhat)] font-semibold text-[var(--sac)]"
         : "border-line text-fg-muted hover:border-[var(--sac)] hover:text-fg"
@@ -284,8 +284,9 @@ function CuaSoChon({
             </button>
           </div>
 
-          <div className="mt-3 flex flex-wrap gap-2">
-            <div className="relative min-w-0 flex-1 basis-56">
+          {/* Một hàng cả trên điện thoại: nút rớt xuống dòng riêng là mất 50px của danh sách. */}
+          <div className="mt-3 flex gap-2">
+            <div className="relative min-w-0 flex-1">
               <svg
                 viewBox="0 0 24 24"
                 aria-hidden
@@ -322,15 +323,20 @@ function CuaSoChon({
               Quyền khớp sẵn: `loaiDuocSua` cho quản trị và sale sửa cả ba
               loại, mà đó cũng đúng là nhóm được lập hợp đồng.
             */}
-            <button type="button" className="btn" onClick={() => setTaoMoi(true)}>
-              Tạo mục mới
+            <button type="button" className="btn shrink-0" onClick={() => setTaoMoi(true)}>
+              <span className="sm:hidden">+ Mới</span>
+              <span className="max-sm:hidden">Tạo mục mới</span>
             </button>
           </div>
 
           {/* Chip chỉ có nghĩa khi đang DUYỆT; đang tìm thì tìm khắp cả ba loại. */}
           {!dangTim && (
             <>
-              <div className="mt-3 flex flex-wrap items-center gap-1.5">
+              {/*
+                Điện thoại: mỗi hàng chip là MỘT hàng vuốt ngang (như trang Lịch
+                chụp) — hàng nhóm xuống ba dòng thì danh sách bắt đầu ở nửa màn.
+              */}
+              <div className="-mx-5 mt-3 flex items-center gap-1.5 overflow-x-auto px-5 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
                 {LOAI_DICH_VU.map((l) => {
                   const soMuc = dichVu.filter((d) => d.loai === l).length;
                   return (
@@ -339,7 +345,7 @@ function CuaSoChon({
                       type="button"
                       onClick={() => doiLoai(l)}
                       aria-pressed={loai === l}
-                      className={`rounded-full border px-3 py-1 text-xs transition ${
+                      className={`shrink-0 whitespace-nowrap rounded-full border px-3 py-1 text-xs transition ${
                         loai === l
                           ? "border-[var(--sac)] bg-[var(--sac-nhat)] font-semibold text-[var(--sac)]"
                           : "border-line-strong bg-bg-raised text-fg-muted hover:border-[var(--sac)] hover:text-fg"
@@ -352,7 +358,7 @@ function CuaSoChon({
               </div>
 
               {cacNhom.length > 1 && (
-                <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                <div className="-mx-5 mt-2 flex items-center gap-1.5 overflow-x-auto px-5 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
                   <button
                     type="button"
                     onClick={() => { setNhom(null); setHien(MOI_LAN); }}
