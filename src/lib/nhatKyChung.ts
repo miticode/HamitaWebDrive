@@ -66,6 +66,9 @@ export type HanhDong =
   | "chot-ky-luong"
   | "mo-lai-ky-luong"
   | "sua-tien-luong"
+  | "ghi-thuong-phat"
+  | "xoa-thuong-phat"
+  | "sua-luong-cung"
   | "giao-dau-viec"
   | "doi-trang-thai-viec"
   | "sua-lich-chup"
@@ -194,6 +197,9 @@ export const CHU_HANH_DONG: Record<HanhDong, string> = {
   "chot-ky-luong": "Chốt kỳ lương",
   "mo-lai-ky-luong": "Mở lại kỳ lương",
   "sua-tien-luong": "Sửa tạm ứng / đã thanh toán",
+  "ghi-thuong-phat": "Ghi thưởng / phạt",
+  "xoa-thuong-phat": "Xoá thưởng / phạt",
+  "sua-luong-cung": "Sửa lương cứng",
   "them-khoan-chi": "Ghi khoản chi",
   "duyet-khoan-chi": "Duyệt khoản chi",
   "xoa-khoan-chi": "Xoá khoản chi",

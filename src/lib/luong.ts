@@ -1,5 +1,6 @@
 import { getPrisma } from "@/lib/db";
 import { motDongMoiNgay } from "@/lib/chamCong";
+import { kiemDanhGia, kiemLuongCung, type DuLieuDanhGia } from "@/lib/danhGiaChung";
 
 /**
  * TÍNH LƯƠNG — thêm 13/11/2026 (`KE-HOACH-CRM.md` đợt 5).
@@ -463,4 +464,175 @@ export async function tienTheoNgay(maNV: string, nam: number, thang: number): Pr
       phat: dong.reduce((s, d) => s + d.phat, 0),
     },
   };
+}
+
+/* ────────────────────────────────────────────────────────────────────────
+   GHI THƯỞNG / PHẠT VÀ SỬA LƯƠNG CỨNG — anh yêu cầu 21/12/2026.
+
+   Trước đó web chỉ đọc hai thứ này từ AppSheet. KHÔNG tự tính lại bảng lương
+   sau khi ghi: kỳ đang mở có thể là kỳ đã trả tiền (11/2026 đang mở mà đã trả
+   110 triệu), tự tính lại là đổi số của một kỳ đã trả mà không ai bấm. Trang
+   nhắc quản lý bấm "Tính lại kỳ này" — cùng nếp với nút sẵn có.
+   ──────────────────────────────────────────────────────────────────────── */
+
+/** Kỳ đã có bảng lương chưa, đã chốt chưa — để chặn và để nhắc tính lại. */
+async function trangThaiKy(ky: string): Promise<{ daCo: boolean; daChot: boolean }> {
+  const k = await getPrisma().kyLuong.findFirst({ where: { maAppSheet: ky }, select: { daChot: true } });
+  return { daCo: !!k, daChot: !!k?.daChot };
+}
+
+/**
+ * Ghi một khoản thưởng/phạt vào kỳ `nam`/`thang`.
+ *
+ * Kỳ ĐÃ CHỐT thì từ chối: bảng lương kỳ đó không tính lại được nữa, ghi vào
+ * là một khoản nằm trong sổ mà không bao giờ vào lương — đúng thứ sinh ra
+ * chuyện "em được thưởng sao không thấy".
+ */
+export async function themDanhGia(
+  nam: number,
+  thang: number,
+  du: DuLieuDanhGia,
+): Promise<{ loi: string } | { ok: true; id: string; canTinhLai: boolean }> {
+  const kq = kiemDanhGia(du);
+  if ("loi" in kq) return kq;
+
+  const ky = maKy(nam, thang);
+  const tt = await trangThaiKy(ky);
+  if (tt.daChot) return { loi: `Kỳ ${ky} đã chốt — mở lại kỳ rồi mới ghi thêm được.` };
+
+  const prisma = getPrisma();
+  /* Mã phải là của một người CÓ THẬT, viết đúng như trong bảng Nhân viên. */
+  const nv = await prisma.nhanVien.findFirst({
+    where: { maNV: { equals: kq.maNV, mode: "insensitive" } },
+    select: { maNV: true },
+  });
+  if (!nv?.maNV) return { loi: "Không tìm thấy nhân viên này." };
+
+  const d = await prisma.danhGia.create({
+    data: {
+      maNV: nv.maNV,
+      ngay: kq.ngay,
+      loai: kq.loai,
+      dienGiai: kq.dienGiai,
+      mucTien: kq.mucTien,
+      soLan: kq.soLan,
+      soTien: kq.soTien,
+      ghiChu: kq.ghiChu || null,
+      kyLuong: ky,
+    },
+    select: { id: true },
+  });
+  return { ok: true, id: d.id, canTinhLai: tt.daCo };
+}
+
+/**
+ * Xoá một khoản ghi nhầm. CHỈ khoản ghi trên web (khoản chép từ AppSheet xoá ở
+ * đây thì lần đồng bộ sau nó quay lại), và CHỈ khi kỳ chưa chốt.
+ */
+export async function xoaDanhGia(
+  id: string,
+): Promise<{ loi: string } | { ok: true; canTinhLai: boolean; maNV: string | null; soTien: number; ky: string | null }> {
+  const prisma = getPrisma();
+  const d = await prisma.danhGia.findUnique({
+    where: { id },
+    select: { bamAppSheet: true, kyLuong: true, maNV: true, soTien: true },
+  });
+  if (!d) return { loi: "Khoản này không còn." };
+  if (d.bamAppSheet) return { loi: "Khoản này chép từ AppSheet — xoá ở đây thì lần đồng bộ sau nó quay lại." };
+
+  const tt = await trangThaiKy(d.kyLuong ?? "");
+  if (tt.daChot) return { loi: `Kỳ ${d.kyLuong} đã chốt — mở lại kỳ rồi mới xoá được.` };
+
+  await prisma.danhGia.delete({ where: { id } });
+  return { ok: true, canTinhLai: tt.daCo, maNV: d.maNV, soTien: d.soTien, ky: d.kyLuong };
+}
+
+/** Một dòng thưởng/phạt để hiện trên trang lương. */
+export type DongDanhGia = {
+  id: string;
+  maNV: string | null;
+  ngay: string | null;
+  loai: string | null;
+  dienGiai: string | null;
+  mucTien: number | null;
+  soLan: number | null;
+  soTien: number;
+  ghiChu: string | null;
+  /** Ghi trên web thì xoá được; chép từ AppSheet thì không. */
+  tuWeb: boolean;
+};
+
+/** Mọi khoản thưởng/phạt của một kỳ — cùng phép lọc với `tinhThuKyLuong`. */
+export async function docDanhGiaKy(nam: number, thang: number): Promise<DongDanhGia[]> {
+  const ds = await getPrisma().danhGia.findMany({
+    where: { kyLuong: maKy(nam, thang), matBenAppSheet: null },
+    orderBy: [{ ngay: "desc" }, { taoLuc: "desc" }],
+    select: {
+      id: true, maNV: true, ngay: true, loai: true, dienGiai: true,
+      mucTien: true, soLan: true, soTien: true, ghiChu: true, bamAppSheet: true,
+    },
+  });
+  return ds.map(({ bamAppSheet, ...d }) => ({ ...d, tuWeb: !bamAppSheet }));
+}
+
+/** Một người đang làm, kèm lương cứng đang được dùng để tính lương. */
+export type DongLuongCung = {
+  id: string;
+  maNV: string;
+  ten: string;
+  phongBan: string | null;
+  /** Số quản lý đã khai ở bảng Nhân viên. null = chưa khai. */
+  daKhai: number | null;
+  /** Lương cứng kỳ gần nhất trong lịch sử lương — máy dùng khi chưa khai. */
+  lichSu: { soTien: number; ky: string | null } | null;
+};
+
+/**
+ * Lương cứng của mọi người ĐANG LÀM và CÓ MÃ nhân viên (không mã thì không
+ * chấm công, không có lương). Cùng thứ tự ưu tiên với `tinhThuKyLuong`: số đã
+ * khai đè lên lịch sử.
+ */
+export async function docLuongCung(): Promise<DongLuongCung[]> {
+  const prisma = getPrisma();
+  const [nv, ls] = await Promise.all([
+    prisma.nhanVien.findMany({
+      where: { dangLam: true, maNV: { not: null } },
+      select: { id: true, maNV: true, ten: true, phongBan: true, luongCung: true },
+      orderBy: [{ phongBan: "asc" }, { ten: "asc" }],
+    }),
+    prisma.luongNhanVien.findMany({
+      where: { matBenAppSheet: null, luongCung: { gt: 0 } },
+      select: { maNV: true, luongCung: true, kyLuong: true },
+      orderBy: [{ nam: "desc" }, { thang: "desc" }],
+    }),
+  ]);
+  const ganNhat = new Map<string, { soTien: number; ky: string | null }>();
+  for (const l of ls) {
+    const k = (l.maNV ?? "").trim().toLowerCase();
+    if (k && !ganNhat.has(k)) ganNhat.set(k, { soTien: l.luongCung, ky: l.kyLuong });
+  }
+  return nv.map((n) => ({
+    id: n.id,
+    maNV: n.maNV!,
+    ten: n.ten,
+    phongBan: n.phongBan,
+    daKhai: n.luongCung,
+    lichSu: ganNhat.get(n.maNV!.trim().toLowerCase()) ?? null,
+  }));
+}
+
+/** Sửa lương cứng một người. null = xoá số đã khai, quay về lấy theo lịch sử. */
+export async function suaLuongCung(
+  nhanVienId: string,
+  v: number | null,
+): Promise<{ loi: string } | { ok: true; truoc: number | null; sau: number | null; ten: string }> {
+  const kq = kiemLuongCung(v);
+  if ("loi" in kq) return kq;
+
+  const prisma = getPrisma();
+  const n = await prisma.nhanVien.findUnique({ where: { id: nhanVienId }, select: { luongCung: true, ten: true } });
+  if (!n) return { loi: "Không tìm thấy nhân viên này." };
+
+  await prisma.nhanVien.update({ where: { id: nhanVienId }, data: { luongCung: kq.luongCung } });
+  return { ok: true, truoc: n.luongCung, sau: kq.luongCung, ten: n.ten };
 }

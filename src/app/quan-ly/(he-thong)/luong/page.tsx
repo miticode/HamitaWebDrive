@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { getPrisma } from "@/lib/db";
-import { MUI_GIO, tien } from "@/lib/constants";
+import { MUI_GIO, homNayStudio, tien } from "@/lib/constants";
 import { batBuocDangNhap, laQuanTri } from "@/lib/phienNhanVien";
 import { khoaCuaToi, tenNV, tenTheoMaNV } from "@/lib/hopDongMayChu";
-import { maKy, tienTheoNgay } from "@/lib/luong";
+import { docDanhGiaKy, docLuongCung, maKy, tienTheoNgay } from "@/lib/luong";
 import { TienTungNgay } from "./TienTungNgay";
 import { NutChotKy, NutTinhLuong, SuaTien } from "./NutLuong";
+import { NutGhiThuongPhat, NutXoaThuongPhat, SuaLuongCung } from "./ThuongPhat";
 import { Bang, Hang, O, type CotBang } from "../_ui/Bang";
 
 export const dynamic = "force-dynamic";
@@ -31,6 +32,25 @@ const COT = {
   conLai: { ten: "Còn lại", phai: true },
   suaTay: { ten: "Sửa tay", phai: true, rong: true },
 } satisfies Record<string, CotBang>;
+
+/* Bảng thưởng/phạt của kỳ — chỉ quản lý (21/12/2026). */
+const COT_TP = {
+  ngay: { ten: "Ngày", lop: "whitespace-nowrap" },
+  nhanVien: { ten: "Nhân viên", chinh: true },
+  lyDo: { ten: "Lý do", lop: "min-w-48" },
+  soTien: { ten: "Số tiền", phai: true },
+  viec: { ten: "", phai: true, rong: true },
+} satisfies Record<string, CotBang>;
+
+/* Bảng lương cứng — chỉ quản lý (21/12/2026). */
+const COT_LC = {
+  nhanVien: { ten: "Nhân viên", chinh: true },
+  dangDung: { ten: "Lương cứng đang dùng", phai: true },
+  sua: { ten: "", phai: true, rong: true },
+} satisfies Record<string, CotBang>;
+
+/** "2026-12-09" → "09/12". */
+const ngayNgan = (s: string | null) => (s ? `${s.slice(8, 10)}/${s.slice(5, 7)}` : "—");
 
 type Props = { searchParams: Promise<{ ky?: string }> };
 
@@ -91,7 +111,7 @@ export default async function LuongPage({ searchParams }: Props) {
   const khoaToi = khoaCuaToi(nguoi);
 
   const prisma = getPrisma();
-  const [kyLuong, dong, bangTen, tienNgay] = await Promise.all([
+  const [kyLuong, dong, bangTen, tienNgay, danhGia, luongCung] = await Promise.all([
     prisma.kyLuong.findFirst({ where: { maAppSheet: ky } }),
     prisma.luongNhanVien.findMany({
       where: {
@@ -109,6 +129,9 @@ export default async function LuongPage({ searchParams }: Props) {
     }),
     tenTheoMaNV(),
     khoaToi ? tienTheoNgay(khoaToi, nam, thang) : null,
+    /* Thưởng/phạt và lương cứng: số nhạy cảm, chỉ đọc khi là quản lý. */
+    quanTri ? docDanhGiaKy(nam, thang) : [],
+    quanTri ? docLuongCung() : [],
   ]);
 
   const daChot = !!kyLuong?.daChot;
@@ -244,9 +267,117 @@ export default async function LuongPage({ searchParams }: Props) {
           <span className="text-fg-muted">đã thanh toán</span> máy không tính được — phải nhập tay, và
           tính lại kỳ cũng không xoá chúng.
           <br />
-          Người chưa khai lương cứng trong mục Nhân viên thì lương tháng ra 0 — khai
-          rồi bấm &ldquo;Tính lại kỳ này&rdquo;.
+          Người chưa khai lương cứng thì lương tháng ra 0 — khai ở bảng{" "}
+          <a href="#luong-cung" className="underline underline-offset-2">Lương cứng</a> bên dưới rồi bấm
+          &ldquo;Tính lại kỳ này&rdquo;.
         </p>
+      )}
+
+      {/*
+        THƯỞNG / PHẠT CỦA KỲ — anh yêu cầu 21/12/2026. Trước đó web chỉ đọc
+        bảng này từ AppSheet; tắt AppSheet là bảng lương mất hẳn thưởng/phạt.
+      */}
+      {quanTri && (
+        <section className="mt-10">
+          <div className="flex flex-wrap items-baseline justify-between gap-3">
+            <h2 className="font-display text-xl font-medium">
+              Thưởng / phạt tháng {String(thang).padStart(2, "0")}/{nam}
+              {danhGia.length > 0 && (
+                <span className="ml-2 text-sm font-normal text-fg-muted tabular-nums">
+                  thưởng {tien(danhGia.filter((d) => d.loai !== "Phạt").reduce((s, d) => s + d.soTien, 0))}đ · phạt{" "}
+                  {tien(danhGia.filter((d) => d.loai === "Phạt").reduce((s, d) => s + d.soTien, 0))}đ
+                </span>
+              )}
+            </h2>
+            {daChot ? (
+              <span className="text-xs text-fg-muted">Kỳ đã chốt — mở lại kỳ mới ghi thêm được.</span>
+            ) : (
+              <NutGhiThuongPhat
+                nam={nam}
+                thang={thang}
+                homNay={homNayStudio()}
+                nhanVien={luongCung.map((n) => ({ maNV: n.maNV, ten: n.ten }))}
+              />
+            )}
+          </div>
+          <Bang lop="mt-3" cot={Object.values(COT_TP)} trong="Kỳ này chưa có khoản thưởng/phạt nào.">
+            {danhGia.map((d) => {
+              const phat = d.loai === "Phạt";
+              return (
+                <Hang key={d.id} lop="align-top">
+                  <O cot={COT_TP.ngay} lop="tabular-nums text-fg-muted">{ngayNgan(d.ngay)}</O>
+                  <O cot={COT_TP.nhanVien} lop="whitespace-nowrap">
+                    {tenNV(bangTen, d.maNV) ?? d.maNV ?? "—"}
+                  </O>
+                  <O cot={COT_TP.lyDo}>
+                    {d.dienGiai ?? "—"}
+                    {(d.soLan ?? 1) !== 1 && d.mucTien != null && (
+                      <span className="block text-xs text-fg-faint tabular-nums">
+                        {tien(d.mucTien)}đ × {d.soLan} lần
+                      </span>
+                    )}
+                    {d.ghiChu && <span className="block text-xs text-fg-faint">{d.ghiChu}</span>}
+                    {!d.tuWeb && <span className="block text-xs text-fg-faint">chép từ AppSheet</span>}
+                  </O>
+                  <O cot={COT_TP.soTien} lop={`tabular-nums font-medium ${phat ? "text-amber-800" : "text-emerald-700"}`}>
+                    {phat ? "−" : "+"}
+                    {tien(d.soTien)}đ
+                  </O>
+                  <O cot={COT_TP.viec}>
+                    {d.tuWeb && !daChot && (
+                      <NutXoaThuongPhat
+                        id={d.id}
+                        moTa={`${phat ? "phạt" : "thưởng"} ${tien(d.soTien)}đ của ${tenNV(bangTen, d.maNV) ?? d.maNV}`}
+                      />
+                    )}
+                  </O>
+                </Hang>
+              );
+            })}
+          </Bang>
+        </section>
+      )}
+
+      {/*
+        LƯƠNG CỨNG — anh yêu cầu 21/12/2026. Đặt ở trang này chứ không ở trang
+        Nhân viên: trang đó sale cũng xem được, còn lương chỉ quản lý.
+      */}
+      {quanTri && (
+        <section id="luong-cung" className="mt-10 scroll-mt-20">
+          <h2 className="font-display text-xl font-medium">Lương cứng</h2>
+          <p className="mt-1 text-xs leading-relaxed text-fg-muted">
+            Lương một tháng đủ công. Người chưa khai thì web lấy lương cứng của kỳ lương gần nhất. Sửa xong
+            bấm &ldquo;Tính lại kỳ này&rdquo; để bảng lương kỳ đang mở dùng số mới — kỳ đã chốt giữ nguyên.
+          </p>
+          <Bang lop="mt-3" cot={Object.values(COT_LC)} trong="Chưa có nhân viên đang làm nào có mã nhân viên.">
+            {luongCung.map((n) => (
+              <Hang key={n.id} lop="align-top">
+                <O cot={COT_LC.nhanVien} lop="whitespace-nowrap">
+                  {n.ten}
+                  {n.phongBan && <span className="block text-xs text-fg-faint">{n.phongBan}</span>}
+                </O>
+                <O cot={COT_LC.dangDung} lop="tabular-nums">
+                  {n.daKhai !== null ? (
+                    <>
+                      <span className="font-medium">{tien(n.daKhai)}đ</span>
+                      <span className="block text-xs text-fg-faint">đã khai</span>
+                    </>
+                  ) : n.lichSu ? (
+                    <>
+                      {tien(n.lichSu.soTien)}đ
+                      <span className="block text-xs text-fg-faint">theo kỳ {n.lichSu.ky ?? "gần nhất"}</span>
+                    </>
+                  ) : (
+                    <span className="text-amber-800">chưa có — lương tháng ra 0</span>
+                  )}
+                </O>
+                <O cot={COT_LC.sua}>
+                  <SuaLuongCung id={n.id} daKhai={n.daKhai} ten={n.ten} />
+                </O>
+              </Hang>
+            ))}
+          </Bang>
+        </section>
       )}
     </div>
   );

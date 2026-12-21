@@ -12,7 +12,16 @@ import {
   kiemDon,
   type DuLieuDon,
 } from "@/lib/donTuChung";
-import { chotKyLuong, luuKyLuong, moLaiKyLuong, suaTienTay } from "@/lib/luong";
+import {
+  chotKyLuong,
+  luuKyLuong,
+  moLaiKyLuong,
+  suaLuongCung,
+  suaTienTay,
+  themDanhGia,
+  xoaDanhGia,
+} from "@/lib/luong";
+import type { DuLieuDanhGia } from "@/lib/danhGiaChung";
 
 /**
  * Đơn từ và lương — đợt 5 (`KE-HOACH-CRM.md`).
@@ -22,6 +31,7 @@ import { chotKyLuong, luuKyLuong, moLaiKyLuong, suaTienTay } from "@/lib/luong";
  *   huỷ đơn       chỉ người gửi, và chỉ khi đơn còn "Đang tạo"
  *   duyệt đơn     CHỈ quản lý
  *   tính / chốt lương, sửa tạm ứng   CHỈ quản lý
+ *   ghi / xoá thưởng phạt, lương cứng CHỈ quản lý (21/12/2026)
  *
  * Quyền kiểm ở ĐÂY mỗi lượt gọi — server action là một đường mạng công khai
  * (nguyên tắc 3).
@@ -201,6 +211,70 @@ export async function suaTienLuongAction(
     hanhDong: "sua-tien-luong",
     doiTuong: "LuongNhanVien",
     doiTuongId: id,
+  });
+  revalidatePath("/quan-ly/luong");
+  return { ok: true };
+}
+
+/* ── Thưởng / phạt và lương cứng (21/12/2026) ─────────────────────────── */
+
+export async function themDanhGiaAction(
+  nam: number,
+  thang: number,
+  du: DuLieuDanhGia,
+): Promise<{ loi: string } | { ok: true; canTinhLai: boolean }> {
+  const nguoi = await quanLy();
+  if (!nguoi) return { loi: "Chỉ quản lý mới ghi được thưởng/phạt." };
+
+  const kq = await themDanhGia(nam, thang, du);
+  if ("loi" in kq) return kq;
+
+  await ghiNhatKy({
+    nguoi: { id: nguoi.id, ten: nguoi.ten },
+    hanhDong: "ghi-thuong-phat",
+    doiTuong: "DanhGia",
+    doiTuongId: kq.id,
+    chiTiet: { ky: `${thang}/${nam}`, maNV: du.maNV, loai: du.loai, soTien: Math.round(du.mucTien * du.soLan), lyDo: du.dienGiai },
+  });
+  revalidatePath("/quan-ly/luong");
+  return { ok: true, canTinhLai: kq.canTinhLai };
+}
+
+export async function xoaDanhGiaAction(id: string): Promise<{ loi: string } | { ok: true; canTinhLai: boolean }> {
+  const nguoi = await quanLy();
+  if (!nguoi) return { loi: "Chỉ quản lý mới xoá được thưởng/phạt." };
+
+  const kq = await xoaDanhGia(id);
+  if ("loi" in kq) return kq;
+
+  await ghiNhatKy({
+    nguoi: { id: nguoi.id, ten: nguoi.ten },
+    hanhDong: "xoa-thuong-phat",
+    doiTuong: "DanhGia",
+    doiTuongId: id,
+    chiTiet: { ky: kq.ky, maNV: kq.maNV, soTien: kq.soTien },
+  });
+  revalidatePath("/quan-ly/luong");
+  return { ok: true, canTinhLai: kq.canTinhLai };
+}
+
+export async function suaLuongCungAction(
+  nhanVienId: string,
+  luongCung: number | null,
+): Promise<{ loi: string } | { ok: true }> {
+  const nguoi = await quanLy();
+  if (!nguoi) return { loi: "Chỉ quản lý mới sửa được lương cứng." };
+
+  const kq = await suaLuongCung(nhanVienId, luongCung);
+  if ("loi" in kq) return kq;
+
+  /* Lương là số nhạy cảm — ghi cả số cũ lẫn số mới để tra ngược được. */
+  await ghiNhatKy({
+    nguoi: { id: nguoi.id, ten: nguoi.ten },
+    hanhDong: "sua-luong-cung",
+    doiTuong: "NhanVien",
+    doiTuongId: nhanVienId,
+    chiTiet: { ten: kq.ten, truoc: kq.truoc, sau: kq.sau },
   });
   revalidatePath("/quan-ly/luong");
   return { ok: true };
