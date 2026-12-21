@@ -1,6 +1,7 @@
 "use client";
 
 import type { MaAlbum } from "@/lib/maAlbum";
+import { bienMa } from "@/lib/sacMaAlbum";
 import { Khung } from "../ChonDichVu";
 
 /*
@@ -51,12 +52,26 @@ export function KhoiMaAlbum({
               onClick={() => doiMa(m.ma)}
               title={m.nghia ? `${m.ma} — ${m.nghia}` : m.ma}
               aria-pressed={chon}
-              className={`min-h-8 rounded-full border px-2.5 text-xs tracking-wide transition ${
+              /*
+                Mỗi mã mang MÀU NHÓM của nó (`sacMaAlbum.ts`, nguyên tắc 70) —
+                cùng màu viên mã trên thẻ album, nên lập xong mở trang album ra
+                là nhận ngay. Đã chọn thì NỀN ĐẶC màu mã + dấu ✓ (không chỉ đổi
+                màu — người không phân biệt màu vẫn thấy); chưa chọn thì chữ màu
+                mã trên nền trắng. Chữ trên nền đặc `text-bg-raised`, không
+                `text-white`: bản tối màu mã là màu sáng.
+              */
+              style={bienMa(m.ma)}
+              className={`mau-ma flex min-h-8 items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium tracking-wide transition ${
                 chon
-                  ? "border-transparent bg-fg text-bg"
-                  : "border-line-strong bg-bg-raised text-fg-muted hover:border-accent hover:text-fg"
+                  ? "border-[var(--ma)] bg-[var(--ma)] text-bg-raised"
+                  : "border-line-strong bg-bg-raised text-[var(--ma)] hover:border-[var(--ma)]"
               }`}
             >
+              {chon ? (
+                <span aria-hidden>✓</span>
+              ) : (
+                <span aria-hidden className="size-1.5 rounded-full bg-[var(--ma-cham)]" />
+              )}
               {m.ma}
             </button>
           );
