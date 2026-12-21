@@ -208,7 +208,12 @@ export function LuoiLich({
               type="button"
               onClick={() => chonNgay(ngay)}
               aria-pressed={dangChon}
-              className={`min-h-32 cursor-pointer border-t border-line px-0.5 pt-1.5 pb-2 text-left transition sm:min-h-24 sm:border-t-0 sm:p-1.5 ${
+              /*
+                `flex flex-col justify-start`: thẻ <button> mặc định căn nội dung
+                vào GIỮA theo chiều dọc — ô cao 138px mà ít buổi thì số ngày tụt
+                xuống giữa ô, mỗi ô một độ cao (đo 22/12/2026).
+              */
+              className={`flex min-h-32 cursor-pointer flex-col justify-start border-t border-line px-0.5 pt-1.5 pb-2 text-left transition sm:min-h-24 sm:border-t-0 sm:p-1.5 ${
                 dangChon
                   ? "bg-[var(--sac-nhat,var(--accent-soft))] ring-2 ring-[var(--sac,var(--accent))] ring-inset"
                   : "bg-bg-raised hover:bg-bg-soft"
