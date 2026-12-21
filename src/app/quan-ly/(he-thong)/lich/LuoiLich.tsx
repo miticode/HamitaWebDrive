@@ -172,7 +172,12 @@ export function LuoiLich({
 
   return (
     <>
-      <div className="mt-5 grid grid-cols-7 gap-px overflow-hidden rounded-md border border-line bg-line">
+      {/*
+        Trên điện thoại lưới TRÀN HAI MÉP màn hình (bù lề `px-5` của main) — thêm
+        40px cho bảy cột, mỗi ô rộng ~53px thay vì ~47px. Anh yêu cầu 22/12/2026
+        "lịch chụp ở mobile rộng to và dễ nhìn".
+      */}
+      <div className="mt-4 grid grid-cols-7 gap-px overflow-hidden border-y border-line bg-line max-sm:-mx-5 sm:mt-5 sm:rounded-md sm:border-x">
         {THU.map((t) => (
           /* Hàng thứ trong tuần mang sắc "lịch" (chàm) — nguyên tắc 70. */
           <div key={t} className="bg-[var(--sac-nhat,var(--bg-soft))] px-1 py-1.5 text-center text-[11px] font-semibold text-[var(--sac,var(--fg-muted))] sm:text-xs">

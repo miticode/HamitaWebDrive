@@ -345,10 +345,20 @@ export default async function LichPage({ searchParams }: Props) {
   const nay = homNay();
 
   return (
-    <div>
-      <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
-        <div>
-          <h1 className="flex items-center gap-3.5 font-display text-[1.75rem] font-medium">
+    /*
+      ĐIỆN THOẠI: MỞ TRANG LÀ THẤY LỊCH — anh yêu cầu 22/12/2026 ("hiện tại phải
+      kéo xuống dưới"). Đo trước khi sửa ở màn 375×812: lưới bắt đầu ở 739px,
+      tức gần hết màn hình là tiêu đề, khung chép AppSheet và bộ lọc xuống
+      dòng thành bốn hàng.
+
+      `flex-col` để dời được khung chép AppSheet XUỐNG CUỐI trên điện thoại
+      bằng `order` — vẫn MỘT bản, không gọi database hai lần. Trên máy tính
+      thứ tự giữ y như cũ.
+    */
+    <div className="flex flex-col">
+      <div className="flex items-center justify-between gap-x-3 gap-y-2 sm:flex-wrap sm:items-end sm:gap-x-4">
+        <div className="min-w-0">
+          <h1 className="flex items-center gap-2.5 font-display text-2xl font-medium sm:gap-3.5 sm:text-[1.75rem]">
             <BieuTuongTrang />
             Lịch chụp{" "}
             <span className="rounded-full bg-[var(--sac-nhat)] px-2.5 py-0.5 text-base font-semibold text-[var(--sac)] tabular-nums">
@@ -365,19 +375,23 @@ export default async function LichPage({ searchParams }: Props) {
         */}
         {quanTri && <NutThemViecLich ngayGoiY={nay} />}
       </div>
-      <BangDongBo quanTri={laQuanTri(nguoi)} />
+      <div className="max-sm:order-last">
+        <BangDongBo quanTri={laQuanTri(nguoi)} />
+      </div>
 
-      <ThanhLoc lop="mt-5">
+      <ThanhLoc lop="mt-4 sm:mt-5">
         {/*
           HAI HÀNG, chia theo hai câu hỏi khác nhau: hàng trên là "xem tháng nào,
           kiểu gì", hàng dưới là "lọc loại buổi nào". Gộp một hàng thì mười mấy
           thứ nối đuôi nhau và nút sang tháng lẫn vào giữa đám chip loại.
         */}
         <HangLoc>
-          <span className="mr-2 inline-flex items-center gap-1">
+          <span className="inline-flex items-center gap-1 sm:mr-2">
             <Link href={link({ thang: doiThang(thang, -1) })} className="btn px-3" aria-label="Tháng trước">‹</Link>
-            <span className="min-w-32 text-center font-medium tabular-nums">
-              Tháng {String(thangSo).padStart(2, "0")}/{nam}
+            {/* Chữ "Tháng" giấu trên điện thoại để cả hàng nằm gọn một dòng. */}
+            <span className="min-w-20 text-center font-medium tabular-nums sm:min-w-32">
+              <span className="max-sm:sr-only">Tháng </span>
+              {String(thangSo).padStart(2, "0")}/{nam}
             </span>
             <Link href={link({ thang: doiThang(thang, 1) })} className="btn px-3" aria-label="Tháng sau">›</Link>
           </span>
@@ -390,14 +404,19 @@ export default async function LichPage({ searchParams }: Props) {
           <NganLoc />
           {/* Công tắc kiểu xem — từ 15/11/2026 hiện ở mọi cỡ, vì lưới chạy được cả trên điện thoại. */}
           <ChipLoc href={link({ xem: "" })} bat={xem === "luoi"}>
-            Lưới tháng
+            Lưới<span className="max-sm:hidden"> tháng</span>
           </ChipLoc>
           <ChipLoc href={link({ xem: "ds" })} bat={xem === "ds"}>
             Danh sách
           </ChipLoc>
         </HangLoc>
 
-        <HangLoc>
+        {/*
+          Chip loại buổi: trên điện thoại MỘT hàng vuốt ngang thay vì xuống ba
+          dòng — lọc loại là việc thỉnh thoảng mới làm, không đáng đẩy lịch
+          xuống cả trăm pixel.
+        */}
+        <HangLoc lop="max-sm:-mx-3 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:px-3 max-sm:pb-0.5 max-sm:[scrollbar-width:none]">
           <ChipLoc href={link({ loai: "" })} bat={!loai}>
             Mọi loại
           </ChipLoc>
