@@ -251,14 +251,26 @@ export function LuoiLich({
                 )}
               </span>
               <span className="mt-1 block space-y-[3px] sm:mt-0.5 sm:space-y-0.5">
-                {cua.slice(0, CHIP_DIEN_THOAI).map((l, k) => (
-                  <span
-                    key={l.id}
-                    className={`chip-lich ${LOP_NHOM[nhomCuaBuoi(l)]} ${k >= CHIP_MOI_O ? "sm:hidden" : ""}`}
-                  >
+                {cua.slice(0, CHIP_MOI_O).map((l) => (
+                  <span key={l.id} className={`chip-lich ${LOP_NHOM[nhomCuaBuoi(l)]}`}>
                     {l.tieuDe || l.tenKhach || l.loai || "—"}
                   </span>
                 ))}
+                {/*
+                  Buổi thứ 4–5 chỉ cho điện thoại. Giấu bằng KHUNG BỌC, không đặt
+                  `sm:hidden` thẳng lên chip: `.chip-lich` viết ngoài @layer nên
+                  `display: block` của nó thắng lớp tiện ích — đo 22/12/2026 thì
+                  máy tính vẫn hiện đủ 5 buổi.
+                */}
+                {cua.length > CHIP_MOI_O && (
+                  <span className="block space-y-[3px] sm:hidden">
+                    {cua.slice(CHIP_MOI_O, CHIP_DIEN_THOAI).map((l) => (
+                      <span key={l.id} className={`chip-lich ${LOP_NHOM[nhomCuaBuoi(l)]}`}>
+                        {l.tieuDe || l.tenKhach || l.loai || "—"}
+                      </span>
+                    ))}
+                  </span>
+                )}
               </span>
             </button>
           );
