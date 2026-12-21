@@ -967,6 +967,20 @@ trên localhost dù `isSecureContext` bằng true. Nên mọi nhánh khay chia s
 bao giờ chạy trong lúc thử. **Đừng kết luận "máy này không hỗ trợ khay" từ nó** —
 em đã kết luận sai đúng kiểu đó và bỏ lọt lỗi ở nguyên tắc 46.
 
+**Kiểm toàn bộ ngày 21/12/2026 — hai bẫy rút ra.**
+- *Bấm dừng phải hỏi `signal.aborted`, không hỏi tên lỗi.* Lỗi huỷ đi qua dòng
+  chảy file nén (`client-zip`) rồi mới tới `catch`, và `blob()` ném ra lỗi KHÁC
+  tên `AbortError` — bản cũ hiện chữ đỏ "Chưa tải được" khi khách tự dừng. Cùng
+  lỗi ở iPhone từ đợt thứ hai (đợt đó chạy từ `luuDotDaSan`, không từ `batDau`).
+- *Kiểm khay chia sẻ TRƯỚC khi tải.* iPhone không có khay (Zalo, iOS cũ) từng
+  tải hết đợt đầu — 20 tấm, ~30 MB 4G — rồi mới báo không lưu được. Nay thử
+  bằng tệp giả một byte như `TaiFileNen`.
+- *Cách thử không làm bẩn số liệu:* chặn `HTMLAnchorElement.prototype.click`
+  để ghi lại thẻ tải mà không lưu tệp; giả `fetch` cho `/api/download` khi chỉ
+  cần thử giao diện (Response giả PHẢI có `content-length`, thiếu là `client-zip`
+  báo lỗi — lỗi của đồ giả, không phải của web). Lượt tải thật nào cũng cộng
+  `luotTai`: ghi số gốc trước, trừ đúng số lượt sau.
+
 **45. Trang quản lý: từ 1536px thì TRANG KHÔNG CUỘN, chỉ lưới thẻ album cuộn.**
 Studio yêu cầu 07/09/2026. Mọi thứ còn lại trên trang đều là thứ phải luôn nhìn
 thấy — khung kho ảnh trên Drive, ô "Tạo link mới", cây lọc theo tháng, khung
