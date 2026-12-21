@@ -83,6 +83,8 @@ export default async function ChiTietHopDongPage({ params }: Props) {
         lich: {
           where: { matBenAppSheet: null },
           orderBy: [{ ngay: { sort: "asc", nulls: "last" } }, { taoLuc: "asc" }],
+          /* Đếm việc của từng buổi để nút "Bỏ" biết mà hỏi lại — xem `KhoiLich`. */
+          include: { _count: { select: { congViec: true } } },
         },
         /*
           ĐẦU VIỆC CỦA HỢP ĐỒNG — anh yêu cầu 20/11/2026 ("trong phần chi tiết
@@ -654,6 +656,7 @@ export default async function ChiTietHopDongPage({ params }: Props) {
             /* Database giữ MỐC, form chỉ cần biết có hay không — xem `DongLichSua`. */
             daGiaoVay: l.daGiaoVay !== null,
             daGuiAnhGoc: l.daGuiAnhGoc !== null,
+            soViec: l._count.congViec,
           }))}
         />
       </section>

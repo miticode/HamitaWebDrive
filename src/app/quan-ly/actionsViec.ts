@@ -104,6 +104,14 @@ export async function giaoViecAction(
   }
   if (!quanTri && !ma) return { loi: "Chỉ quản lý mới gỡ người khỏi việc được." };
   /*
+    Việc ĐÃ XONG thì không gỡ người — anh duyệt 21/12/2026. Lương sản phẩm
+    cộng tiền công theo người làm; gỡ tên khỏi một việc đã xong là tiền công
+    ấy không còn chảy vào lương của ai. Muốn đổi thì mở lại việc trước.
+  */
+  if (!ma && daDanhDauXong(viec.trangThai)) {
+    return { loi: "Việc này đã xong — gỡ người thì không ai được tính tiền công. Mở lại việc trước rồi hãy gỡ." };
+  }
+  /*
     Nhận ra người theo MÃ hoặc TÊN ĐĂNG NHẬP — học viên chưa có mã vẫn nhận
     được việc (anh chốt 14/11). Vẫn phải là người CÒN LÀM: giao việc cho người
     đã nghỉ là việc treo mãi không ai làm.
@@ -118,8 +126,14 @@ export async function giaoViecAction(
     return { loi: "Không tìm thấy nhân viên đang làm nào khớp." };
   }
 
-  await prisma.congViec.update({
-    where: { id },
+  /*
+    GHI CÓ ĐIỀU KIỆN cho người thường — 21/12/2026. Hai người cùng thấy một
+    việc chưa giao, cùng bấm nhận: bản cũ đọc rồi ghi, nên người bấm sau đè
+    tên người bấm trước mà không ai hay. Nay chỉ ghi nếu người phụ trách VẪN
+    là người lúc nãy đọc được; có ai chen vào thì báo lại.
+  */
+  const daGhi = await prisma.congViec.updateMany({
+    where: { id, ...(quanTri ? {} : { nguoiPhuTrachMaNV: viec.nguoiPhuTrachMaNV }) },
     data: {
       nguoiPhuTrachMaNV: ma || null,
       /*
@@ -127,9 +141,19 @@ export async function giaoViecAction(
         làm": để nguyên thì bảng nói một đằng (có tên người) mà cột trạng thái
         nói một nẻo (chưa giao).
       */
-      trangThai: ma && viec.trangThai === "Chưa giao việc" ? "Đang làm" : viec.trangThai,
+      /*
+        Gỡ người khỏi việc đang làm thì trả về "Chưa giao việc" — việc không
+        tên ai mà vẫn "Đang làm" là chính cái lệch vừa sửa (xem dưới).
+      */
+      trangThai:
+        ma && viec.trangThai === "Chưa giao việc"
+          ? "Đang làm"
+          : !ma && viec.trangThai === "Đang làm"
+            ? "Chưa giao việc"
+            : viec.trangThai,
     },
   });
+  if (daGhi.count === 0) return { loi: "Vừa có người khác nhận việc này trước — tải lại trang để xem." };
 
   await ghiNhatKy({
     nguoi: { id: nguoi.id, ten: nguoi.ten },
@@ -164,9 +188,32 @@ export async function doiTrangThaiViecAction(
   }
   if (!quanTri && daDanhDauXong(viec.trangThai)) return { loi: LOI_DA_XONG };
 
-  await prisma.congViec.update({
-    where: { id },
+  /*
+    VIỆC CHƯA CÓ NGƯỜI THÌ KHÔNG "ĐANG LÀM" HAY "ĐÃ LÀM" ĐƯỢC — anh duyệt
+    21/12/2026 sau bản soát quy trình.
+
+    Lỗ cũ: ô trạng thái mở cho cả việc chưa giao, nên bấm thẳng "Đã làm" là
+    ra một việc xong mà không tên ai — tiền công không vào lương người nào,
+    còn người thường bấm nhầm thì bị khoá luôn (xem `daDanhDauXong`).
+
+    Người thường bấm trạng thái trên việc chưa giao thì hiểu là NHẬN VIỆC VỀ
+    MÌNH — đúng ý "ai rảnh thì nhận" — nên ghi tên họ vào luôn. Quản lý thì
+    phải chọn người trước: họ hay đổi trạng thái hộ người khác, tự ghi tên
+    quản lý vào là sai người nhận tiền.
+  */
+  const chuaCoNguoi = !viec.nguoiPhuTrachMaNV;
+  let nhanVe: string | null = null;
+  if (chuaCoNguoi && trangThai !== "Chưa giao việc") {
+    if (quanTri) return { loi: "Việc này chưa có người làm — chọn người ở ô bên trái trước." };
+    nhanVe = khoaCuaToi(nguoi);
+    if (!nhanVe) return { loi: "Tài khoản này chưa có mã nhân viên nên chưa nhận việc được — nhờ quản lý giao giúp." };
+  }
+
+  /* Có điều kiện như ở `giaoViecAction` — hai người cùng nhận một việc chưa giao. */
+  const daGhi = await prisma.congViec.updateMany({
+    where: { id, ...(quanTri ? {} : { nguoiPhuTrachMaNV: viec.nguoiPhuTrachMaNV }) },
     data: {
+      ...(nhanVe ? { nguoiPhuTrachMaNV: nhanVe } : {}),
       trangThai,
       /*
         Ngày hoàn thành ghi khi chuyển sang "Đã làm", và XOÁ khi mở lại việc —
@@ -175,6 +222,7 @@ export async function doiTrangThaiViecAction(
       ngayHoanThanh: trangThai === "Đã làm" ? (viec.ngayHoanThanh ?? homNay()) : null,
     },
   });
+  if (daGhi.count === 0) return { loi: "Vừa có người khác nhận việc này trước — tải lại trang để xem." };
 
   /*
     Kéo trạng thái BUỔI CHỤP theo — anh báo 25/11/2026: bốn thợ đều bấm xong
@@ -191,7 +239,12 @@ export async function doiTrangThaiViecAction(
     doiTuong: "CongViec",
     doiTuongId: id,
     /* Ghi cả chữ buổi vừa nhảy sang, để sau này lần ra ai làm nó đổi. */
-    chiTiet: { viec: viec.loai ?? "", trangThai, ...(buoiMoi ? { buoiChup: buoiMoi } : {}) },
+    chiTiet: {
+      viec: viec.loai ?? "",
+      trangThai,
+      ...(nhanVe ? { tuNhan: nhanVe } : {}),
+      ...(buoiMoi ? { buoiChup: buoiMoi } : {}),
+    },
   });
   revalidatePath("/quan-ly/cong-viec");
   if (buoiMoi) {

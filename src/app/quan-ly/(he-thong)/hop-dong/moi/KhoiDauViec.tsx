@@ -17,8 +17,8 @@ import { Khung } from "../ChonDichVu";
   chỉ cần mười.
 
   BA CHỖ ĐỔI SO VỚI BẢN CŨ, đều là đổi cách LẤY dữ liệu chứ không đổi hành vi:
-  trước đây khối đọc thẳng mảng `lich`, nay nhận `soBuoi`, `ngayBuoi(i)` và
-  `nhanLich(i)`. Nhận cả mảng lịch vào đây thì khối này phải biết hình dạng
+  trước đây khối đọc thẳng mảng `lich`, nay nhận `dsBuoi` (từ 21/12/2026 —
+  trước đó là `soBuoi`, `ngayBuoi(i)`, `nhanLich(i)` theo vị trí). Nhận cả mảng lịch vào đây thì khối này phải biết hình dạng
   một dòng lịch, trong khi nó chỉ cần đếm và hỏi ngày.
 
   Ngoài ba chỗ đó, mã giữ y nguyên: lớp CSS, chữ, thứ tự, chú thích.
@@ -32,11 +32,17 @@ export type ViecGoiY = {
   soLuong: number;
   thoiHan: string;
   tenDV: string;
-  /** Buổi thứ mấy TRONG LỊCH của cả hợp đồng, đếm từ 0. null = hậu kỳ. */
-  buoi: number | null;
+  /**
+   * `uid` của dòng lịch (xem `DongLichForm`), null = hậu kỳ. Trước 21/12/2026
+   * là vị trí đếm từ 0 — bỏ một dòng lịch là mọi việc phía sau lệch buổi.
+   */
+  buoi: string | null;
 };
 
+/** `buoi` là `uid` dòng lịch, "" = làm sau. */
 export type ViecTay = { loai: string; donGia: string; buoi: string };
+/** Một buổi trong ô chọn: căn cước, chữ hiện ("Buổi 2 · nhà trai 24/11"), ngày. */
+export type BuoiChon = { uid: string; nhan: string; ngay: string };
 
 export function KhoiDauViec({
   viecGoiY,
@@ -45,10 +51,8 @@ export function KhoiDauViec({
   setBuoiViec,
   viecTay,
   setViecTay,
-  soBuoi,
-  ngayBuoi,
+  dsBuoi,
   buoiCua,
-  nhanLich,
 }: {
   viecGoiY: ViecGoiY[];
   boViec: Set<string>;
@@ -56,15 +60,13 @@ export function KhoiDauViec({
   setBuoiViec: Dispatch<SetStateAction<Map<string, string>>>;
   viecTay: ViecTay[];
   setViecTay: Dispatch<SetStateAction<ViecTay[]>>;
-  /** Số dòng lịch — ô chọn buổi chỉ hiện khi từ hai buổi trở lên. */
-  soBuoi: number;
-  /** Ngày của buổi thứ `i`, để tính hạn hiện bên phải mỗi dòng việc. */
-  ngayBuoi: (i: number) => string;
+  /** Các buổi trong lịch, đúng thứ tự — ô chọn buổi chỉ hiện khi từ hai buổi trở lên. */
+  dsBuoi: BuoiChon[];
   /** Buổi thật sự của một việc: người lập đổi rồi thì theo họ, chưa thì theo bảng giá. */
-  buoiCua: (v: { khoa: string; buoi: number | null }) => number | null;
-  /** Chữ trên ô chọn buổi: "Buổi 2 · nhà trai 24/11". */
-  nhanLich: (i: number) => string;
+  buoiCua: (v: { khoa: string; buoi: string | null }) => string | null;
 }) {
+  const soBuoi = dsBuoi.length;
+  const ngayBuoi = (uid: string) => dsBuoi.find((b) => b.uid === uid)?.ngay ?? "";
   return (
         <Khung
           ten="Đầu việc"
@@ -116,16 +118,16 @@ export function KhoiDauViec({
                     */}
                     {soBuoi >= 2 && (
                       <select
-                        value={b === null ? "" : String(b)}
+                        value={b ?? ""}
                         onChange={(e) => setBuoiViec((cu) => new Map(cu).set(v.khoa, e.target.value))}
                         disabled={bo}
                         className="input w-full py-1 text-xs sm:w-auto sm:min-w-[11rem]"
                         title="Người làm việc này có mặt ở buổi chụp nào — quyết định nó hiện lên lịch ngày nào"
                       >
                         <option value="">— Làm sau, không ra buổi —</option>
-                        {Array.from({ length: soBuoi }).map((_, i) => (
-                          <option key={i} value={i}>
-                            {nhanLich(i)}
+                        {dsBuoi.map((x) => (
+                          <option key={x.uid} value={x.uid}>
+                            {x.nhan}
                           </option>
                         ))}
                       </select>
@@ -182,9 +184,9 @@ export function KhoiDauViec({
                         className="input w-full py-1 text-xs sm:w-auto sm:min-w-[11rem]"
                       >
                         <option value="">— Làm sau, không ra buổi —</option>
-                        {Array.from({ length: soBuoi }).map((_, k) => (
-                          <option key={k} value={k}>
-                            {nhanLich(k)}
+                        {dsBuoi.map((x) => (
+                          <option key={x.uid} value={x.uid}>
+                            {x.nhan}
                           </option>
                         ))}
                       </select>
@@ -207,7 +209,7 @@ export function KhoiDauViec({
                 setViecTay((ds) => [
                   ...ds,
                   /* Gắn sẵn buổi đầu: việc thêm tay gần như luôn là việc hiện trường. */
-                  { loai: "", donGia: "", buoi: soBuoi > 0 ? "0" : "" },
+                  { loai: "", donGia: "", buoi: dsBuoi[0]?.uid ?? "" },
                 ])
               }
               className="btn btn-gon mt-2"

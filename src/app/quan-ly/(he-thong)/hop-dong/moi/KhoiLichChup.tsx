@@ -5,6 +5,46 @@ import type { DongLichMoi } from "@/lib/hopDongChung";
 import { Khung, O } from "../ChonDichVu";
 
 /*
+  MỖI DÒNG LỊCH MANG CĂN CƯỚC RIÊNG — sửa 21/12/2026 sau bản soát quy trình.
+
+  Trước đó mọi thứ trỏ vào lịch bằng VỊ TRÍ: dòng dịch vụ thứ i giữ "các dòng
+  lịch từ vị trí X", đầu việc giữ "buổi số 2". Bỏ một dòng lịch là mọi vị trí
+  phía sau dồn lên một nấc — đo trên web thật: bỏ buổi "Chụp hình cổng" thì
+  việc ảnh cổng nhảy sang nhà gái, việc Vu Quy nhảy sang nhà trai, việc Tân
+  Hôn rơi khỏi lịch. Lưu lúc đó là thợ bị xếp sai ngày.
+
+  Giờ trỏ bằng `uid`, không bao giờ đổi. Dòng do một gói sinh ra còn ghi
+  `chu` (uid dòng dịch vụ) và `k` (buổi thứ mấy của gói) — gói tìm lại buổi
+  của mình theo hai thứ đó, nên dòng khác thêm bớt thế nào cũng không lệch.
+
+  Ba trường này CHỈ SỐNG TRONG FORM, bóc ra trước khi gửi lên máy chủ.
+*/
+export type DongLichForm = DongLichMoi & { uid: string; chu?: string; k?: number };
+
+let dem = 0;
+export const taoUid = () => `u${++dem}-${Math.random().toString(36).slice(2, 8)}`;
+
+/** Bóc ba trường chỉ form dùng trước khi gửi lên máy chủ. */
+export const boPhanForm = (l: DongLichForm): DongLichMoi => ({
+  ngay: l.ngay,
+  gio: l.gio,
+  loai: l.loai,
+  lyDoTrong: l.lyDoTrong,
+  ghiChu: l.ghiChu,
+  hienThi: l.hienThi,
+});
+
+export const dongLichTrang = (loai: string): DongLichForm => ({
+  uid: taoUid(),
+  ngay: "",
+  gio: "",
+  loai,
+  lyDoTrong: "",
+  ghiChu: "",
+  hienThi: "",
+});
+
+/*
   KHỐI LỊCH CHỤP trong form lập hợp đồng — tách khỏi FormHopDongMoi 22/11/2026.
 
   Khối sạch nhất của bước ba: chỉ sáu thứ từ cha, và cả sáu đều là dữ liệu
@@ -19,9 +59,10 @@ export function KhoiLichChup({
   dsLyDo,
   loaiDau,
   ngayChupChuaCoLich,
+  soViecCuaBuoi,
 }: {
-  lich: DongLichMoi[];
-  setLich: Dispatch<SetStateAction<DongLichMoi[]>>;
+  lich: DongLichForm[];
+  setLich: Dispatch<SetStateAction<DongLichForm[]>>;
   /** Loại buổi để đổ vào ô chọn, đọc từ bảng LoaiBuoi. */
   dsLoai: readonly { ten: string; maAlbum: string | null }[];
   /** Lý do một buổi chưa có ngày — "Khách chưa chốt ngày", "Đã hoãn"… */
@@ -30,7 +71,24 @@ export function KhoiLichChup({
   loaiDau: string;
   /** Ngày chụp đã gõ ở dòng dịch vụ mà lịch chưa có — để bấm lấy sang một lượt. */
   ngayChupChuaCoLich: string[];
+  /** Bao nhiêu đầu việc đang trỏ vào buổi này — để nút Bỏ hỏi lại. */
+  soViecCuaBuoi: (uid: string) => number;
 }) {
+  const boBuoi = (l: DongLichForm) => {
+    /*
+      Bỏ buổi đang có việc thì HỎI LẠI — 21/12/2026. Việc không mất, nhưng
+      chuyển về "Làm sau, không ra buổi": không ai thấy nó trên lịch ngày nào.
+    */
+    const n = soViecCuaBuoi(l.uid);
+    if (
+      n > 0 &&
+      !window.confirm(
+        `Buổi này đang có ${n} đầu việc. Bỏ buổi thì các việc đó chuyển về “Làm sau, không ra buổi” — không hiện ở ngày nào trên lịch.\n\nVẫn bỏ buổi?`,
+      )
+    )
+      return;
+    setLich((ds) => ds.filter((x) => x.uid !== l.uid));
+  };
   return (
         <Khung
           ten="Lịch chụp"
@@ -43,7 +101,7 @@ export function KhoiLichChup({
               onClick={() =>
                 setLich((ds) => [
                   ...ds,
-                  ...ngayChupChuaCoLich.map((ngay) => ({ ngay, gio: "", loai: loaiDau, lyDoTrong: "", ghiChu: "", hienThi: "" })),
+                  ...ngayChupChuaCoLich.map((ngay) => ({ ...dongLichTrang(loaiDau), ngay })),
                 ])
               }
             >
@@ -54,7 +112,7 @@ export function KhoiLichChup({
           <div className="grid gap-3">
             {lich.map((l, i) => (
               <div
-                key={i}
+                key={l.uid}
                 className={`grid gap-3 rounded-lg ${
                   l.ngay ? "" : "border border-amber-300 bg-amber-50 p-3"
                 }`}
@@ -97,7 +155,7 @@ export function KhoiLichChup({
                   />
                 </O>
                 <div className="flex items-end">
-                  <button type="button" className="btn btn-danger" onClick={() => setLich((ds) => ds.filter((_, j) => j !== i))}>
+                  <button type="button" className="btn btn-danger" onClick={() => boBuoi(l)}>
                     Bỏ
                   </button>
                 </div>
@@ -142,7 +200,7 @@ export function KhoiLichChup({
           <button
             type="button"
             className="btn mt-3"
-            onClick={() => setLich((ds) => [...ds, { ngay: "", gio: "", loai: loaiDau, lyDoTrong: "", ghiChu: "", hienThi: "" }])}
+            onClick={() => setLich((ds) => [...ds, dongLichTrang(loaiDau)])}
           >
             Thêm dòng lịch
           </button>

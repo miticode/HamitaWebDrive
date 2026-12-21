@@ -217,7 +217,26 @@ export function KhoiLich({
             <button
               type="button"
               className="btn btn-danger"
-              onClick={() => setDong((ds) => ds.filter((_, j) => j !== i))}
+              onClick={() => {
+                /*
+                  BUỔI ĐANG CÓ VIỆC THÌ HỎI LẠI — anh duyệt 21/12/2026.
+
+                  Bỏ buổi là xoá dòng lịch; việc gắn vào nó KHÔNG mất (khoá
+                  ngoại `SetNull`) nhưng rơi khỏi lịch: không còn hiện ở ngày
+                  nào, thợ đã nhận cũng không thấy nữa. Trước đó nút này bỏ
+                  ngay không hỏi — mà cách người ta hay "dời ngày" nhất lại là
+                  bỏ dòng cũ, thêm dòng mới, đúng đường làm rơi việc.
+                */
+                const n = d.id ? (d.soViec ?? 0) : 0;
+                if (
+                  n > 0 &&
+                  !window.confirm(
+                    `Buổi này đang có ${n} đầu việc. Bỏ buổi thì các việc đó không còn hiện ở ngày nào trên lịch (vẫn nằm trong hợp đồng).\n\nMuốn dời ngày thì sửa ô Ngày của buổi này thay vì bỏ dòng.\n\nVẫn bỏ buổi?`,
+                  )
+                )
+                  return;
+                setDong((ds) => ds.filter((_, j) => j !== i));
+              }}
             >
               Bỏ
             </button>

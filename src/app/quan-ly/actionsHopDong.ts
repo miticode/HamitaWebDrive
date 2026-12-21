@@ -24,6 +24,7 @@ import { docTaiKhoan } from "@/lib/studioNoiBo";
 import { lapHopDongMoi, maNguoiLap, type NguoiLap } from "@/lib/taoHopDong";
 import {
   LY_DO_TRONG_NGAY,
+  laNgayThat,
   ngayVN,
   type DuLieuHopDongMoi,
   type DuLieuPhieuThu,
@@ -112,6 +113,40 @@ export async function timKhachAction(tuKhoa: string): Promise<KhachTim[]> {
     tinh: k.tinh,
     soHopDong: k._count.hopDong,
   }));
+}
+
+/**
+ * Khách đã có số điện thoại này chưa — form "khách mới" hỏi ngay lúc gõ.
+ *
+ * Anh yêu cầu 21/12/2026 ("báo trùng số điện thoại luôn"). Lúc lập, máy chủ
+ * thấy số đã có thì GẮN HỢP ĐỒNG VÀO NHÀ CŨ (`lapHopDongMoi` — tránh hai hồ
+ * sơ một người), và bỏ qua cái tên vừa gõ. Đúng khi đó là khách quay lại;
+ * sai hẳn khi người lập gõ nhầm một chữ số và trúng số của nhà khác. Trước
+ * đây cả hai trường hợp đều lặng im, nên báo ra để người lập tự nhìn tên.
+ *
+ * Tra ĐÚNG như máy chủ tra lúc lưu (`maAppSheet` = số), thêm cột
+ * `soDienThoai` cho chín số đang trùng trong bảng khách (đo 21/12).
+ */
+export async function khachTheoSoAction(
+  so: string,
+): Promise<(KhachTim & { /** true = lưu là gắn vào nhà này; false = lưu sẽ tạo thêm một hồ sơ trùng số. */ ganVao: boolean }) | null> {
+  if (!(await nguoiDuocLap())) return null;
+  const sach = so.replace(/[^\d+]/g, "");
+  if (sach.length < 8 || sach.length > 15) return null;
+  const prisma = getPrisma();
+  const chon = { id: true, ten: true, soDienThoai: true, tinh: true, _count: { select: { hopDong: true } } } as const;
+  /* Tra `maAppSheet` TRƯỚC — đó đúng là nhà máy chủ sẽ gắn hợp đồng vào. */
+  const theoMa = await prisma.khachHang.findUnique({ where: { maAppSheet: sach }, select: chon });
+  const k = theoMa ?? (await prisma.khachHang.findFirst({ where: { soDienThoai: sach }, select: chon }));
+  if (!k) return null;
+  return {
+    id: k.id,
+    ten: k.ten,
+    soDienThoai: k.soDienThoai,
+    tinh: k.tinh,
+    soHopDong: k._count.hopDong,
+    ganVao: !!theoMa,
+  };
 }
 
 export async function lapHopDongAction(
@@ -448,6 +483,11 @@ export type DongLichSua = {
   */
   daGiaoVay: boolean;
   daGuiAnhGoc: boolean;
+  /**
+   * Số đầu việc đang gắn vào buổi này — CHỈ ĐỂ FORM ĐỌC, server bỏ qua.
+   * Có nó thì nút "Bỏ" hỏi lại trước khi gỡ một buổi đang có việc (21/12/2026).
+   */
+  soViec?: number;
 };
 
 /**
@@ -478,7 +518,8 @@ export async function luuLichAction(
     const loaiBuoi = String(d.loai ?? "").trim();
     /* Dòng trống trơn thì bỏ; có loại buổi mà chưa có ngày thì GIỮ — xem `kiemHopDongMoi`. */
     if (!ngay && !loaiBuoi) continue;
-    if (ngay && !/^\d{4}-\d{2}-\d{2}$/.test(ngay)) return { loi: `Ngày của dòng ${i + 1} chưa đúng.` };
+    /* `laNgayThat` chứ không chỉ kiểm khuôn — "2026-02-30" đúng khuôn mà không có thật. */
+    if (ngay && !laNgayThat(ngay)) return { loi: `Ngày của dòng ${i + 1} chưa đúng.` };
     /* Giờ KHÔNG bắt buộc — 1.454 buổi cũ đều không có giờ, bắt buộc là chặn mọi lần sửa. */
     const gio = String(d.gio ?? "").trim();
     if (gio && !/^([01]\d|2[0-3]):[0-5]\d$/.test(gio)) return { loi: `Giờ của dòng ${i + 1} chưa đúng.` };

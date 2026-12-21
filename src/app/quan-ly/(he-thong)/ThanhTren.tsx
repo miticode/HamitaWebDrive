@@ -57,6 +57,13 @@ export function ThanhTren({
     Tên thật của trang con đã nằm ở tiêu đề ngay bên dưới (KhungTrang).
   */
   const laTrangCon = !!khu && khu.href !== "/quan-ly" && duongDan !== khu.href;
+  /*
+    Đuôi "/moi" và "/sua" thì GỌI ĐÚNG TÊN — anh duyệt 21/12/2026. Trang lập
+    hợp đồng trước đó ghi "Hợp đồng › Chi tiết" như thể đang xem một hợp đồng
+    có sẵn. Hai đuôi này là chữ cố định do mình đặt, không phải mã cuid, nên
+    gọi tên được mà không phải đoán gì.
+  */
+  const tenTrangCon = /\/moi$/.test(duongDan) ? "Tạo mới" : /\/sua$/.test(duongDan) ? "Sửa" : "Chi tiết";
 
   const chuCai = ten.trim().slice(0, 1).toUpperCase() || "?";
 
@@ -93,7 +100,7 @@ export function ThanhTren({
             <span className="text-fg-faint" aria-hidden>
               ›
             </span>
-            <span className="shrink-0 font-medium">Chi tiết</span>
+            <span className="shrink-0 font-medium">{tenTrangCon}</span>
           </>
         )}
         {khu?.href === "/quan-ly" && <span className="font-medium">Tổng quan</span>}

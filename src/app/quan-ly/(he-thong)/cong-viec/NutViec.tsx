@@ -150,8 +150,17 @@ export function NutViec({
           className={`input btn-gon w-auto min-w-28 font-medium ${MAU_TRANG_THAI[tt] ?? ""}`}
         >
           {tt === "" && <option value="">— {trangThai ?? "chưa rõ"} —</option>}
+          {/*
+            Việc chưa có người: quản lý không chọn được "Đang làm"/"Đã làm"
+            (máy chủ từ chối — xem `doiTrangThaiViecAction`), nên làm mờ luôn ở
+            đây. Người thường thì vẫn chọn được: với họ đó là NHẬN VIỆC VỀ MÌNH.
+          */}
           {TRANG_THAI_VIEC.map((t) => (
-            <option key={t} value={t}>
+            <option
+              key={t}
+              value={t}
+              disabled={quanTri && !nguoiPhuTrachMaNV && t !== "Chưa giao việc"}
+            >
               {t}
             </option>
           ))}

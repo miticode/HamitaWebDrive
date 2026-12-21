@@ -17,14 +17,16 @@ import {
   NOI_DUNG_THU,
   ngayVN,
   type DongDichVuMoi,
-  type DongLichMoi,
   type DongThuMoi,
 } from "@/lib/hopDongChung";
-import { lapHopDongAction, timKhachAction, type KhachTim } from "../../../actionsHopDong";
+import { khachTheoSoAction, lapHopDongAction, timKhachAction, type KhachTim } from "../../../actionsHopDong";
 import { ChonDichVu, Hang, Khung, O, type DichVuGon, type GiaGon } from "../ChonDichVu";
 import { KhoiMaAlbum } from "./KhoiMaAlbum";
-import { KhoiDauViec } from "./KhoiDauViec";
-import { KhoiLichChup } from "./KhoiLichChup";
+import { KhoiDauViec, type BuoiChon } from "./KhoiDauViec";
+import { KhoiLichChup, boPhanForm, dongLichTrang, taoUid, type DongLichForm } from "./KhoiLichChup";
+
+/** Dòng dịch vụ trong form: thêm `uid` để lịch và đầu việc trỏ về nó — xem `DongLichForm`. */
+type DongForm = DongDichVuMoi & { uid: string };
 
 /**
  * Form lập hợp đồng — một trang đi từ khách tới đầu việc, đúng thứ tự nhân
@@ -162,11 +164,11 @@ export function FormHopDongMoi({
   const [buoc, setBuoc] = useState(1);
 
   // ── Các dòng ────────────────────────────────────────────────────────────
-  const [dong, setDong] = useState<DongDichVuMoi[]>([]);
+  const [dong, setDong] = useState<DongForm[]>([]);
   const [thu, setThu] = useState<DongThuMoi[]>([
     { soTien: 0, hinhThuc: HINH_THUC_THU[0], taiKhoan: "", noiDung: NOI_DUNG_THU[0], ngayThu: homNay, ghiChu: "" },
   ]);
-  const [lich, setLich] = useState<DongLichMoi[]>([]);
+  const [lich, setLich] = useState<DongLichForm[]>([]);
   /** Đầu việc người lập bỏ tick — lưu theo khoá dòng|tên việc. */
   const [boViec, setBoViec] = useState<Set<string>>(new Set());
   /*
@@ -268,15 +270,18 @@ export function FormHopDongMoi({
     [dichVu],
   );
   /**
-   * Dòng lịch đầu tiên thuộc về dòng dịch vụ thứ `i`.
+   * Vị trí trong lịch của buổi thứ `k` (đếm từ 0) thuộc dòng dịch vụ `uidDong`;
+   * -1 nếu buổi đó đã bị bỏ.
    *
-   * `useCallback` vì `viecGoiY` gọi nó trong thân `useMemo`: hàm dựng lại
-   * mỗi render thì danh sách đầu việc cũng tính lại mỗi render, và React bỏ
-   * mất cái lợi duy nhất của `useMemo` ở đây.
+   * Tìm theo `chu` + `k` ghi trên dòng lịch, KHÔNG cộng dồn số buổi của các
+   * dòng đứng trước như bản cũ — cộng dồn là lệch ngay khi bỏ một dòng (xem
+   * `DongLichForm`).
+   *
+   * `useCallback` vì `viecGoiY` gọi nó trong thân `useMemo`.
    */
-  const viTriLich = useCallback(
-    (i: number): number => dong.slice(0, i).reduce((s, d) => s + soBuoiCuaDong(d), 0),
-    [dong, soBuoiCuaDong],
+  const viTriBuoi = useCallback(
+    (uidDong: string, k: number): number => lich.findIndex((l) => l.chu === uidDong && l.k === k),
+    [lich],
   );
 
   /*
@@ -285,7 +290,7 @@ export function FormHopDongMoi({
     `g.buoiThu` là buổi thứ mấy CỦA GÓI (1, 2…), còn `buoi` gửi lên máy chủ
     là dòng thứ mấy TRONG LỊCH của cả hợp đồng. Hai con số khác nhau khi hợp
     đồng có nhiều dòng dịch vụ: gói thứ hai mà bảo "buổi 1" thì nó là dòng
-    lịch thứ ba, không phải thứ nhất. `viTriLich(i)` là chỗ dời đó.
+    lịch thứ ba, không phải thứ nhất. `viTriBuoi` là chỗ dời đó.
 
     Khoá phải có CHỈ SỐ HẠNG MỤC (`j`): gói LUXURY khai "Dựng phim TT
     250.000" hai lần, khoá cũ (dòng|tên|giá) cho ra hai khoá y hệt nhau, bỏ
@@ -294,40 +299,61 @@ export function FormHopDongMoi({
   const viecGoiY = useMemo(
     () =>
       dong.flatMap((d, i) => {
-        const dauLich = viTriLich(i);
         return (d.dichVuId ? (giaTheoDV.get(d.dichVuId) ?? []) : []).map((g, j) => {
-          const b = g.buoiThu === null ? null : dauLich + g.buoiThu - 1;
-          /* Buổi trỏ ra ngoài lịch (gói khai ba buổi mà lịch mới có hai dòng) thì bỏ gắn. */
-          const buoi = b !== null && b >= 0 && b < lich.length ? b : null;
+          /* Buổi đã bị bỏ, hoặc gói khai nhiều buổi hơn lịch đang có, thì bỏ gắn. */
+          const vt = g.buoiThu === null ? -1 : viTriBuoi(d.uid, g.buoiThu - 1);
+          const buoi = vt >= 0 ? lich[vt].uid : null;
           return {
-            khoa: `${i}|${j}|${g.hangMuc ?? ""}`,
+            /*
+              Khoá theo `uid` dòng dịch vụ, không theo vị trí `i` — bỏ một dòng
+              phía trên là vị trí dồn lên, và dấu "bỏ tick", "đổi buổi" của
+              dòng này sẽ dính sang dòng kế (sửa 21/12/2026).
+            */
+            khoa: `${d.uid}|${j}|${g.hangMuc ?? ""}`,
             dong: i,
             loai: g.hangMuc?.trim() || "Việc",
             donGia: g.donGia,
             soLuong: d.soLuong,
             /* Việc của một buổi thì hạn là NGÀY BUỔI ĐÓ, không phải ngày của dòng dịch vụ. */
-            thoiHan: (buoi !== null ? lich[buoi]?.ngay : "") || d.ngayChup,
+            thoiHan: (vt >= 0 ? lich[vt].ngay : "") || d.ngayChup,
             tenDV: d.tenDV,
             buoi,
           };
         });
       }),
-    [dong, giaTheoDV, lich, viTriLich],
+    [dong, giaTheoDV, lich, viTriBuoi],
   );
 
+  /** Vị trí của một buổi theo `uid`; -1 nếu buổi đó không còn. */
+  const viTriUid = (uid: string | null): number => (uid ? lich.findIndex((l) => l.uid === uid) : -1);
+
   /** Buổi thật sự của một việc: người lập đổi rồi thì theo họ, chưa thì theo bảng giá. */
-  const buoiCua = (v: { khoa: string; buoi: number | null }): number | null => {
+  const buoiCua = (v: { khoa: string; buoi: string | null }): string | null => {
     const tay = buoiViec.get(v.khoa);
-    if (tay === undefined) return v.buoi;
-    return tay === "" ? null : Number(tay);
+    const uid = tay === undefined ? v.buoi : tay || null;
+    /* Buổi người lập chọn mà sau đó bị bỏ thì về "làm sau", không trỏ vào khoảng trống. */
+    return viTriUid(uid) >= 0 ? uid : null;
   };
 
-  /** Chữ hiện trên ô chọn buổi: "Buổi 2 · nhà trai 24/11". */
-  const nhanLich = (i: number): string => {
-    const l = lich[i];
-    if (!l) return `Buổi ${i + 1}`;
-    return `Buổi ${i + 1} · ${l.loai}${l.ngay ? ` ${ngayVN(l.ngay)}` : " (chưa có ngày)"}`;
-  };
+  /*
+    Buổi của một việc thêm tay. Lịch đúng MỘT buổi thì ô chọn ẩn đi (anh chốt
+    20/11) và mọi việc thuộc buổi ấy — kể cả việc thêm lúc lịch còn trống, mà
+    bản cũ để kẹt ở "làm sau" không có ô nào để đổi.
+  */
+  const buoiViecTay = (v: { buoi: string }): string | null =>
+    lich.length === 1 ? lich[0].uid : viTriUid(v.buoi) >= 0 ? v.buoi : null;
+
+  /** Các buổi cho ô chọn: "Buổi 2 · nhà trai 24/11". */
+  const dsBuoi: BuoiChon[] = lich.map((l, i) => ({
+    uid: l.uid,
+    ngay: l.ngay,
+    nhan: `Buổi ${i + 1} · ${l.loai}${l.ngay ? ` ${ngayVN(l.ngay)}` : " (chưa có ngày)"}`,
+  }));
+
+  /** Bao nhiêu việc (còn tick) đang trỏ vào một buổi — để nút Bỏ buổi hỏi lại. */
+  const soViecCuaBuoi = (uid: string): number =>
+    viecGoiY.filter((v) => !boViec.has(v.khoa) && buoiCua(v) === uid).length +
+    viecTay.filter((v) => v.loai.trim() && buoiViecTay(v) === uid).length;
 
   /*
     Trạng thái tự nhảy theo việc ĐÃ CÓ NGÀY CHỤP hay chưa — đúng hai bước hợp
@@ -347,6 +373,30 @@ export function FormHopDongMoi({
     return [...new Set(dong.map((d) => d.ngayChup).filter((n) => n && !daCo.has(n)))].sort();
   }, [dong, lich]);
 
+  /*
+    BÁO TRÙNG SỐ ĐIỆN THOẠI — anh yêu cầu 21/12/2026. Xem `khachTheoSoAction`.
+
+    Hỏi máy chủ khi người lập NGỪNG GÕ 400ms, không phải mỗi phím: số điện
+    thoại mười chữ số mà hỏi mười lần thì chín lần là hỏi một số dở dang.
+    Câu trả lời về muộn cho một số đã bị sửa tiếp thì bỏ (`daHuy`).
+  */
+  /* Giữ kèm SỐ ĐÃ HỎI: số trong ô đổi rồi thì kết quả cũ tự thôi hiện, không phải xoá tay. */
+  const [traSo, setTraSo] = useState<{ so: string; k: Awaited<ReturnType<typeof khachTheoSoAction>> } | null>(null);
+  const soMoi = khachMoi.soDienThoai.replace(/[^\d+]/g, "");
+  const trungSo = !khachCu && traSo?.so === soMoi ? traSo.k : null;
+  useEffect(() => {
+    if (khachCu || soMoi.length < 8) return;
+    let daHuy = false;
+    const hen = setTimeout(async () => {
+      const k = await khachTheoSoAction(soMoi);
+      if (!daHuy) setTraSo({ so: soMoi, k });
+    }, 400);
+    return () => {
+      daHuy = true;
+      clearTimeout(hen);
+    };
+  }, [soMoi, khachCu]);
+
   const timKhach = () =>
     batDauTim(async () => {
       setKetQua(await timKhachAction(tuKhoa));
@@ -362,20 +412,23 @@ export function FormHopDongMoi({
   const doiDong = (i: number, sua: Partial<DongDichVuMoi>) =>
     setDong((ds) => ds.map((d, j) => (i === j ? { ...d, ...sua } : d)));
 
+  /** Loại của buổi thứ `k` mà dịch vụ khai sẵn — để dựng lại buổi đã bị bỏ. */
+  const loaiBuoiCua = (d: DongForm, k: number): string =>
+    dichVu.find((x) => x.id === d.dichVuId)?.buoi?.[k] ?? loaiDau;
+
   /**
-   * Đặt ngày cho buổi thứ `k` của gói nhiều ngày — gọi từ ô "Ngày chụp k"
+   * Đặt ngày cho buổi thứ `k` của dòng dịch vụ `d` — gọi từ ô "Ngày chụp k"
    * trên dòng dịch vụ.
    *
-   * Ghi thẳng vào dòng lịch thứ `k`, vì mấy ô trên kia chính là cửa sổ nhìn
-   * vào lịch chứ không phải một bản sao. Thiếu dòng thì thêm cho đủ: người
-   * lập có thể đã bấm Bỏ một dòng rồi mới quay lên điền ngày.
+   * Ghi thẳng vào dòng lịch của buổi đó, vì mấy ô trên kia chính là cửa sổ
+   * nhìn vào lịch chứ không phải một bản sao. Buổi đã bị bỏ thì dựng lại,
+   * đúng loại dịch vụ khai: người lập có thể đã bấm Bỏ rồi mới quay lên điền.
    */
-  const datNgayBuoi = (k: number, ngay: string) =>
+  const datNgayBuoi = (d: DongForm, k: number, ngay: string) =>
     setLich((ds) => {
-      const moi = [...ds];
-      while (moi.length <= k) moi.push({ ngay: "", gio: "", loai: loaiDau, lyDoTrong: "", ghiChu: "", hienThi: "" });
-      moi[k] = { ...moi[k], ngay };
-      return moi;
+      const vt = ds.findIndex((l) => l.chu === d.uid && l.k === k);
+      if (vt >= 0) return ds.map((l, j) => (j === vt ? { ...l, ngay } : l));
+      return [...ds, { ...dongLichTrang(loaiBuoiCua(d, k)), ngay, chu: d.uid, k }];
     });
 
   /*
@@ -386,9 +439,9 @@ export function FormHopDongMoi({
     Tính ở đây thay vì giữ thêm một state nữa: hai state cùng nói về một ngày
     là sớm muộn cũng lệch nhau.
   */
-  const dongDeLuu = () =>
-    dong.map((d, i) =>
-      soBuoiCuaDong(d) > 0 ? { ...d, ngayChup: lich[viTriLich(i)]?.ngay ?? d.ngayChup } : d,
+  const dongDeLuu = (): DongDichVuMoi[] =>
+    dong.map(({ uid, ...d }) =>
+      soBuoiCuaDong(d) > 0 ? { ...d, ngayChup: lich[viTriBuoi(uid, 0)]?.ngay ?? d.ngayChup } : d,
     );
 
   /*
@@ -451,7 +504,11 @@ export function FormHopDongMoi({
     Dòng đã có ngày, có ghi chú thì giữ nguyên — kể cả khi loại của nó khác
     gợi ý, vì người lập biết nhà đó chụp gì hơn bảng giá.
   */
-  const sinhLichChoGoi = (dv: DichVuGon) => {
+  const sinhLichChoGoi = (dv: DichVuGon, uidDong: string) => {
+    /*
+      MỖI BUỔI GHI RÕ NÓ LÀ BUỔI THỨ MẤY CỦA DÒNG NÀO (`chu`, `k`) — 21/12/2026,
+      xem `DongLichForm`. Hai cách chọn loại buổi dưới đây giữ nguyên ý cũ.
+    */
     /*
       BUỔI GẮN SẴN TRÊN DỊCH VỤ ĐI TRƯỚC — anh yêu cầu 18/11/2026.
 
@@ -460,20 +517,17 @@ export function FormHopDongMoi({
       trong phần chi tiết) chỉ giữ cho những dịch vụ CHƯA gắn — đo 18/11: nó
       đoán ra 7/95 gói, đúng với GTC2DAY nhưng chịu thua mọi gói khác.
     */
+    const trangTinh = (l: DongLichForm) => !l.chu && !l.ngay && !l.gio && !l.ghiChu && l.loai === loaiDau;
     if (dv.buoi && dv.buoi.length > 0) {
+      const buoiGoi = dv.buoi;
       setLich((ds) => {
         const moi = [...ds];
-        const con = [...dv.buoi!];
-        /* Rót vào dòng còn trắng tinh trước, rồi mới thêm dòng mới. */
-        for (let i = 0; i < moi.length && con.length > 0; i++) {
-          const l = moi[i];
-          if (!l.ngay && !l.gio && !l.ghiChu && l.loai === loaiDau) {
-            moi[i] = { ...l, loai: con.shift()! };
-          }
-        }
-        for (const ten of con) {
-          moi.push({ ngay: "", gio: "", loai: ten, lyDoTrong: "", ghiChu: "", hienThi: "" });
-        }
+        /* Rót vào dòng còn trắng tinh (chưa thuộc gói nào) trước, rồi mới thêm dòng mới. */
+        buoiGoi.forEach((ten, k) => {
+          const vt = moi.findIndex(trangTinh);
+          if (vt >= 0) moi[vt] = { ...moi[vt], loai: ten, chu: uidDong, k };
+          else moi.push({ ...dongLichTrang(ten), chu: uidDong, k });
+        });
         return moi;
       });
       return;
@@ -484,33 +538,36 @@ export function FormHopDongMoi({
     const goiY = loaiBuoiGoiY(dv.chiTiet, soBuoi).filter(Boolean);
     setLich((ds) => {
       /*
-        Rót theo LOẠI CÒN THIẾU, không theo thứ tự dòng.
+        Rót theo LOẠI, không theo thứ tự dòng.
 
         Nếu rót theo thứ tự thì gặp cảnh này: người lập tự thêm hai dòng trước,
         điền ngày cho dòng đầu rồi mới chọn gói — dòng đầu giữ nguyên (đúng),
         nhưng dòng hai nhận "nhà trai" vì nó đứng thứ hai, thành ra hợp đồng có
         nhà trai mà không có nhà gái. Nhìn vào không hiểu vì sao.
+
+        Buổi nào gói cần mà lịch đã có sẵn một dòng ĐÚNG LOẠI đó (người lập tự
+        thêm, chưa thuộc gói nào) thì nhận dòng ấy làm của gói, không đụng vào
+        ngày giờ đã điền; không có thì rót vào dòng trắng tinh; hết thì thêm.
       */
-      const daDung = new Set(ds.map((l) => l.loai));
-      const con = goiY.filter((g) => !daDung.has(g));
       const moi = [...ds];
-      for (let i = 0; i < moi.length && con.length > 0; i++) {
-        const l = moi[i];
-        const trangTinh = !l.ngay && !l.gio && !l.ghiChu && l.loai === loaiDau;
-        if (trangTinh) moi[i] = { ...l, loai: con.shift()! };
-      }
-      while (moi.length < soBuoi) {
-        moi.push({ ngay: "", gio: "", loai: con.shift() ?? loaiDau, lyDoTrong: "", ghiChu: "", hienThi: "" });
+      for (let k = 0; k < soBuoi; k++) {
+        const loai = goiY[k] ?? loaiDau;
+        let vt = moi.findIndex((l) => !l.chu && l.loai === loai);
+        if (vt < 0) vt = moi.findIndex(trangTinh);
+        if (vt >= 0) moi[vt] = { ...moi[vt], loai, chu: uidDong, k };
+        else moi.push({ ...dongLichTrang(loai), chu: uidDong, k });
       }
       return moi;
     });
   };
 
   const themDong = (dv: DichVuGon | null) => {
-    if (dv) sinhLichChoGoi(dv);
+    const uid = taoUid();
+    if (dv) sinhLichChoGoi(dv, uid);
     setDong((ds) => [
       ...ds,
       {
+        uid,
         dichVuId: dv?.id ?? null,
         maDV: dv?.maDV ?? "",
         tenDV: dv?.ten ?? "",
@@ -537,6 +594,29 @@ export function FormHopDongMoi({
     ]);
   };
 
+  /*
+    BỎ DÒNG DỊCH VỤ THÌ BỎ LUÔN CÁC BUỔI NÓ SINH RA — sửa 21/12/2026.
+
+    Bản cũ chỉ xoá dòng dịch vụ, mấy buổi lịch nó sinh ra vẫn nằm lại; tệ
+    hơn, ô ngày và đầu việc của các gói phía sau trượt sang những buổi mồ côi
+    đó. Buổi đã điền ngày, giờ hay ghi chú thì hỏi trước khi bỏ.
+  */
+  const boDong = (d: DongForm) => {
+    const cuaDong = lich.filter((l) => l.chu === d.uid);
+    const daDien = cuaDong.filter((l) => l.ngay || l.gio || l.ghiChu);
+    if (
+      daDien.length > 0 &&
+      !window.confirm(
+        `Dòng này có ${cuaDong.length} buổi trong lịch chụp (${daDien
+          .map((l) => `${l.loai}${l.ngay ? ` ${ngayVN(l.ngay)}` : ""}`)
+          .join(", ")}). Bỏ dòng thì bỏ luôn các buổi đó.\n\nVẫn bỏ?`,
+      )
+    )
+      return;
+    setLich((ds) => ds.filter((l) => l.chu !== d.uid));
+    setDong((ds) => ds.filter((x) => x.uid !== d.uid));
+  };
+
   const luu = () =>
     start(async () => {
       setLoi(null);
@@ -552,33 +632,35 @@ export function FormHopDongMoi({
         trangThai,
         dong: dongDeLuu(),
         thu,
-        lich,
+        /* Bóc ba trường chỉ form dùng — xem `DongLichForm`. */
+        lich: lich.map(boPhanForm),
         viec: [
           ...viecGoiY
             .filter((v) => !boViec.has(v.khoa))
             .map((v) => {
-              const buoi = buoiCua(v);
+              /* Máy chủ nhận VỊ TRÍ trong mảng lịch gửi lên — đổi `uid` ra vị trí đúng lúc gửi. */
+              const vt = viTriUid(buoiCua(v));
               return {
                 dong: v.dong,
                 loai: v.loai,
                 donGia: v.donGia,
                 soLuong: v.soLuong,
                 /* Đổi buổi thì hạn đi theo buổi mới — nếu không, việc nhà trai vẫn mang ngày nhà gái. */
-                thoiHan: (buoi !== null ? lich[buoi]?.ngay : "") || v.thoiHan,
-                buoi,
+                thoiHan: (vt >= 0 ? lich[vt].ngay : "") || v.thoiHan,
+                buoi: vt >= 0 ? vt : null,
               };
             }),
           ...viecTay
             .filter((v) => v.loai.trim())
             .map((v) => {
-              const buoi = v.buoi === "" ? null : Number(v.buoi);
+              const vt = viTriUid(buoiViecTay(v));
               return {
                 dong: -1,
                 loai: v.loai.trim(),
                 donGia: docTien(v.donGia) ?? 0,
                 soLuong: 1,
-                thoiHan: (buoi !== null ? lich[buoi]?.ngay : "") || "",
-                buoi,
+                thoiHan: vt >= 0 ? lich[vt].ngay : "",
+                buoi: vt >= 0 ? vt : null,
               };
             }),
         ],
@@ -594,8 +676,27 @@ export function FormHopDongMoi({
   return (
     <form
       className="mt-5 grid gap-5"
+      /*
+        ENTER KHÔNG LẬP HỢP ĐỒNG — sửa 21/12/2026 sau bản soát quy trình.
+
+        Trình duyệt tự gửi form khi nhấn Enter trong một ô nhập một dòng (gọi
+        là "implicit submission"). Form này có hơn chục ô như thế mà chỉ ô tìm
+        khách chặn Enter, nên đang ở bước 2 gõ đơn giá rồi nhấn Enter là hợp
+        đồng được lập luôn — chưa có lịch, chưa có đầu việc.
+
+        Hai lớp: chặn Enter ở mọi ô một dòng, VÀ chỉ nhận lệnh gửi đến từ đúng
+        nút "Lập hợp đồng" (`submitter`). Lớp thứ hai bắt cả những đường gửi
+        mà lớp một không lường tới, ví dụ bàn phím ảo trên điện thoại có phím
+        "Go"/"Đi" thay cho Enter.
+      */
+      onKeyDown={(e) => {
+        const t = e.target as HTMLElement;
+        if (e.key === "Enter" && t.tagName === "INPUT") e.preventDefault();
+      }}
       onSubmit={(e) => {
         e.preventDefault();
+        const nut = (e.nativeEvent as SubmitEvent).submitter;
+        if (!nut || nut.dataset.lap !== "1") return;
         luu();
       }}
     >
@@ -690,6 +791,27 @@ export function FormHopDongMoi({
                   className="input tabular-nums"
                 />
               </O>
+              {trungSo && (
+                <p
+                  role="status"
+                  className="rounded-md sm:col-span-2 border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900"
+                >
+                  Số này đã có ở khách <b>{trungSo.ten}</b>
+                  {trungSo.tinh ? ` · ${trungSo.tinh}` : ""} · {trungSo.soHopDong} hợp đồng.{" "}
+                  {trungSo.ganVao
+                    ? "Lưu là hợp đồng vào hồ sơ này, tên vừa gõ bị bỏ qua."
+                    : "Lưu là tạo thêm một hồ sơ trùng số."}{" "}
+                  Gõ nhầm số thì sửa lại; đúng là khách cũ thì{" "}
+                  <button
+                    type="button"
+                    onClick={() => chonKhach(trungSo)}
+                    className="font-semibold underline underline-offset-2"
+                  >
+                    dùng hồ sơ này
+                  </button>
+                  .
+                </p>
+              )}
               <O nhan="Tỉnh">
                 <input
                   value={khachMoi.tinh}
@@ -856,7 +978,7 @@ export function FormHopDongMoi({
                   <button
                     type="button"
                     className="btn btn-danger"
-                    onClick={() => setDong((ds) => ds.filter((_, j) => j !== i))}
+                    onClick={() => boDong(d)}
                   >
                     Bỏ dòng
                   </button>
@@ -901,19 +1023,19 @@ export function FormHopDongMoi({
                   */}
                   {soBuoiCuaDong(d) > 0 ? (
                     Array.from({ length: soBuoiCuaDong(d) }).map((_, k) => {
-                      /* Dòng lịch thật của buổi này, tính cả những dòng dịch vụ đứng trước. */
-                      const j = viTriLich(i) + k;
+                      /* Dòng lịch thật của buổi này — tìm theo căn cước, không theo vị trí. */
+                      const l = lich[viTriBuoi(d.uid, k)];
                       return (
                         <O
                           key={k}
                           nhan={
-                            soBuoiCuaDong(d) > 1 ? `Ngày chụp ${k + 1}` : nhanNgay(lich[j]?.loai)
+                            soBuoiCuaDong(d) > 1 ? `Ngày chụp ${k + 1}` : nhanNgay(l?.loai ?? loaiBuoiCua(d, k))
                           }
                         >
                           <input
                             type="date"
-                            value={lich[j]?.ngay ?? ""}
-                            onChange={(e) => datNgayBuoi(j, e.target.value)}
+                            value={l?.ngay ?? ""}
+                            onChange={(e) => datNgayBuoi(d, k, e.target.value)}
                             className="input"
                           />
                         </O>
@@ -1120,6 +1242,7 @@ export function FormHopDongMoi({
         dsLyDo={dsLyDo}
         loaiDau={loaiDau}
         ngayChupChuaCoLich={ngayChupChuaCoLich}
+        soViecCuaBuoi={soViecCuaBuoi}
       />
 
       {/* ── Mã album ──────────────────────────────────────────────────── */}
@@ -1141,10 +1264,8 @@ export function FormHopDongMoi({
         setBuoiViec={setBuoiViec}
         viecTay={viecTay}
         setViecTay={setViecTay}
-        soBuoi={lich.length}
-        ngayBuoi={(i) => lich[i]?.ngay ?? ""}
+        dsBuoi={dsBuoi}
         buoiCua={buoiCua}
-        nhanLich={nhanLich}
       />
 
       </div>
@@ -1182,6 +1303,16 @@ export function FormHopDongMoi({
               <span className="text-fg-muted">
                 {" · còn lại "}
                 <b className="tabular-nums text-fg">{tien(tongTien - daThu)}đ</b>
+                {/*
+                  THU VƯỢT TỔNG thì nói ra — 21/12/2026. Trước đó chỉ hiện "còn
+                  lại -2.000.000đ" mà không ai để ý. Chỉ nhắc, KHÔNG chặn: có
+                  thể người lập chưa thêm xong dòng dịch vụ.
+                */}
+                {daThu > tongTien && (
+                  <b className="ml-1.5 rounded bg-red-50 px-1.5 py-0.5 text-xs text-red-800">
+                    thu nhiều hơn tổng tiền
+                  </b>
+                )}
               </span>
             )}
             <span className="ml-2 hidden text-xs text-fg-faint lg:inline">· {tenNguoiLap} lập</span>
@@ -1198,7 +1329,7 @@ export function FormHopDongMoi({
                 {TEN_BUOC[buoc]} →
               </button>
             )}
-            <button type="submit" className="btn-primary" disabled={dangLuu}>
+            <button type="submit" data-lap="1" className="btn-primary" disabled={dangLuu}>
               {dangLuu ? "Đang lưu…" : "Lập hợp đồng"}
             </button>
             <button
