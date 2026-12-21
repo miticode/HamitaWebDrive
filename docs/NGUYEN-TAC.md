@@ -2510,6 +2510,17 @@ bước 10 về bước 2); bước dọn trùng xoá cả đầu việc đã gi
 - **"Chỉ thêm" không đánh dấu "mất bên AppSheet"** — dòng bị đánh dấu thì trang
   đầu việc ẩn đi, với người dùng thì như mất.
 
+**Giữ bản web KHÔNG có nghĩa là giữ cả SỐ TIỀN cũ (21/12/2026).** Web tự đổi
+bước hợp đồng (`trangThaiBuoi.ts`, `doiBuocAlbum.ts`), nên đồng bộ coi dòng hợp
+đồng là "web đã sửa" và giữ nguyên — nhưng dòng dịch vụ, phiếu thu mới của nó ở
+bảng khác vẫn chép vào. Tổng và số còn nợ đứng yên: đo ngay sau lượt "Thêm +
+cập nhật" 21/12 có 18 hợp đồng sai nợ, 9 nhà đã trả đủ mà web vẫn báo nợ (tổng
+nợ hiện 726,1 triệu, thật 708,5 triệu). Nay mỗi lượt ghi kết thúc bằng
+`congLaiTienHopDongLech()` (`suaHopDong.ts`): so cả bảng bằng một câu SQL, cộng
+lại đúng những hợp đồng lệch, ghi số trước/sau vào nhật ký. Tiền hợp đồng luôn
+là TỔNG CÁC DÒNG, không phải thứ ai gõ tay — kiểm 2.528 hợp đồng AppSheet còn
+lại thì số bên đó cũng đúng bằng tổng các dòng.
+
 ### 69. MỘT phông Plus Jakarta Sans · viền thứ bấm được ≥ 3:1 · ô nhập 16px trên điện thoại
 
 Anh yêu cầu 18/12/2026: *"kiểu chữ của web hiện đại nhất có thể và các nút,

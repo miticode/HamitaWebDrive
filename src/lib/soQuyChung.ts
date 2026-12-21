@@ -1,3 +1,5 @@
+import { laNgayThat } from "@/lib/hopDongChung";
+
 /**
  * Kiểu dữ liệu và phép kiểm của SỔ CHI — dùng chung cho cả máy chủ và trình
  * duyệt. Thêm 13/11/2026 (`KE-HOACH-CRM.md` đợt 3).
@@ -91,7 +93,7 @@ export function kiemChi(du: DuLieuChi): { loi: string } | DongChiMoi {
   }
 
   const ngayChi = String(du.ngayChi ?? "").trim();
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(ngayChi)) return { loi: "Ngày chi chưa đúng." };
+  if (!laNgayThat(ngayChi)) return { loi: "Ngày chi chưa đúng." };
 
   /*
     Khoản chi BẮT BUỘC phải có. Bên AppSheet cột này để trống được, và đúng 15

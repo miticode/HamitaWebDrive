@@ -353,7 +353,8 @@ export type TienTheoNgay = {
  *
  *   tiền công  ← ChamCong.ngay + soNgayCong   × (lương cứng ÷ ngày công tháng)
  *   tiền việc  ← CongViec.ngayHoanThanh + thanhTien
- *   thưởng/phạt ← DanhGia.ngay + soTien       (444/444 dòng có ngày)
+ *   thưởng/phạt ← DanhGia theo KỲ, xếp vào ngày ghi (444/444 dòng có ngày) —
+ *                 khoản ghi ngày tháng khác vẫn hiện, ở đúng ngày ghi.
  *
  * CÙNG MỘT CÔNG THỨC với bảng lương tháng (`tinhLuongThang` ở trên), chỉ khác
  * chỗ không cộng dồn — nếu hai nơi tính hai kiểu thì nhân viên cộng tay cả
@@ -385,7 +386,14 @@ export async function tienTheoNgay(maNV: string, nam: number, thang: number): Pr
       select: { ngayHoanThanh: true, thanhTien: true },
     }),
     prisma.danhGia.findMany({
-      where: { maNV: { equals: maNV, mode: "insensitive" }, ngay: { startsWith: thangChuoi }, matBenAppSheet: null },
+      /*
+        Thưởng/phạt lọc theo KỲ LƯƠNG, không theo ngày ghi (sửa 21/12/2026) —
+        đúng như phiếu lương `tinhThuKyLuong`. Đo 21/12: 48/458 khoản ghi ngày
+        một tháng mà tính vào kỳ tháng khác (thưởng ghi 09/12 cho kỳ 11/2026).
+        Lọc theo ngày thì khối "từng ngày" của tháng 12 cộng cả thưởng tháng
+        11: nhân viên cộng tay ra một số, phiếu lương ra số khác.
+      */
+      where: { maNV: { equals: maNV, mode: "insensitive" }, kyLuong: maKy(nam, thang), matBenAppSheet: null },
       select: { ngay: true, loai: true, soTien: true },
     }),
     prisma.nhanVien.findFirst({

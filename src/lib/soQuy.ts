@@ -78,7 +78,7 @@ export async function duyetChi(
  * CHỈ xoá được dòng LẬP TRÊN WEB. Dòng chép từ AppSheet (`bamAppSheet` có giá
  * trị) thì xoá ở đây vô nghĩa: đêm nay lịch chép chạy là nó quay lại y nguyên.
  * Muốn bỏ thì phải bỏ bên AppSheet — nói thẳng thay vì để người dùng bấm xoá
- * rồi sáng mai thấy nó còn đó mà không hiểu vì sao.
+ * rồi lần đồng bộ sau thấy nó còn đó mà không hiểu vì sao.
  *
  * Ảnh chứng từ trên Drive xoá luôn, vì không còn dòng nào trỏ tới nó nữa. Xoá
  * ảnh hỏng thì KHÔNG chặn việc xoá dòng — cùng lắm là thừa một tệp trên Drive,
@@ -92,7 +92,7 @@ export async function xoaChi(id: string): Promise<{ loi: string } | { ok: true }
   });
   if (!c) return { loi: "Khoản chi này không còn." };
   if (c.bamAppSheet) {
-    return { loi: "Khoản này chép từ AppSheet, phải xoá bên đó — xoá ở đây đêm nay nó chép lại." };
+    return { loi: "Khoản này chép từ AppSheet, phải xoá bên đó — xoá ở đây thì lần đồng bộ sau nó chép lại." };
   }
 
   await prisma.chiTieu.delete({ where: { id } });
@@ -125,24 +125,30 @@ export type TongKetSoQuy = {
 export async function docSoQuy(tu: string, den: string): Promise<TongKetSoQuy> {
   const prisma = getPrisma();
   const trongKy = { gte: tu, lte: den };
+  /*
+    BỎ DÒNG ĐÃ ẨN (21/12/2026). Dòng bên AppSheet đã xoá thì web đánh dấu
+    `matBenAppSheet` và giấu khỏi mọi danh sách — nhưng phép cộng ở đây quên
+    lọc, nên phiếu đã xoá vẫn nằm trong số dư. Đo 21/12: 4 phiếu thu, 3 triệu.
+  */
+  const conHien = { matBenAppSheet: null };
 
   const [thuTong, chiTong, thuCho, chiCho] = await Promise.all([
     prisma.phieuThu.aggregate({
-      where: { ngayThu: trongKy },
+      where: { ...conHien, ngayThu: trongKy },
       _sum: { soTien: true },
       _count: { _all: true },
     }),
     prisma.chiTieu.aggregate({
-      where: { ngayChi: trongKy },
+      where: { ...conHien, ngayChi: trongKy },
       _sum: { soTien: true },
       _count: { _all: true },
     }),
     prisma.phieuThu.aggregate({
-      where: { ngayThu: trongKy, trangThai: CHO_DUYET },
+      where: { ...conHien, ngayThu: trongKy, trangThai: CHO_DUYET },
       _sum: { soTien: true },
     }),
     prisma.chiTieu.aggregate({
-      where: { ngayChi: trongKy, trangThai: CHO_DUYET },
+      where: { ...conHien, ngayChi: trongKy, trangThai: CHO_DUYET },
       _sum: { soTien: true },
     }),
   ]);
@@ -168,7 +174,7 @@ export async function chiTheoKhoan(
 ): Promise<{ khoanChi: string; soTien: number; soDong: number }[]> {
   const nhom = await getPrisma().chiTieu.groupBy({
     by: ["khoanChi"],
-    where: { ngayChi: { gte: tu, lte: den } },
+    where: { matBenAppSheet: null, ngayChi: { gte: tu, lte: den } },
     _sum: { soTien: true },
     _count: { _all: true },
   });

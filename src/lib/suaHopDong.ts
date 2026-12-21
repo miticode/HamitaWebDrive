@@ -23,6 +23,9 @@ import { maNguoiLap } from "@/lib/taoHopDong";
  * cần một lần hỏng giữa chừng là sổ sai mãi mà không ai biết.
  */
 
+/** Lỗi kiểm giữa chừng giao dịch — ném ra để huỷ cả giao dịch, rồi trả thành `{ loi }`. */
+class LoiSua extends Error {}
+
 type Tx = Parameters<Parameters<ReturnType<typeof getPrisma>["$transaction"]>[0]>[0];
 
 /**
@@ -33,6 +36,14 @@ type Tx = Parameters<Parameters<ReturnType<typeof getPrisma>["$transaction"]>[0]
  * tính ở đây là số trên web lệch với số studio quen đọc.
  */
 export async function tinhLaiTien(tx: Tx, hopDongId: string): Promise<void> {
+  /*
+    KHOÁ DÒNG HỢP ĐỒNG trước khi cộng (21/12/2026). Hai người cùng thêm phiếu
+    thu cho MỘT hợp đồng cùng lúc: mỗi giao dịch chỉ thấy phiếu của chính nó,
+    nên người ghi sau đè con số thiếu phiếu của người kia — "đã thu" hụt một
+    phiếu mà sổ vẫn có. Khoá thì giao dịch sau phải đợi giao dịch trước xong
+    rồi mới cộng, và lúc cộng thì thấy đủ cả hai phiếu.
+  */
+  await tx.$queryRaw`SELECT id FROM "HopDong" WHERE id = ${hopDongId} FOR UPDATE`;
   const [dong, thu, hd, phatSinh] = await Promise.all([
     tx.chiTietHopDong.findMany({
       where: { hopDongId, matBenAppSheet: null },
@@ -80,6 +91,74 @@ export async function tinhLaiTien(tx: Tx, hopDongId: string): Promise<void> {
   });
 }
 
+/** Một hợp đồng vừa được cộng lại tiền — số TRƯỚC và SAU, để ghi nhật ký. */
+export type TienCongLai = {
+  maHD: string;
+  truoc: { tongTien: number; daThu: number; conLai: number };
+  sau: { tongTien: number; daThu: number; conLai: number };
+};
+
+/**
+ * Tìm mọi hợp đồng có con số tiền LỆCH với dòng chi tiết + phiếu thu thật của
+ * nó, rồi cộng lại bằng `tinhLaiTien`. Thêm 21/12/2026.
+ *
+ * VÌ SAO CẦN — đo ngày 21/12/2026, ngay sau một lượt "Thêm + cập nhật": 18 hợp
+ * đồng hiện SAI số còn nợ, tổng nợ trên web 726,1 triệu trong khi cộng thật
+ * là 708,5 triệu; 9 nhà đã trả đủ mà web vẫn báo nợ (STT_26.0700-37 báo nợ
+ * 17,68 triệu, thật ra đã thu đủ).
+ *
+ * Nguyên nhân: web tự đổi bước hợp đồng (trangThaiBuoi.ts, doiBuocAlbum.ts) nên
+ * đồng bộ coi dòng hợp đồng là "web đã sửa" và GIỮ bản web (nguyên tắc 68) —
+ * đúng — nhưng dòng dịch vụ và phiếu thu mới của chính hợp đồng ấy nằm ở bảng
+ * khác nên VẪN được chép vào. Không ai cộng lại, tổng đứng yên ở số cũ.
+ *
+ * Cộng lại theo dòng thật không trái nguyên tắc 68: tiền hợp đồng chưa bao giờ
+ * là thứ người ta gõ tay, nó luôn là tổng các dòng (kiểm 2.528 hợp đồng
+ * AppSheet còn lại: con số bên đó đúng bằng tổng các dòng, không lệch cái nào).
+ *
+ * So bằng SQL cả bảng trong một lượt, chỉ gọi `tinhLaiTien` cho đúng những cái
+ * lệch — thường là vài cái hoặc không cái nào.
+ */
+export async function congLaiTienHopDongLech(): Promise<TienCongLai[]> {
+  const prisma = getPrisma();
+  const lech = await prisma.$queryRaw<{ id: string }[]>`
+    WITH ct AS (SELECT "hopDongId", SUM("thanhTien")::bigint s FROM "ChiTietHopDong" WHERE "matBenAppSheet" IS NULL GROUP BY 1),
+    ps AS (SELECT "hopDongId", SUM("thuKhach")::bigint s FROM "CongViec" WHERE "laPhatSinh" AND "matBenAppSheet" IS NULL GROUP BY 1),
+    th AS (SELECT "hopDongId", SUM("soTien")::bigint s FROM "PhieuThu" WHERE "matBenAppSheet" IS NULL GROUP BY 1),
+    x AS (
+      SELECT h.id, h."thanhTien", h."khuyenMai", h."tongTien", h."daThu", h."conLai",
+        COALESCE(ct.s, 0) + COALESCE(ps.s, 0) AS tt, COALESCE(th.s, 0) AS thu
+      FROM "HopDong" h
+      LEFT JOIN ct ON ct."hopDongId" = h.id
+      LEFT JOIN ps ON ps."hopDongId" = h.id
+      LEFT JOIN th ON th."hopDongId" = h.id
+      WHERE h."matBenAppSheet" IS NULL
+    )
+    SELECT id FROM x
+    WHERE "thanhTien" <> tt
+       OR "khuyenMai" > tt
+       OR "tongTien" <> "thanhTien" - "khuyenMai"
+       OR "daThu" <> thu
+       OR "conLai" <> "tongTien" - "daThu"`;
+
+  const ketQua: TienCongLai[] = [];
+  for (const { id } of lech) {
+    await prisma.$transaction(async (tx) => {
+      const chon = { maHD: true, tongTien: true, daThu: true, conLai: true } as const;
+      const truoc = await tx.hopDong.findUnique({ where: { id }, select: chon });
+      await tinhLaiTien(tx, id);
+      const sau = await tx.hopDong.findUnique({ where: { id }, select: chon });
+      if (!truoc || !sau) return;
+      ketQua.push({
+        maHD: truoc.maHD,
+        truoc: { tongTien: truoc.tongTien, daThu: truoc.daThu, conLai: truoc.conLai },
+        sau: { tongTien: sau.tongTien, daThu: sau.daThu, conLai: sau.conLai },
+      });
+    });
+  }
+  return ketQua;
+}
+
 /**
  * Ghi phần sửa của hợp đồng.
  *
@@ -107,75 +186,89 @@ export async function suaHopDong(
 
   const maNV = maNguoiLap(nguoi);
 
-  await prisma.$transaction(async (tx) => {
-    await tx.hopDong.update({
-      where: { id },
-      data: {
-        tenKhach: kq.tenKhach,
-        loaiDV: kq.loaiDV,
-        diaChi: kq.diaChi,
-        ghiChu: kq.ghiChu,
-        trangThai: kq.trangThai,
-        buoc: kq.buoc,
-        khuyenMai: kq.khuyenMai,
-      },
-    });
-
-    const cu = await tx.chiTietHopDong.findMany({
-      where: { hopDongId: id },
-      select: { id: true, maAppSheet: true },
-    });
-    const giuLai = new Set(du.dong.map((d) => d.id).filter(Boolean) as string[]);
-    const boDi = cu.filter((c) => !giuLai.has(c.id));
-
-    if (boDi.length) {
-      const idBo = boDi.map((c) => c.id);
-      await tx.congViec.deleteMany({
-        where: {
-          chiTietId: { in: idBo },
-          OR: [{ trangThai: "Chưa giao việc" }, { trangThai: null }],
+  try {
+    await prisma.$transaction(async (tx) => {
+      await tx.hopDong.update({
+        where: { id },
+        data: {
+          tenKhach: kq.tenKhach,
+          loaiDV: kq.loaiDV,
+          diaChi: kq.diaChi,
+          ghiChu: kq.ghiChu,
+          trangThai: kq.trangThai,
+          buoc: kq.buoc,
+          khuyenMai: kq.khuyenMai,
         },
       });
-      // Việc đã giao hay đã xong thì chỉ cắt dây, không xoá công của người ta.
-      await tx.congViec.updateMany({ where: { chiTietId: { in: idBo } }, data: { chiTietId: null } });
-      await tx.chiTietHopDong.deleteMany({ where: { id: { in: idBo } } });
-    }
 
-    /*
-      Số thứ tự cho dòng MỚI tiếp tục từ số lớn nhất đang có, không đếm lại từ
-      đầu: đếm lại là đụng mã của dòng vừa xoá, mà mã dòng phải unique.
-    */
-    let keTiep = 0;
-    for (const c of cu) {
-      const n = Number(c.maAppSheet.split("_").pop());
-      if (Number.isFinite(n) && n > keTiep) keTiep = n;
-    }
-
-    for (const d of kq.dong) {
-      const data = {
-        loai: d.loai || null,
-        ngayChup: d.ngayChup || null,
-        maDV: d.maDV || null,
-        dichVuId: d.dichVuId,
-        tenDV: d.tenDV,
-        chiTiet: d.chiTiet || null,
-        donGia: d.donGia,
-        soLuong: d.soLuong,
-        thanhTien: d.thanhTien,
-        ghiChu: d.ghiChu || null,
-      };
-      if (d.id) {
-        await tx.chiTietHopDong.update({ where: { id: d.id }, data });
-      } else {
-        keTiep++;
-        await tx.chiTietHopDong.create({
-          data: { ...data, hopDongId: id, maAppSheet: `${hd.maHD}_${keTiep}`, nguoiLapMaNV: maNV },
-        });
+      const cu = await tx.chiTietHopDong.findMany({
+        where: { hopDongId: id },
+        select: { id: true, maAppSheet: true },
+      });
+      const giuLai = new Set(du.dong.map((d) => d.id).filter(Boolean) as string[]);
+      /*
+        Dòng mang id phải là dòng CỦA CHÍNH hợp đồng này (21/12/2026). Không kiểm
+        thì một id lạc (tab cũ, gửi tay) sửa dòng của hợp đồng KHÁC — mà hợp đồng
+        kia không được cộng lại tiền, tổng của nó sai luôn từ đó.
+      */
+      const cuaHopDong = new Set(cu.map((c) => c.id));
+      if ([...giuLai].some((x) => !cuaHopDong.has(x))) {
+        throw new LoiSua("Có dòng dịch vụ không thuộc hợp đồng này — anh chị tải lại trang rồi sửa lại giúp.");
       }
-    }
+      const boDi = cu.filter((c) => !giuLai.has(c.id));
 
-    await tinhLaiTien(tx, id);
-  });
+      if (boDi.length) {
+        const idBo = boDi.map((c) => c.id);
+        await tx.congViec.deleteMany({
+          where: {
+            chiTietId: { in: idBo },
+            OR: [{ trangThai: "Chưa giao việc" }, { trangThai: null }],
+          },
+        });
+        // Việc đã giao hay đã xong thì chỉ cắt dây, không xoá công của người ta.
+        await tx.congViec.updateMany({ where: { chiTietId: { in: idBo } }, data: { chiTietId: null } });
+        await tx.chiTietHopDong.deleteMany({ where: { id: { in: idBo } } });
+      }
+
+      /*
+        Số thứ tự cho dòng MỚI tiếp tục từ số lớn nhất đang có, không đếm lại từ
+        đầu: đếm lại là đụng mã của dòng vừa xoá, mà mã dòng phải unique.
+      */
+      let keTiep = 0;
+      for (const c of cu) {
+        const n = Number(c.maAppSheet.split("_").pop());
+        if (Number.isFinite(n) && n > keTiep) keTiep = n;
+      }
+
+      for (const d of kq.dong) {
+        const data = {
+          loai: d.loai || null,
+          ngayChup: d.ngayChup || null,
+          maDV: d.maDV || null,
+          dichVuId: d.dichVuId,
+          tenDV: d.tenDV,
+          chiTiet: d.chiTiet || null,
+          donGia: d.donGia,
+          soLuong: d.soLuong,
+          thanhTien: d.thanhTien,
+          ghiChu: d.ghiChu || null,
+        };
+        if (d.id) {
+          await tx.chiTietHopDong.update({ where: { id: d.id }, data });
+        } else {
+          keTiep++;
+          await tx.chiTietHopDong.create({
+            data: { ...data, hopDongId: id, maAppSheet: `${hd.maHD}_${keTiep}`, nguoiLapMaNV: maNV },
+          });
+        }
+      }
+
+      await tinhLaiTien(tx, id);
+    });
+  } catch (e) {
+    if (e instanceof LoiSua) return { loi: e.message };
+    throw e;
+  }
 
   return { ok: true };
 }

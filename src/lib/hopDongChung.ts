@@ -269,6 +269,18 @@ export type HopDongSach = {
 };
 
 const NGAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Ngày "yyyy-mm-dd" CÓ THẬT trên lịch (21/12/2026). Chỉ khớp khuôn thì
+ * "2026-13-45" vẫn lọt — phiếu thu mang ngày ấy vẫn cộng vào hợp đồng nhưng
+ * không bao giờ hiện trong sổ tháng nào (sổ lọc theo "2026-12…").
+ */
+export function laNgayThat(s: string): boolean {
+  if (!NGAY_RE.test(s)) return false;
+  const [y, m, d] = s.split("-").map(Number);
+  const t = new Date(Date.UTC(y, m - 1, d));
+  return y >= 2000 && y <= 2100 && t.getUTCFullYear() === y && t.getUTCMonth() === m - 1 && t.getUTCDate() === d;
+}
 const GIO_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 const gon = (s: unknown) => String(s ?? "").trim().replace(/[ \t]+/g, " ");
 const soNguyen = (n: unknown, max: number) => {
@@ -314,7 +326,7 @@ export function kiemHopDongMoi(
   if (!loaiDV) return { loi: "Chưa chọn loại hợp đồng." };
 
   const ngayDat = gon(du.ngayDat);
-  if (!NGAY_RE.test(ngayDat)) return { loi: "Ngày đặt chưa đúng." };
+  if (!laNgayThat(ngayDat)) return { loi: "Ngày đặt chưa đúng." };
 
   const trangThai = gon(du.trangThai);
   if (!cacBuoc.includes(trangThai)) return { loi: "Trạng thái không có trong bảng." };
@@ -336,7 +348,7 @@ export function kiemHopDongMoi(
       return { loi: `Số lượng dòng ${i + 1} chưa đúng.` };
     }
     const ngayChup = gon(d.ngayChup);
-    if (ngayChup && !NGAY_RE.test(ngayChup)) return { loi: `Ngày chụp dòng ${i + 1} chưa đúng.` };
+    if (ngayChup && !laNgayThat(ngayChup)) return { loi: `Ngày chụp dòng ${i + 1} chưa đúng.` };
     dong.push({
       // Dòng cũ thì mang theo id để bên sửa biết là cập nhật chứ không thêm mới.
       ...(d.id ? { id: d.id } : {}),
@@ -363,7 +375,7 @@ export function kiemHopDongMoi(
     const hinhThuc = gon(t.hinhThuc) || "Tiền mặt";
     if (!(HINH_THUC_THU as readonly string[]).includes(hinhThuc)) return { loi: "Hình thức thu chưa đúng." };
     const ngayThu = gon(t.ngayThu);
-    if (ngayThu && !NGAY_RE.test(ngayThu)) return { loi: `Ngày thu phiếu ${i + 1} chưa đúng.` };
+    if (ngayThu && !laNgayThat(ngayThu)) return { loi: `Ngày thu phiếu ${i + 1} chưa đúng.` };
     const tk = kiemTaiKhoanThu(hinhThuc, t.taiKhoan);
     if ("loi" in tk) return { loi: `Phiếu thu ${i + 1}: ${tk.loi}` };
     thu.push({
@@ -390,7 +402,7 @@ export function kiemHopDongMoi(
       (mã suy từ LOẠI BUỔI, mà loại buổi nằm ở chính dòng lịch đó).
     */
     if (!ngay && !loaiBuoi) continue;
-    if (ngay && !NGAY_RE.test(ngay)) return { loi: `Ngày của dòng lịch ${i + 1} chưa đúng.` };
+    if (ngay && !laNgayThat(ngay)) return { loi: `Ngày của dòng lịch ${i + 1} chưa đúng.` };
     /* Giờ KHÔNG bắt buộc — xem chú thích ở model `LichChup`. */
     const gio = gon(l.gio);
     if (gio && !GIO_RE.test(gio)) return { loi: `Giờ của dòng lịch ${i + 1} chưa đúng.` };
@@ -421,7 +433,7 @@ export function kiemHopDongMoi(
       return { loi: `Số lượng đầu việc ${i + 1} chưa đúng.` };
     }
     const thoiHan = gon(v.thoiHan);
-    if (thoiHan && !NGAY_RE.test(thoiHan)) return { loi: `Thời hạn đầu việc ${i + 1} chưa đúng.` };
+    if (thoiHan && !laNgayThat(thoiHan)) return { loi: `Thời hạn đầu việc ${i + 1} chưa đúng.` };
     /*
       Buổi phải trỏ tới một dòng lịch CÓ THẬT. Trỏ trượt thì việc đó rơi mất
       khỏi mọi buổi mà không ai biết — đúng kiểu lỗi chỉ lộ ra hôm chụp, lúc
@@ -586,7 +598,7 @@ export function kiemPhieuThu(du: DuLieuPhieuThu): { loi: string } | DongThuMoi {
   const hinhThuc = String(du.hinhThuc ?? "").trim();
   if (!(HINH_THUC_THU as readonly string[]).includes(hinhThuc)) return { loi: "Hình thức thu chưa đúng." };
   const ngayThu = String(du.ngayThu ?? "").trim();
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(ngayThu)) return { loi: "Ngày thu chưa đúng." };
+  if (!laNgayThat(ngayThu)) return { loi: "Ngày thu chưa đúng." };
   const tk = kiemTaiKhoanThu(hinhThuc, du.taiKhoan);
   if ("loi" in tk) return tk;
   return {

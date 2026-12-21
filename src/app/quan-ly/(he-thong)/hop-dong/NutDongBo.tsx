@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 
 type So = { them: number; sua: number; choSua: number; giuWeb: number; trungWeb: number; mat: number };
 type SoSinhViec = { hopDong: number; them: number; don: number; giu: number };
-type KetQua = { bang: Record<string, So>; viecTuSinh: SoSinhViec; giay: number };
+type KetQua = { bang: Record<string, So>; viecTuSinh: SoSinhViec; tienCongLai?: unknown[]; giay: number };
 
 const TEN: Record<string, string> = {
   khachHang: "Khách hàng",
@@ -80,6 +80,7 @@ export function NutDongBo() {
       const phan = [`thêm ${cong(kq, "them")} dòng`];
       if (che === "them-sua") phan.push(`cập nhật ${cong(kq, "sua")} dòng`);
       if (kq.viecTuSinh.them) phan.push(`sinh ${kq.viecTuSinh.them} đầu việc`);
+      if (kq.tienCongLai?.length) phan.push(`cộng lại tiền ${kq.tienCongLai.length} hợp đồng`);
       const giu = cong(kq, "giuWeb");
       setBao(`Xong: ${phan.join(", ")}.${giu ? ` Giữ nguyên ${giu} dòng web đã sửa.` : ""}`);
       setXem(null);

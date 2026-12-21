@@ -7,6 +7,7 @@ import { tachTrangThai } from "@/lib/hopDongChung";
 import { ghiMoc } from "@/lib/moc";
 import { ghiNhatKy } from "@/lib/nhatKy";
 import { sinhDauViecKhiDongBo, type SoSinhViec } from "@/lib/sinhDauViec";
+import { congLaiTienHopDongLech, type TienCongLai } from "@/lib/suaHopDong";
 
 /**
  * Chép khách hàng, hợp đồng, chi tiết hợp đồng, phiếu thu từ AppSheet sang web.
@@ -91,6 +92,8 @@ export type KetQuaDongBo = {
   };
   /** Đầu việc web tự sinh từ bảng giá, và số dòng tự dọn khi AppSheet có việc thật. */
   viecTuSinh: SoSinhViec;
+  /** Hợp đồng được cộng lại tiền sau lượt ghi (xem `congLaiTienHopDongLech`). Xem trước: luôn rỗng. */
+  tienCongLai: TienCongLai[];
   giay: number;
 };
 
@@ -882,10 +885,18 @@ export async function dongBoAppSheet(
   ];
   const viecTuSinh = await sinhDauViecKhiDongBo(ghi ? undefined : { hdSeCoViec });
 
+  /*
+    CỘNG LẠI TIỀN hợp đồng lệch — 21/12/2026. Phải đứng SAU mọi bước chép:
+    dòng dịch vụ, phiếu thu mới của một hợp đồng "giữ bản web" vừa vào ở trên,
+    mà dòng hợp đồng thì không đổi, nên tổng và số còn nợ đứng yên ở số cũ.
+  */
+  const tienCongLai = ghi ? await congLaiTienHopDongLech() : [];
+
   const kq: KetQuaDongBo = {
     che,
     dichVuThem: dvMoi.length,
     viecTuSinh,
+    tienCongLai,
     /* `moi` (danh sách mã dòng mới) chỉ dùng trong hàm này — không gửi ra trình duyệt. */
     bang: Object.fromEntries(
       Object.entries({ khachHang: kh, hopDong: hd, chiTiet: ct, phieuThu: thu, lich, congViec, chi, chamCong, donTu, danhGia, kyLuong, luongNV, tiemNang, buoc, taiLieu, suCo })
@@ -902,6 +913,7 @@ export async function dongBoAppSheet(
   if (kq.dichVuThem) so["dịch vụ mới"] = kq.dichVuThem;
   if (viecTuSinh.them) so["đầu việc web tự sinh"] = viecTuSinh.them;
   if (viecTuSinh.don) so["đầu việc web tự dọn"] = viecTuSinh.don;
+  if (tienCongLai.length) so["hợp đồng cộng lại tiền"] = tienCongLai.length;
   const CHU = {
     khachHang: "khách",
     hopDong: "hợp đồng",
@@ -932,7 +944,8 @@ export async function dongBoAppSheet(
       nguoi: { id: null, ten: nguoiTen },
       hanhDong: "dong-bo-appsheet",
       doiTuong: "HopDong",
-      chiTiet: { so, che },
+      // Số trước/sau của từng hợp đồng cộng lại tiền — để tra ngược được.
+      chiTiet: { so, che, ...(tienCongLai.length ? { tienCongLai } : {}) },
     });
   }
   return kq;
