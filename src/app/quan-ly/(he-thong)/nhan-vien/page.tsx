@@ -106,7 +106,7 @@ export default async function NhanVienPage({ searchParams }: Props) {
 
       {/* Lọc bằng đường link thường, không cần JavaScript: gửi link cho nhau cũng mở ra đúng bộ lọc. */}
       <div className="mt-6 flex flex-wrap items-center gap-2">
-        <form action="/quan-ly/nhan-vien" className="flex gap-2">
+        <form action="/quan-ly/nhan-vien" className="flex w-full gap-2 sm:w-auto">
           <input type="hidden" name="phong" value={phong} />
           <input type="hidden" name="tt" value={tt} />
           <OTimTuDong
@@ -114,7 +114,7 @@ export default async function NhanVienPage({ searchParams }: Props) {
             name="q"
             defaultValue={q}
             placeholder="Tìm tên hoặc số điện thoại"
-            className="w-56"
+            className="w-full sm:w-56"
           />
         </form>
         <Link href={link({ phong: "" })} className={lopChip(!phong)}>Mọi phòng</Link>

@@ -87,7 +87,7 @@ export function TheGhep({ cap }: { cap: CapGhep }) {
         </button>
       ) : (
         <div className="mt-3">
-          <div className="flex flex-wrap gap-2">
+          <div className="flex gap-2">
             <input
               value={q}
               onChange={(e) => {
@@ -95,7 +95,7 @@ export function TheGhep({ cap }: { cap: CapGhep }) {
                 go(e.target.value);
               }}
               placeholder="Tên khách, số điện thoại hoặc mã hợp đồng…"
-              className="input w-72"
+              className="input min-w-0 flex-1 sm:w-72 sm:flex-none"
               autoFocus
             />
             <button type="button" onClick={() => { setMoTim(false); datLai(); setQ(""); }} className="btn">Thôi</button>

@@ -104,14 +104,14 @@ export default async function KhachHangPage({ searchParams }: Props) {
           không có gì xảy ra, người quen điện thoại ngồi chờ; nay ngừng gõ là
           danh sách tự lọc, khỏi cần nút.
         */}
-        <form action="/quan-ly/khach-hang" className="flex gap-2">
+        <form action="/quan-ly/khach-hang" className="flex w-full gap-2 sm:w-auto">
           {loc && <input type="hidden" name="loc" value={loc} />}
           <OTimTuDong
             id="tim-khach"
             name="q"
             defaultValue={q}
             placeholder="Tìm tên hoặc số điện thoại…"
-            className="w-56"
+            className="min-w-0 flex-1 sm:w-56 sm:flex-none"
           />
           {q && (
             <Link href={link({ q: "" })} className="btn" aria-label="Bỏ tìm">

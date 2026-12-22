@@ -98,7 +98,7 @@ export function GanHopDong({
     <div className="mt-4 rounded-md border border-line bg-bg-raised p-4">
       <div className="flex flex-wrap items-center gap-2">
         <input
-          className="input w-64"
+          className="input min-w-0 flex-1 sm:w-64 sm:flex-none"
           placeholder="Tìm tên khách, số điện thoại, mã HĐ"
           value={q}
           onChange={(e) => {

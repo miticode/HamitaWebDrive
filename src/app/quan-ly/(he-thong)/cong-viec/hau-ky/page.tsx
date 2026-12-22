@@ -251,7 +251,7 @@ export default async function HangChoHauKyPage({ searchParams }: Props) {
           name="q"
           defaultValue={q}
           placeholder="Tìm theo tên hợp đồng…"
-          className="w-64"
+          className="min-w-0 flex-1 sm:w-64 sm:flex-none"
         />
         {q && (
           <Link

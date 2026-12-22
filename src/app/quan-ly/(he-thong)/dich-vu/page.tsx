@@ -150,7 +150,7 @@ export default async function DichVuPage({ searchParams }: Props) {
 
       {/* Lọc bằng đường link thường như mục Nhân viên: gửi link cho nhau cũng mở ra đúng bộ lọc. */}
       <div className="mt-5 flex flex-wrap items-center gap-2">
-        <form action="/quan-ly/dich-vu" className="flex gap-2">
+        <form action="/quan-ly/dich-vu" className="flex w-full gap-2 sm:w-auto">
           <input type="hidden" name="loai" value={loai} />
           {nhom && <input type="hidden" name="nhom" value={nhom} />}
           {tt !== "dang-dung" && <input type="hidden" name="tt" value={tt} />}
@@ -159,7 +159,7 @@ export default async function DichVuPage({ searchParams }: Props) {
             name="q"
             defaultValue={q}
             placeholder="Tìm mã, tên hoặc chi tiết"
-            className="w-60"
+            className="w-full sm:w-60"
           />
         </form>
         {dsNhom.length > 1 && (

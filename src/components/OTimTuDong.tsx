@@ -85,7 +85,12 @@ export function OTimTuDong({
           if (e.key === "Enter") clearTimeout(hen.current);
         }}
         aria-busy={dangTai}
-        className="input w-full pr-8"
+        /*
+          Chừa chỗ cho vòng xoay CHỈ lúc đang tìm. Chừa sẵn thường trực thì đo
+          ở 375px: chữ gợi ý "Tìm tên khách, số điện thoại, mã HĐ…" bị cắt
+          còn "…mã H" — mất 32px cho một thứ chỉ hiện nửa giây.
+        */
+        className={`input w-full ${dangTai ? "pr-9" : ""}`}
         {...props}
       />
       {dangTai && (
