@@ -491,7 +491,7 @@ export function AlbumList({
               setTuKhoa(e.target.value);
               setHienBaoNhieu(TRANG);
             }}
-            placeholder="Tìm theo tên cô dâu chú rể, hoặc mã HC, ĐH…"
+            placeholder="Tìm tên cô dâu chú rể, mã HC, ĐH…"
             aria-label="Tìm album"
             className="input pl-10"
           />

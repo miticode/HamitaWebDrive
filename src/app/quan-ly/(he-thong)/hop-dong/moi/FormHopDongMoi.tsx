@@ -737,7 +737,7 @@ export function FormHopDongMoi({
                 }}
                 // Enter trong form lập hợp đồng KHÔNG được gửi cả form đi.
                 onKeyDown={(e) => e.key === "Enter" && e.preventDefault()}
-                placeholder="Tìm khách cũ theo tên hoặc số điện thoại"
+                placeholder="Tìm khách cũ theo tên hoặc SĐT"
                 aria-label="Tìm khách cũ"
                 className="input flex-1"
               />

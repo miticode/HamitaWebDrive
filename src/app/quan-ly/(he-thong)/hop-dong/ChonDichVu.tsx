@@ -319,7 +319,7 @@ function CuaSoChon({
                 ref={oTim}
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
-                placeholder="Gõ mã hoặc tên dịch vụ, trang phục, sản phẩm…"
+                placeholder="Gõ mã hoặc tên…"
                 aria-label="Tìm dịch vụ"
                 autoComplete="off"
                 className="input"
