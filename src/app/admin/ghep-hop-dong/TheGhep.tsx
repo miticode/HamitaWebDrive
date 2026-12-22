@@ -7,7 +7,7 @@ import { tien } from "@/lib/constants";
 import { ngayVN, tachTrangThai } from "@/lib/hopDongChung";
 import type { CapGhep, HopDongUngVien } from "@/lib/ghepAlbum";
 import { ganHopDongAction, timHopDongAction } from "../actionsHopDong";
-import type { HopDongGon } from "@/lib/noiAlbum";
+import { useTimTuDong } from "@/components/useTimTuDong";
 
 /**
  * Một album chờ ghép, kèm các hợp đồng ứng viên.
@@ -23,7 +23,8 @@ export function TheGhep({ cap }: { cap: CapGhep }) {
   const [dangChay, start] = useTransition();
   const [moTim, setMoTim] = useState(false);
   const [q, setQ] = useState("");
-  const [ketQua, setKetQua] = useState<HopDongGon[] | null>(null);
+  // Tìm ngay khi gõ (anh yêu cầu 22/12/2026), thay cho nút "Tìm".
+  const { ketQua, dangTim, go, datLai } = useTimTuDong(timHopDongAction);
 
   const ghep = (hopDongId: string) =>
     start(async () => {
@@ -31,11 +32,6 @@ export function TheGhep({ cap }: { cap: CapGhep }) {
       const kq = await ganHopDongAction(cap.galleryId, hopDongId);
       if (kq.loi) setLoi(kq.loi);
       else router.refresh();
-    });
-
-  const tim = () =>
-    start(async () => {
-      setKetQua(await timHopDongAction(q));
     });
 
   /* Ứng viên đứng đầu, và những ứng viên BẰNG ĐIỂM với nó. */
@@ -94,14 +90,17 @@ export function TheGhep({ cap }: { cap: CapGhep }) {
           <div className="flex flex-wrap gap-2">
             <input
               value={q}
-              onChange={(e) => setQ(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && tim()}
+              onChange={(e) => {
+                setQ(e.target.value);
+                go(e.target.value);
+              }}
               placeholder="Tên khách, số điện thoại hoặc mã hợp đồng…"
               className="input w-72"
+              autoFocus
             />
-            <button type="button" onClick={tim} disabled={dangChay} className="btn">Tìm</button>
-            <button type="button" onClick={() => { setMoTim(false); setKetQua(null); }} className="btn">Thôi</button>
+            <button type="button" onClick={() => { setMoTim(false); datLai(); setQ(""); }} className="btn">Thôi</button>
           </div>
+          {dangTim && <p className="mt-2 text-xs text-fg-muted">Đang tìm…</p>}
           {ketQua && (
             <div className="mt-2 grid gap-2">
               {ketQua.map((h) => (

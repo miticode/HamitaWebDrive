@@ -7,6 +7,7 @@ import { tien } from "@/lib/constants";
 import { ngayVN, tachTrangThai } from "@/lib/hopDongChung";
 import type { HopDongGon } from "@/lib/noiAlbum";
 import { ganHopDongAction, timHopDongAction } from "../actionsHopDong";
+import { useTimTuDong } from "@/components/useTimTuDong";
 
 /**
  * Gắn album ảnh vào hợp đồng bên hệ thống quản lý studio.
@@ -27,7 +28,8 @@ export function GanHopDong({
   const router = useRouter();
   const [mo, setMo] = useState(false);
   const [q, setQ] = useState("");
-  const [ketQua, setKetQua] = useState<HopDongGon[] | null>(null);
+  // Tìm ngay khi gõ (anh yêu cầu 22/12/2026), thay cho nút "Tìm".
+  const { ketQua, dangTim, go, datLai } = useTimTuDong(timHopDongAction);
   const [loi, setLoi] = useState<string | null>(null);
   const [dangChay, start] = useTransition();
 
@@ -40,14 +42,9 @@ export function GanHopDong({
         return;
       }
       setMo(false);
-      setKetQua(null);
+      datLai();
       setQ("");
       router.refresh();
-    });
-
-  const tim = () =>
-    start(async () => {
-      setKetQua(await timHopDongAction(q));
     });
 
   if (dangGan && !mo) {
@@ -104,16 +101,24 @@ export function GanHopDong({
           className="input w-64"
           placeholder="Tìm tên khách, số điện thoại, mã HĐ"
           value={q}
-          onChange={(e) => setQ(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), tim())}
+          onChange={(e) => {
+            setQ(e.target.value);
+            go(e.target.value);
+          }}
+          onKeyDown={(e) => e.key === "Enter" && e.preventDefault()}
           autoFocus
         />
-        <button type="button" className="btn" disabled={dangChay} onClick={tim}>Tìm</button>
-        <button type="button" className="btn" onClick={() => { setMo(false); setKetQua(null); }}>Đóng</button>
+        <button type="button" className="btn" onClick={() => { setMo(false); datLai(); setQ(""); }}>Đóng</button>
       </div>
 
       <p className="mt-3 text-xs text-fg-faint">
-        {ketQua ? `${ketQua.length} hợp đồng khớp` : goiY.length ? "Hợp đồng có tên giống album này:" : "Gõ tên khách rồi bấm Tìm."}
+        {dangTim
+          ? "Đang tìm…"
+          : ketQua
+            ? `${ketQua.length} hợp đồng khớp`
+            : goiY.length
+              ? "Hợp đồng có tên giống album này:"
+              : "Gõ tên khách, số điện thoại hoặc mã HĐ."}
       </p>
 
       <ul className="mt-2 divide-y divide-line text-sm">

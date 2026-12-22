@@ -14,6 +14,7 @@ import { Bang, Hang, O, type CotBang } from "../_ui/Bang";
 import { ChipLoc, HangLoc, NganLoc, ThanhLoc } from "../_ui/ThanhLoc";
 import { BieuTuongTrang } from "../_ui/BieuTuongTrang";
 import { TenKhach } from "../_ui/TenKhach";
+import { OTimTuDong } from "@/components/OTimTuDong";
 
 export const dynamic = "force-dynamic";
 
@@ -382,16 +383,13 @@ export default async function CongViecPage({ searchParams }: Props) {
           {tt !== "chua-xong" && <input type="hidden" name="tt" value={tt} />}
           {loc && <input type="hidden" name="nguoi" value={loc} />}
           {nhom && <input type="hidden" name="nhom" value={nhom} />}
-          <input
+          <OTimTuDong
             id="tim-dau-viec"
             name="q"
-            type="search"
-            autoComplete="off"
             defaultValue={q}
             placeholder="Tìm theo tên hợp đồng…"
-            className="input min-w-0 flex-1 sm:w-64 sm:flex-none"
+            className="min-w-0 flex-1 sm:w-64 sm:flex-none"
           />
-          <button type="submit" className="btn">Tìm</button>
           {q && (
             <Link href={link({ q: "" })} className="text-xs text-fg-muted underline underline-offset-2 hover:text-accent">
               Bỏ tìm

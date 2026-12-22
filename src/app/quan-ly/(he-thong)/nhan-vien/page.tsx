@@ -7,6 +7,7 @@ import { NutHienTrang } from "./NutHienTrang";
 import { NutDangXuatMoiMay } from "./NutDangXuatMoiMay";
 import { Bang, Hang, O } from "../_ui/Bang";
 import { COT_NV } from "./cot";
+import { OTimTuDong } from "@/components/OTimTuDong";
 
 export const dynamic = "force-dynamic";
 
@@ -108,12 +109,12 @@ export default async function NhanVienPage({ searchParams }: Props) {
         <form action="/quan-ly/nhan-vien" className="flex gap-2">
           <input type="hidden" name="phong" value={phong} />
           <input type="hidden" name="tt" value={tt} />
-          <input
+          <OTimTuDong
             id="tim-nhan-vien"
             name="q"
             defaultValue={q}
             placeholder="Tìm tên hoặc số điện thoại"
-            className="input w-56"
+            className="w-56"
           />
         </form>
         <Link href={link({ phong: "" })} className={lopChip(!phong)}>Mọi phòng</Link>

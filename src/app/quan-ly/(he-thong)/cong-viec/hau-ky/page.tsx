@@ -14,6 +14,7 @@ import { boDau } from "@/lib/dichVuChung";
 import { khoaCuaToi, khoaNguoi, tenNV, tenTheoMaNV } from "@/lib/hopDongMayChu";
 import { locHauKy } from "@/lib/nhomViec";
 import { NutViec } from "../NutViec";
+import { OTimTuDong } from "@/components/OTimTuDong";
 import {
   BUOC_HAU_KY,
   CHO_LAU,
@@ -245,16 +246,13 @@ export default async function HangChoHauKyPage({ searchParams }: Props) {
 
       <form action="/quan-ly/cong-viec/hau-ky" className="mt-3 flex flex-wrap items-center gap-2">
         {buocLoc !== null && <input type="hidden" name="buoc" value={buocLoc} />}
-        <input
+        <OTimTuDong
           id="tim-hau-ky"
           name="q"
-          type="search"
-          autoComplete="off"
           defaultValue={q}
           placeholder="Tìm theo tên hợp đồng…"
-          className="input w-64"
+          className="w-64"
         />
-        <button type="submit" className="btn">Tìm</button>
         {q && (
           <Link
             href={duongDan(buocLoc, "")}

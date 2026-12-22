@@ -7,6 +7,7 @@ import { LOAI_DICH_VU, TEN_LOAI, boDau, laLoaiDichVu, loaiDuocSua, type LoaiDich
 import { OBuoiChup } from "./OBuoiChup";
 import { TabDanhMuc, TrangDanhMuc } from "./TrangDanhMuc";
 import { Bang, Hang, O, type CotBang } from "../_ui/Bang";
+import { OTimTuDong } from "@/components/OTimTuDong";
 
 export const dynamic = "force-dynamic";
 
@@ -153,12 +154,12 @@ export default async function DichVuPage({ searchParams }: Props) {
           <input type="hidden" name="loai" value={loai} />
           {nhom && <input type="hidden" name="nhom" value={nhom} />}
           {tt !== "dang-dung" && <input type="hidden" name="tt" value={tt} />}
-          <input
+          <OTimTuDong
             id="tim-dich-vu"
             name="q"
             defaultValue={q}
             placeholder="Tìm mã, tên hoặc chi tiết"
-            className="input w-60"
+            className="w-60"
           />
         </form>
         {dsNhom.length > 1 && (

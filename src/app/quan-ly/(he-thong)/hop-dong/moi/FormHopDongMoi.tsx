@@ -20,6 +20,7 @@ import {
   type DongThuMoi,
 } from "@/lib/hopDongChung";
 import { khachTheoSoAction, lapHopDongAction, timKhachAction, type KhachTim } from "../../../actionsHopDong";
+import { useTimTuDong } from "@/components/useTimTuDong";
 import { ChonDichVu, Hang, Khung, O, type DichVuGon, type GiaGon } from "../ChonDichVu";
 import { KhoiMaAlbum } from "./KhoiMaAlbum";
 import { KhoiDauViec, type BuoiChon } from "./KhoiDauViec";
@@ -110,8 +111,11 @@ export function FormHopDongMoi({
   // ── Khách ───────────────────────────────────────────────────────────────
   const [khachCu, setKhachCu] = useState<KhachTim | null>(null);
   const [tuKhoa, setTuKhoa] = useState("");
-  const [ketQua, setKetQua] = useState<KhachTim[] | null>(null);
-  const [dangTim, batDauTim] = useTransition();
+  /*
+    Tìm ngay khi gõ (anh yêu cầu 22/12/2026), thay cho nút "Tìm". Ba ký tự trở
+    lên mới hỏi — đúng ngưỡng `timKhachAction` đang chặn ở máy chủ.
+  */
+  const { ketQua, dangTim, go: timKhach, datLai: xoaKetQuaTim } = useTimTuDong(timKhachAction, { toiThieu: 3 });
   const [khachMoi, setKhachMoi] = useState({ ten: "", soDienThoai: "", tinh: "", ghiChu: "" });
 
   // ── Hợp đồng ────────────────────────────────────────────────────────────
@@ -398,14 +402,9 @@ export function FormHopDongMoi({
     };
   }, [soMoi, khachCu]);
 
-  const timKhach = () =>
-    batDauTim(async () => {
-      setKetQua(await timKhachAction(tuKhoa));
-    });
-
   const chonKhach = (k: KhachTim) => {
     setKhachCu(k);
-    setKetQua(null);
+    xoaKetQuaTim();
     setTuKhoa("");
     if (!tenTuGo) setTenKhach(k.ten);
   };
@@ -732,21 +731,23 @@ export function FormHopDongMoi({
             <div className="flex flex-wrap gap-2">
               <input
                 value={tuKhoa}
-                onChange={(e) => setTuKhoa(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    timKhach();
-                  }
+                onChange={(e) => {
+                  setTuKhoa(e.target.value);
+                  timKhach(e.target.value);
                 }}
+                // Enter trong form lập hợp đồng KHÔNG được gửi cả form đi.
+                onKeyDown={(e) => e.key === "Enter" && e.preventDefault()}
                 placeholder="Tìm khách cũ theo tên hoặc số điện thoại"
                 aria-label="Tìm khách cũ"
                 className="input flex-1"
               />
-              <button type="button" className="btn" onClick={timKhach} disabled={dangTim || tuKhoa.trim().length < 3}>
-                {dangTim ? "Đang tìm…" : "Tìm"}
-              </button>
             </div>
+            {dangTim ? (
+              <p className="mt-1.5 text-xs text-fg-muted">Đang tìm…</p>
+            ) : (
+              tuKhoa.trim().length > 0 &&
+              tuKhoa.trim().length < 3 && <p className="mt-1.5 text-xs text-fg-muted">Gõ thêm — từ 3 ký tự mới tìm.</p>
+            )}
 
             {ketQua && (
               <div className="mt-2 grid gap-1.5">

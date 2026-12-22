@@ -13,6 +13,7 @@ import { ChonLoc } from "./ChonLoc";
 import { Bang, Hang, O, type CotBang } from "../_ui/Bang";
 import { BieuTuongTrang } from "../_ui/BieuTuongTrang";
 import { TenKhach } from "../_ui/TenKhach";
+import { OTimTuDong } from "@/components/OTimTuDong";
 
 export const dynamic = "force-dynamic";
 
@@ -169,17 +170,13 @@ export default async function HopDongPage({ searchParams }: Props) {
       <ThanhLoc lop="mt-5">
         <form action="/quan-ly/hop-dong" className="flex flex-wrap items-center gap-2">
           {no && <input type="hidden" name="no" value="1" />}
-          <input
+          <OTimTuDong
             id="tim-hop-dong"
             name="q"
-            type="search"
-            autoComplete="off"
             defaultValue={q}
             placeholder="Tìm tên khách, số điện thoại, mã HĐ…"
-            className="input min-w-0 flex-1 sm:w-64 sm:flex-none"
+            className="min-w-0 flex-1 sm:w-64 sm:flex-none"
           />
-          {/* Nút gửi form, dành cho ô gõ chữ — hai ô chọn bên dưới tự gửi khi đổi. */}
-          <button type="submit" className="btn">Tìm</button>
           <ChonLoc
             ten="tt"
             nhan="Trạng thái"

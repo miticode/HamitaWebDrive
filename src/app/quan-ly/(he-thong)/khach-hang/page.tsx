@@ -10,6 +10,7 @@ import { Bang, Hang, O, type CotBang } from "../_ui/Bang";
 import { BieuTuongTrang } from "../_ui/BieuTuongTrang";
 import { ChipLoc } from "../_ui/ThanhLoc";
 import { TenKhach } from "../_ui/TenKhach";
+import { OTimTuDong } from "@/components/OTimTuDong";
 
 export const dynamic = "force-dynamic";
 
@@ -98,22 +99,20 @@ export default async function KhachHangPage({ searchParams }: Props) {
 
       <div className="mt-5 flex flex-wrap items-center gap-2">
         {/*
-          Nút Tìm nhìn thấy được — đợt soát UX, mục P1-1. Trước đây form này chỉ
-          có đúng một ô nhập và không nút nào: gõ xong không có gì xảy ra, người
-          quen máy tính bấm Enter, người quen điện thoại ngồi chờ.
+          Tìm ngay khi gõ (anh yêu cầu 22/12/2026) — thay cho nút Tìm của đợt
+          soát UX P1-1. Cái gốc P1-1 muốn chữa vẫn được chữa: trước đó gõ xong
+          không có gì xảy ra, người quen điện thoại ngồi chờ; nay ngừng gõ là
+          danh sách tự lọc, khỏi cần nút.
         */}
         <form action="/quan-ly/khach-hang" className="flex gap-2">
           {loc && <input type="hidden" name="loc" value={loc} />}
-          <input
+          <OTimTuDong
             id="tim-khach"
             name="q"
-            type="search"
-            autoComplete="off"
             defaultValue={q}
             placeholder="Tìm tên hoặc số điện thoại…"
-            className="input w-56"
+            className="w-56"
           />
-          <button type="submit" className="btn">Tìm</button>
           {q && (
             <Link href={link({ q: "" })} className="btn" aria-label="Bỏ tìm">
               Bỏ
