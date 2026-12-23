@@ -183,10 +183,15 @@ export async function tinhDauViecNhieu(hopDongIds: string[]): Promise<Map<string
         const hop = new Set(tenBuoi);
         const ung = dsLich.map((l, i) => ({ l, i })).filter(({ l }) => hop.has(chuanTen(l.loai)));
         const chuaLay = ung.filter(({ i }) => !daLayMotBuoi.has(`${d.dichVuId}|${i}`));
-        const chon =
-          chuaLay.find(({ l }) => l.ngay && l.ngay === d.ngayChup) ??
-          ung.find(({ l }) => l.ngay && l.ngay === d.ngayChup) ??
-          chuaLay[0];
+        /*
+          Dòng đã có ngày chụp thì CHỈ nhận buổi trùng ngày đó. Không có thì để
+          trống, đừng kéo sang buổi ngày khác — đo 23/12/2026: Khánh Huy - Mộng
+          Chinh chưa xếp buổi cưới 23/01, phép "lấy buổi đúng loại đầu tiên"
+          đẩy thợ quay sang buổi ảnh cổng 08/11.
+        */
+        const chon = d.ngayChup
+          ? (chuaLay.find(({ l }) => l.ngay === d.ngayChup) ?? ung.find(({ l }) => l.ngay === d.ngayChup))
+          : chuaLay[0];
         if (chon) {
           theoTen.set(1, chon.i);
           daLayMotBuoi.add(`${d.dichVuId}|${chon.i}`);
