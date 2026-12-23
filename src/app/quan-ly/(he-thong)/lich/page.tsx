@@ -4,7 +4,7 @@ import { getPrisma } from "@/lib/db";
 import { MUI_GIO } from "@/lib/constants";
 import { batBuocDangNhap, laQuanTri, xemHopDong } from "@/lib/phienNhanVien";
 import { BUOC_XONG, ngayVN } from "@/lib/hopDongChung";
-import { laViecHauKy } from "@/lib/viecLich";
+import { buoiCungTenGoi, laViecHauKy } from "@/lib/viecLich";
 import { khoaCuaToi, khoaNguoi } from "@/lib/hopDongMayChu";
 import { LOP_NHOM, nhomCuaBuoi, type BuoiLich, type ViecBuoi } from "@/lib/lichChung";
 import { docMauTheoBuoi, mauTheoBuoi } from "@/lib/loaiBuoi";
@@ -349,10 +349,8 @@ export default async function LichPage({ searchParams }: Props) {
     cùng tên (gói hai ngày) thì lấy dòng trùng hạn, không có dòng nào trùng thì
     hiện ở cả mấy dòng cùng tên. Không dòng nào cùng tên mới xét đến hạn.
   */
-  const chuanTen = (s: string | null | undefined) =>
-    (s ?? "").normalize("NFC").trim().replace(/\s+/g, " ").toLowerCase();
   const ngayCuaHD = new Map<string, Set<string>>();
-  const lichCuaHD = new Map<string, { id: string; ngay: string | null; ten: string }[]>();
+  const lichCuaHD = new Map<string, { id: string; ngay: string | null; loai: string | null }[]>();
   if (hopDongIds.length) {
     for (const l of await prisma.lichChup.findMany({
       where: { hopDongId: { in: hopDongIds } },
@@ -361,7 +359,7 @@ export default async function LichPage({ searchParams }: Props) {
       if (!l.hopDongId) continue;
       lichCuaHD.set(l.hopDongId, [
         ...(lichCuaHD.get(l.hopDongId) ?? []),
-        { id: l.id, ngay: l.ngay, ten: chuanTen(l.loai) },
+        { id: l.id, ngay: l.ngay, loai: l.loai },
       ]);
       if (!l.ngay) continue;
       ngayCuaHD.set(l.hopDongId, (ngayCuaHD.get(l.hopDongId) ?? new Set()).add(l.ngay));
@@ -386,11 +384,13 @@ export default async function LichPage({ searchParams }: Props) {
     /* Hợp đồng đã khai buổi: việc web không buổi là hậu kỳ, cố ý để ngoài lịch. */
     const anTheoLuatCu = hdCoBuoi.has(v.hopDongId) && !tuAppSheet;
     if (anTheoLuatCu && !goiChuaKhaiBuoi) continue;
-    const tenBuoiGoi = new Set((v.chiTiet?.dichVu?.buoi ?? []).map((b) => chuanTen(b.loaiBuoi.ten)));
-    const cungTen = (lichCuaHD.get(v.hopDongId) ?? []).filter((l) => tenBuoiGoi.has(l.ten));
+    const cungTen = buoiCungTenGoi(
+      (v.chiTiet?.dichVu?.buoi ?? []).map((b) => b.loaiBuoi.ten),
+      v.thoiHan,
+      lichCuaHD.get(v.hopDongId) ?? [],
+    );
     if (cungTen.length) {
-      const trungHan = cungTen.filter((l) => l.ngay && l.ngay === v.thoiHan);
-      for (const l of trungHan.length ? trungHan : cungTen) {
+      for (const l of cungTen) {
         viecTheoBuoi.set(l.id, [...(viecTheoBuoi.get(l.id) ?? []), gon(v)]);
       }
       continue;

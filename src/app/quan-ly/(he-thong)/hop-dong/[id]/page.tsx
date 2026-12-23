@@ -23,6 +23,7 @@ import { DaiTienDo } from "./DaiTienDo";
 import { NutKhauCuoi } from "./NutKhauCuoi";
 import { KhoiTien } from "./KhoiTien";
 import { TieuDeKhoi } from "./TieuDeKhoi";
+import { buoiCungTenGoi, laViecHauKy } from "@/lib/viecLich";
 import { BieuTuong } from "../../BieuTuong";
 import { Bang, Hang, O, type CotBang } from "../../_ui/Bang";
 
@@ -101,6 +102,10 @@ export default async function ChiTietHopDongPage({ params }: Props) {
             soLuong: true,
             donGia: true,
             lichChupId: true,
+            /* Ba ô dưới để xếp việc AppSheet về buổi — xem `buoiHienCua` bên dưới. */
+            maAppSheet: true,
+            thoiHan: true,
+            chiTiet: { select: { dichVu: { select: { buoi: { select: { loaiBuoi: { select: { ten: true } } } } } } } },
             nguoiPhuTrachMaNV: true,
             trangThai: true,
             ngayHoanThanh: true,
@@ -163,6 +168,28 @@ export default async function ChiTietHopDongPage({ params }: Props) {
     chỉ trả thợ (tiền đi phà, tiền xe) là chi phí của tiệm, không phải thứ
     khách mua — nó nằm ở khối Đầu việc và ở lương sản phẩm.
   */
+  /*
+    VIỆC APPSHEET HIỆN Ở BUỔI CÙNG TÊN VỚI GÓI CỦA NÓ — anh báo 23/12/2026:
+    hợp đồng Ngọc Trinh - Huỳnh Đẩu, buổi "Chụp hình cổng" trống trơn trong khi
+    bốn việc của gói ảnh cổng nằm dưới "Không thuộc buổi nào".
+
+    Cùng luật với Lịch chụp (`buoiCungTenGoi`), chỉ khác một chỗ: ở đây mỗi
+    việc nằm ĐÚNG MỘT khối, nên chỉ nhận khi ra đúng một buổi; ra nhiều buổi
+    (gói hai ngày, hạn không trùng ngày nào) thì để ở khối cuối như cũ.
+
+    Chỉ để HIỂN THỊ — không ghi `lichChupId` vào database. Việc AppSheet vẫn là
+    việc AppSheet; việc hậu kỳ (Photoshop…) vẫn ở khối cuối dù gói có buổi.
+  */
+  const buoiHienCua = (v: (typeof hd.congViec)[number]): string | null => {
+    if (v.lichChupId || !v.maAppSheet || laViecHauKy(v.loai)) return v.lichChupId;
+    const ra = buoiCungTenGoi(
+      (v.chiTiet?.dichVu?.buoi ?? []).map((b) => b.loaiBuoi.ten),
+      v.thoiHan,
+      hd.lich,
+    );
+    return ra.length === 1 ? ra[0].id : null;
+  };
+
   const phatSinhThu = hd.congViec
     .filter((v) => v.laPhatSinh && v.thuKhach > 0)
     .map((v) => {
@@ -686,7 +713,7 @@ export default async function ChiTietHopDongPage({ params }: Props) {
             viec={hd.congViec.map((v) => ({
               id: v.id,
               loai: v.loai,
-              lichChupId: v.lichChupId,
+              lichChupId: buoiHienCua(v),
               /* Tiền công chỉ quản lý — studio chốt 15/09, xem lich/page.tsx. */
               tienCong: quanTri ? Math.round(v.donGia * v.soLuong) : null,
               nguoiPhuTrachMaNV: v.nguoiPhuTrachMaNV,

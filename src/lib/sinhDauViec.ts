@@ -1,6 +1,7 @@
 import { getPrisma } from "@/lib/db";
 import { soBuoiCuaGoi } from "@/lib/goiNhieuNgay";
 import { homNayStudio } from "@/lib/constants";
+import { chuanTenBuoi as chuanTen } from "@/lib/viecLich";
 
 /*
   SINH ĐẦU VIỆC CHO MỘT HỢP ĐỒNG, TỪ BẢNG ĐẦU VIỆC CỦA DỊCH VỤ.
@@ -38,11 +39,6 @@ export type ViecSinh = {
   thanhTien: number;
   thoiHan: string | null;
 };
-
-/** Tên loại buổi để so: bỏ hoa thường, khoảng trắng thừa, dạng dựng sẵn của dấu. */
-function chuanTen(s: string | null | undefined): string {
-  return (s ?? "").normalize("NFC").trim().replace(/\s+/g, " ").toLowerCase();
-}
 
 /** Số thứ tự ở đuôi mã chi tiết ("..._12" → 12). Không có thì xếp cuối. */
 function thuTuChiTiet(ma: string): number {

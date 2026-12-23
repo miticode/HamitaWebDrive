@@ -20,6 +20,8 @@ import { NutPhatSinh, NutXoaPhatSinh, type LoaiPhatSinh } from "./NutPhatSinh";
   Việc chép từ AppSheet không có `lichChupId` nên rơi cả vào khối cuối. Đó là
   giới hạn của dữ liệu cũ, không chữa được ở đây; khối ấy nói rõ "chưa gắn
   buổi" thay vì giả vờ chúng là việc hậu kỳ.
+  (Từ 23/12/2026 trang cha đổi `lichChupId` của việc AppSheet sang buổi cùng
+  tên với gói của nó khi ra đúng một buổi — xem `buoiHienCua` trong page.tsx.)
 
   Dùng lại `NutViec` của trang Đầu việc, không dựng ô chọn thứ hai: hai chỗ
   cùng gọi `giaoViecAction` vốn đã kiểm quyền và ghi nhật ký. Bản thứ hai là
