@@ -420,7 +420,8 @@ export async function buoiTheoBang(
   const tinh = await tinhDauViecNhieu([...new Set(viec.map((v) => v.hopDongId as string))]);
   for (const v of viec) {
     const ung = (tinh.get(v.hopDongId as string) ?? []).filter(
-      (x) => x.chiTietId === v.chiTietId && x.loai === (v.loai ?? "").trim(),
+      /* Không phân biệt hoa thường: bảng ghi "Photo", việc sinh từ bản cũ ghi "PHOTO". */
+      (x) => x.chiTietId === v.chiTietId && chuanTen(x.loai) === chuanTen(v.loai),
     );
     if (ung.length !== 1) continue;
     ra.set(v.id, { lichChupId: ung[0].lichChupId, thoiHan: ung[0].thoiHan, hienTai: v.lichChupId });
