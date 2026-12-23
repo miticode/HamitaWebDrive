@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import { batBuocDangNhap, laQuanTri, xemHopDong, xemNhanVien, xemTienVaKhach } from "@/lib/phienNhanVien";
-import { TEN_VAI_TRO } from "@/lib/nhanVienChung";
+import { TEN_VAI_TRO, tenKhuQuanLy } from "@/lib/nhanVienChung";
 import { ThanhBen, type MucMenu } from "./ThanhBen";
 import { ThanhTren } from "./ThanhTren";
 import { SacTrang } from "./_ui/SacTrang";
@@ -146,6 +146,7 @@ export default async function HeThongLayout({ children }: { children: React.Reac
         ten={nguoi.ten}
         vaiTro={TEN_VAI_TRO[nguoi.vaiTro]}
         coTaiKhoanRieng={nguoi.id !== null}
+        tieuDe={tenKhuQuanLy(quanTri)}
       />
       {/*
         Cột phải là một cột dọc riêng: thanh trên dính ở đỉnh CỘT NÀY, nội dung

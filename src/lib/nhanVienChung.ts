@@ -79,6 +79,16 @@ export const TEN_VAI_TRO: Record<VaiTro, string> = {
   "nhan-vien": "Nhân viên",
 };
 
+/**
+ * Tên khu `/quan-ly` theo người xem — anh yêu cầu 24/12/2026: tài khoản nhân
+ * viên (và sale) không phải người quản lý, nên không gọi là "Quản lý studio".
+ * Dùng ở hai chỗ phải nói cùng một chữ: link đầu trang album và tiêu đề thanh
+ * bên — bấm link nào thì sang trang mang đúng tên ấy.
+ */
+export function tenKhuQuanLy(quanLy: boolean): string {
+  return quanLy ? "Quản lý studio" : "Trang nhân viên";
+}
+
 export function laVaiTro(s: string): s is VaiTro {
   return (VAI_TRO as readonly string[]).includes(s);
 }

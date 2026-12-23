@@ -6,6 +6,7 @@ import { cookies } from "next/headers";
 import { adminPasswordIsSet } from "@/lib/auth";
 import { quyenAlbum, quyenAlbumNguyHiem, quyenXoaAlbum } from "@/lib/quyenAlbum";
 import { Logo } from "@/components/Logo";
+import { tenKhuQuanLy } from "@/lib/nhanVienChung";
 import { NutDoiTong } from "./NutDoiTong";
 import { TheoDoiKhach } from "./TheoDoiKhach";
 import { serviceAccountEmail } from "@/lib/drive";
@@ -196,12 +197,14 @@ export default async function AdminPage() {
           {/*
             Lối sang phần quản lý studio (thay dần AppSheet, bắt đầu 15/09/2026).
             Đang cầm mật khẩu quản lý album thì vào thẳng, không phải đăng nhập lại.
+            Tài khoản không phải quản lý thấy chữ khác (anh yêu cầu 24/12/2026) —
+            cùng chữ với tiêu đề thanh bên bên đó, xem `tenKhuQuanLy`.
           */}
           <Link
             href="/quan-ly"
             className="eyebrow transition hover:text-accent"
           >
-            Quản lý studio
+            {tenKhuQuanLy(quanLy)}
           </Link>
           <Link
             href="/admin/gioi-thieu"
