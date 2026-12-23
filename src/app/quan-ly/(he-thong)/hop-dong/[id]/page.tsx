@@ -179,15 +179,28 @@ export default async function ChiTietHopDongPage({ params }: Props) {
 
     Chỉ để HIỂN THỊ — không ghi `lichChupId` vào database. Việc AppSheet vẫn là
     việc AppSheet; việc hậu kỳ (Photoshop…) vẫn ở khối cuối dù gói có buổi.
+
+    GÓI CHƯA KHAI BUỔI — anh báo tiếp 23/12/2026: hợp đồng Ti Trần (gói BBTK3,
+    một buổi "chụp bé" 23/12) có CHỤP BÉ, Stylist nằm dưới "Không thuộc buổi
+    nào". 76/96 gói đang dùng chưa khai buổi, nên ghép theo tên không có gì để
+    ghép. Khi đó đi y như Lịch chụp: hạn trùng ngày đúng một buổi thì về buổi
+    ấy; hợp đồng chỉ có một buổi thì về buổi duy nhất (lịch cũng hiện việc ở
+    mọi buổi khi hạn không trùng). Áp cho cả việc web của gói chưa khai buổi —
+    ô "Làm ở buổi nào" của gói đó chỉ có "Làm sau", nên "không buổi" không
+    phải ý ai.
   */
   const buoiHienCua = (v: (typeof hd.congViec)[number]): string | null => {
-    if (v.lichChupId || !v.maAppSheet || laViecHauKy(v.loai)) return v.lichChupId;
-    const ra = buoiCungTenGoi(
-      (v.chiTiet?.dichVu?.buoi ?? []).map((b) => b.loaiBuoi.ten),
-      v.thoiHan,
-      hd.lich,
-    );
-    return ra.length === 1 ? ra[0].id : null;
+    if (v.lichChupId || v.laPhatSinh || laViecHauKy(v.loai)) return v.lichChupId;
+    const buoiGoi = v.chiTiet?.dichVu?.buoi;
+    const goiChuaKhaiBuoi = !!v.chiTiet?.dichVu && buoiGoi?.length === 0;
+    if (!v.maAppSheet && !goiChuaKhaiBuoi) return null;
+    const ra = buoiCungTenGoi((buoiGoi ?? []).map((b) => b.loaiBuoi.ten), v.thoiHan, hd.lich);
+    if (ra.length) return ra.length === 1 ? ra[0].id : null;
+    const trungHan = hd.lich.filter((l) => l.ngay && l.ngay === v.thoiHan);
+    if (trungHan.length === 1) return trungHan[0].id;
+    /* Việc web: lịch chỉ rải ra mọi buổi khi hợp đồng chưa có việc nào gắn buổi — theo đúng vậy. */
+    const raiMoiBuoi = !!v.maAppSheet || !hd.congViec.some((x) => x.lichChupId);
+    return raiMoiBuoi && hd.lich.length === 1 ? hd.lich[0].id : null;
   };
 
   const phatSinhThu = hd.congViec
