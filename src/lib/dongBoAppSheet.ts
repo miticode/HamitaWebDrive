@@ -485,6 +485,19 @@ export async function dongBoAppSheet(
     (await prisma.chiTietHopDong.findMany({ select: { id: true, maAppSheet: true } })).map((c) => [c.maAppSheet, c.id]),
   ) as Map<string | null, string>;
   giaId(ctTheoMa, ct.moi);
+  /*
+    Tên việc khi cột "Loại" bên AppSheet bỏ trống — anh báo 23/12/2026 (Hữu Đức
+    - Ngọc Hằng: 8 việc hiện "—"). 88/5.860 dòng trống cột này nhưng vẫn trỏ
+    "Loại DV CT" về bảng "Dịch vụ CT" — AppSheet hiện tên qua tham chiếu đó.
+    Chỉ mượn TÊN; số lượng và tiền giữ đúng như AppSheet ghi, không đoán.
+  */
+  const tenTheoDVCT = new Map(
+    bang("Dịch vụ CT").flatMap((d) => {
+      const m = ma(d["ID"]);
+      const t = chu(d["Loại"]);
+      return m && t ? [[m, t] as const] : [];
+    }),
+  );
   const nguonViec = bang("Tiến độ công việc").flatMap((d) => {
     const m = ma(d["ID"]);
     if (!m) return [];
@@ -493,7 +506,7 @@ export async function dongBoAppSheet(
       data: {
         hopDongId: hdTheoMa.get(ma(d["Mã HĐ"]) ?? "") ?? null,
         chiTietId: ctTheoMa.get(ma(d["Hợp đồng CT"]) ?? "") ?? null,
-        loai: chu(d["Loại"]),
+        loai: chu(d["Loại"]) ?? tenTheoDVCT.get(ma(d["Loại DV CT"]) ?? "") ?? null,
         soLuong: soThuc(d["Số lượng"]),
         donGia: tien(d["Đơn giá"]),
         thanhTien: tien(d["Thành tiền"]),
