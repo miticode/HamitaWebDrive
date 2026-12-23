@@ -71,6 +71,7 @@ export function BangGiaHangMuc({
   const [sua, setSua] = useState(false);
   const [loi, setLoi] = useState<string | null>(null);
   const [baoDoiTen, setBaoDoiTen] = useState(0);
+  const [baoDoiBuoi, setBaoDoiBuoi] = useState(0);
   const [dang, batDau] = useTransition();
 
   const banDauNhap = () =>
@@ -90,12 +91,14 @@ export function BangGiaHangMuc({
     batDau(async () => {
       setLoi(null);
       setBaoDoiTen(0);
+      setBaoDoiBuoi(0);
       const kq = await datBangGiaAction(dichVuId, dong);
       if (kq.loi) {
         setLoi(kq.loi);
         return;
       }
       setBaoDoiTen(kq.doiTenViec ?? 0);
+      setBaoDoiBuoi(kq.doiBuoiViec ?? 0);
       setSua(false);
       router.refresh();
     });
@@ -153,6 +156,12 @@ export function BangGiaHangMuc({
         <p className="mt-3 rounded-md border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs leading-relaxed text-emerald-900">
           Đã đổi tên theo cho {baoDoiTen} đầu việc chưa làm xong ở các hợp đồng đã lập. Việc đã
           làm giữ tên cũ vì đã vào bảng lương; tiền công không đổi.
+        </p>
+      )}
+      {!sua && baoDoiBuoi > 0 && (
+        <p className="mt-3 rounded-md border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs leading-relaxed text-emerald-900">
+          Đã dời {baoDoiBuoi} đầu việc chưa làm xong sang đúng buổi chụp bảng mới chỉ. Việc người lập
+          đã tự chọn buổi khác lúc lập hợp đồng thì giữ nguyên.
         </p>
       )}
 

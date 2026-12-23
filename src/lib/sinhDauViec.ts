@@ -382,3 +382,48 @@ export async function sinhDauViecKhiDongBo(
   }
   return { hopDong: tinh.size, them, don, giu };
 }
+
+/**
+ * BUỔI MÀ BẢNG ĐẦU VIỆC CỦA GÓI ĐANG CHỈ CHO TỪNG VIỆC CHƯA LÀM XONG — anh báo
+ * 23/12/2026: hợp đồng Văn Thương & Thúy Vy đã khai buổi ở gói GTC2DAY 22TR mà
+ * mười việc vẫn nằm "Không thuộc buổi nào".
+ *
+ * Việc được sinh lúc hạng mục còn "Làm sau", rồi anh khai buổi trong bảng —
+ * việc đã sinh không đi theo. Giống chuyện đổi tên PHOTO → PHOTO CHỊU LẠY,
+ * chỉ khác là lần ấy mới cho TÊN đi theo, quên BUỔI.
+ *
+ * Trả về: id việc → { buổi bảng đang chỉ, hạn tương ứng, buổi việc đang gắn }.
+ * Chỉ việc web của gói này, không phải phát sinh, chưa "Đã làm", và ghép được
+ * đúng một dòng bảng (cùng dòng dịch vụ, cùng tên hạng mục). Không ghi gì.
+ *
+ * Nơi gọi chụp HAI LẦN — trước và sau khi lưu bảng — rồi chỉ dời việc nào
+ * đang nằm ĐÚNG chỗ bảng cũ chỉ. Việc người lập đã tự dời sang buổi khác lúc
+ * lập hợp đồng (ô buổi của từng việc trong form) thì để yên: đó là ý người.
+ */
+export async function buoiTheoBang(
+  dichVuId: string,
+): Promise<Map<string, { lichChupId: string | null; thoiHan: string | null; hienTai: string | null }>> {
+  const prisma = getPrisma();
+  const viec = await prisma.congViec.findMany({
+    where: {
+      chiTiet: { dichVuId },
+      hopDongId: { not: null },
+      maAppSheet: null,
+      laPhatSinh: false,
+      matBenAppSheet: null,
+      OR: [{ trangThai: null }, { trangThai: { not: "Đã làm" } }],
+    },
+    select: { id: true, hopDongId: true, chiTietId: true, loai: true, lichChupId: true },
+  });
+  const ra = new Map<string, { lichChupId: string | null; thoiHan: string | null; hienTai: string | null }>();
+  if (viec.length === 0) return ra;
+  const tinh = await tinhDauViecNhieu([...new Set(viec.map((v) => v.hopDongId as string))]);
+  for (const v of viec) {
+    const ung = (tinh.get(v.hopDongId as string) ?? []).filter(
+      (x) => x.chiTietId === v.chiTietId && x.loai === (v.loai ?? "").trim(),
+    );
+    if (ung.length !== 1) continue;
+    ra.set(v.id, { lichChupId: ung[0].lichChupId, thoiHan: ung[0].thoiHan, hienTai: v.lichChupId });
+  }
+  return ra;
+}

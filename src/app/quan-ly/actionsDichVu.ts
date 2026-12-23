@@ -6,6 +6,7 @@ import { Prisma } from "@/generated/prisma/client";
 import { getPrisma } from "@/lib/db";
 import { layNguoiDung } from "@/lib/phienNhanVien";
 import { ghiNhatKy } from "@/lib/nhatKy";
+import { buoiTheoBang } from "@/lib/sinhDauViec";
 import { docTien } from "@/lib/studioNoiBo";
 import { duocSuaDichVu, kiemDichVu, TEN_LOAI, type DichVuSach, type DuLieuDichVu, type LoaiDichVu } from "@/lib/dichVuChung";
 
@@ -263,7 +264,7 @@ export type DongGiaNhap = {
 export async function datBangGiaAction(
   dichVuId: string,
   dong: DongGiaNhap[],
-): Promise<{ loi?: string; ok?: true; doiTenViec?: number }> {
+): Promise<{ loi?: string; ok?: true; doiTenViec?: number; doiBuoiViec?: number }> {
   const nguoi = await nguoiDangDung();
   if (!nguoi) return { loi: "Phiên đăng nhập đã hết, anh chị đăng nhập lại giúp em." };
   if (nguoi.vaiTro !== "quan-tri") return { loi: "Chỉ quản lý sửa được bảng giá hạng mục." };
@@ -360,6 +361,9 @@ export async function datBangGiaAction(
   }
   const soViecDoiTen = doiTen.reduce((n, d) => n + d.ids.length, 0);
 
+  /* Buổi bảng CŨ chỉ cho từng việc chưa làm xong — xem `buoiTheoBang`. */
+  const buoiTruoc = await buoiTheoBang(dichVuId);
+
   await prisma.$transaction(async (tx) => {
     for (const d of doiTen) {
       await tx.congViec.updateMany({ where: { id: { in: d.ids } }, data: { loai: d.ten } });
@@ -379,6 +383,27 @@ export async function datBangGiaAction(
     }
   });
 
+  /*
+    BUỔI ĐI THEO BẢNG — anh báo 23/12/2026 (Văn Thương & Thúy Vy). Chỉ dời việc
+    đang nằm đúng chỗ bảng cũ chỉ mà bảng mới chỉ chỗ khác; việc người lập đã
+    tự dời thì để yên. Hạn đi theo buổi mới, như lúc sinh việc.
+  */
+  const buoiSau = await buoiTheoBang(dichVuId);
+  const doiBuoi = [...buoiSau].filter(([id, s]) => {
+    const t = buoiTruoc.get(id);
+    return t && s.hienTai === t.lichChupId && s.lichChupId !== t.lichChupId;
+  });
+  if (doiBuoi.length) {
+    await prisma.$transaction(
+      doiBuoi.map(([id, s]) =>
+        prisma.congViec.update({
+          where: { id },
+          data: { lichChupId: s.lichChupId, ...(s.thoiHan ? { thoiHan: s.thoiHan } : {}) },
+        }),
+      ),
+    );
+  }
+
   await ghiNhatKy({
     nguoi,
     hanhDong: "sua-dich-vu",
@@ -394,10 +419,17 @@ export async function datBangGiaAction(
         ...(soViecDoiTen
           ? { dauViecDoiTen: { truoc: "", sau: `${soViecDoiTen} việc chưa làm xong` } }
           : {}),
+        ...(doiBuoi.length
+          ? { dauViecDoiBuoi: { truoc: "", sau: `${doiBuoi.length} việc chưa làm xong` } }
+          : {}),
       },
     },
   });
   revalidatePath(`/quan-ly/dich-vu/${dichVuId}`);
   revalidatePath("/quan-ly/hop-dong/moi");
-  return { ok: true, doiTenViec: soViecDoiTen };
+  if (doiBuoi.length) {
+    revalidatePath("/quan-ly/lich");
+    revalidatePath("/quan-ly/hop-dong");
+  }
+  return { ok: true, doiTenViec: soViecDoiTen, doiBuoiViec: doiBuoi.length };
 }
