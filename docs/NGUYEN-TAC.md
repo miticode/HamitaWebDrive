@@ -1762,7 +1762,33 @@ một tin hiện hai nơi:
 | Trang **thống kê** | **Nhắc khách** — chưa mở link, chưa chọn, chọn dở rồi dừng |
 | Khung **Thông báo** (mới) | **Việc studio tự làm** — không ai gọi điện thay được |
 
-Bốn loại đang canh:
+**Làm lại 24/12/2026** (anh: "kiểm tra thật kĩ… thêm thông báo quan trọng… câu
+từ dễ hiểu hơn… giao diện đẹp hơn"). Đo trước khi sửa, dữ liệu thật:
+
+- **Bấm "đã đọc" một lần là việc dở biến mất vĩnh viễn.** Nhà Nhã Hân & Tân
+  Lộc nhờ chỉnh lại ảnh đã 33 ngày mà khung trống. Nay việc còn dở mang BẬC
+  CHỜ trong id (3 / 7 / 14 / 30 ngày) — qua mốc là hiện lại, kèm nhãn "Chờ N
+  ngày".
+- **Thêm loại "hạn lấy hình"** (`MucXong.hanLay`, nguyên tắc 66): báo từ 2 ngày
+  trước tới 3 ngày sau hạn, mỗi giai đoạn (còn 2 ngày / ngày mai / hôm nay /
+  trễ) hiện một lần. KHÔNG báo trễ lâu hơn: web không biết nhà nào đã giao (bảng
+  `GuiIn` 0 dòng, phần lớn album chưa ghép hợp đồng) — 19/25 hạn đã qua, báo hết
+  là nhiễu. Có lượt "Đã gửi in" sau lúc báo xong thì thôi báo.
+- **Thư mục ẢNH ĐÃ CHỈNH khách bấm "Đã ok"** từng bị báo "làm đơn giao in" — sai
+  việc. Nay tách loại `duyet` ("Khách đã duyệt ảnh chỉnh — gửi in được rồi").
+- **Số tấm chỉ đếm thư mục đã báo xong**, kèm vượt gói và tiền thu thêm theo
+  gói của từng thư mục (`goiCuaMucTheoTen`, cùng cách tờ đơn giao in), kèm hạn
+  lấy hình nếu khách hẹn.
+- **Đổi cách đặt id thì phải giữ id cũ** (`ThongBao.idCu`): bản đầu quên, đo ra
+  109 thông báo hiện lại cùng lúc vì 490 dấu đã đọc không còn khớp.
+- **Giao diện theo nguyên tắc 70:** sắc nói LOẠI (dải trái + biểu tượng — khách
+  xanh dương, hạn chàm, Media cam, thả tim hồng, gói tím, mất mã đỏ), `Chip` nói
+  TRẠNG THÁI ("Hôm nay", "Trễ 2 ngày"), kèm "7 giờ trước" tính ở máy chủ. Nhãn
+  phải ngắn ("Chờ 33 ngày"): cột chỉ 17rem, nhãn dài đè lên nút "Mở album →".
+- Câu chữ chỉ nhắc nút CÓ THẬT ở chỗ đó: "Đã gửi in" chỉ hiện ở album đã ghép
+  hợp đồng bước 6/15, nên không bảo người ta bấm nó trong lời nhắc chung.
+
+Bốn loại đầu tiên (vẫn canh):
 
 - **Khách đã báo chọn xong** (thêm 06/09/2026). Đây là **tín hiệu chuyển việc
   từ khách sang studio** nên luôn là mức gấp: khách làm xong phần của họ và

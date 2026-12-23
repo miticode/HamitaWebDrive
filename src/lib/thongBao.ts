@@ -1,310 +1,397 @@
 import { getPrisma } from "@/lib/db";
+import { laMucHoanThien, ngayStudio, ngayVietTat, soNgayToiHan } from "@/lib/constants";
+import { goiCuaMucTheoTen, tinhTienIn } from "@/lib/anhIn";
 
 /**
- * Nhung viec STUDIO phai tu lam, gom vao mot cho tren trang quan ly.
+ * Những việc STUDIO phải tự làm, gom vào một chỗ trên trang quản lý album
+ * (nguyên tắc 39). Không ai gọi điện làm thay được những việc này — phải tự mở
+ * ra làm.
  *
- * (Trang `/admin/thong-ke` — lo viec nhac khach chua mo link, chua chon — da
- * go 21/12/2026 vi anh thay khong co y nghia.)
+ * KHÔNG GỌI DRIVE (nguyên tắc 9): khung này không biết Media vừa đổ thêm ảnh vào
+ * thư mục cũ hay chưa — thứ đó chỉ lộ ra khi đọc lại Drive, đừng thêm vào đây.
  *
- * - Khung nay lo viec CUA CHINH STUDIO — khach da bao chon xong, chua dat goi
- *   anh, khach chon them sau khi da bao xong, album khong con ma bao ve. Khong
- *   ai goi dien duoc cho nhung viec nay ca, phai tu mo ra lam.
- *
- * Doc thang bang getPrisma(), va chi chay khi co database.
- *
- * KHONG GOI DRIVE (nguyen tac 9). Vi vay khung nay khong the biet media vua do
- * them anh vao mot thu muc cu hay chua — do la thu chi lo ra khi doc lai Drive.
- * Dung them mot phep kiem kieu do vao day; no se lam trang quan ly cham han.
+ * Làm lại 24/12/2026 (anh: "kiểm tra thật kĩ… lấy thêm thông báo quan trọng…
+ * câu từ dễ hiểu hơn"). Đo trước khi sửa, trên dữ liệu thật:
+ * - Nhà "Nhã Hân & Tân Lộc" nhờ chỉnh lại ảnh đã 33 NGÀY mà khung trống trơn —
+ *   có người bấm "đã đọc" một lần là thông báo biến mất vĩnh viễn, dù việc vẫn
+ *   còn nguyên. Nay việc còn dở thì HIỆN LẠI khi để lâu hơn (xem `bacCho`).
+ * - 25 thư mục khách hẹn NGÀY LẤY HÌNH (nguyên tắc 66), 3 cái rơi đúng hôm nay
+ *   và ngày mai, mà khung không hề nhắc. Nay có loại "hạn lấy hình".
+ * - Thư mục ẢNH ĐÃ CHỈNH khách bấm "Đã ok" cũng bị báo "làm đơn giao in" —
+ *   sai việc: ảnh đó đã duyệt, việc tiếp theo là gửi in.
+ * - "Đã chọn 110 tấm in" đếm cả thư mục khách CHƯA chọn xong. Nay chỉ đếm thư
+ *   mục đã báo xong, kèm số tấm vượt gói và tiền phải thu thêm.
  */
 
 export type MucDo = "gap" | "nen";
 
+/** Loại thông báo — quyết định biểu tượng và sắc (nguyên tắc 70) ở giao diện. */
+export type LoaiThongBao = "xong" | "duyet" | "sua" | "han" | "them" | "goi" | "ma";
+
 export type ThongBao = {
-  /** Khoa de React phan biet cac dong. */
+  /** Khoá để React phân biệt các dòng, đồng thời là khoá của dấu "đã đọc". */
   id: string;
+  loai: LoaiThongBao;
   mucDo: MucDo;
-  /** Viec can lam, viet ngan gon. */
+  /** Việc cần làm, viết ngắn. */
   tieuDe: string;
-  /** Vi sao dang de y — noi ro HAU QUA, dung chi mo ta hien trang. */
+  /** Vì sao đáng để ý và phải làm gì — nói rõ HẬU QUẢ, đừng chỉ tả hiện trạng. */
   chiTiet: string;
-  /** Album lien quan, de bam thang toi do. */
+  /** Nhãn trạng thái nhỏ: "Chờ 33 ngày", "Hôm nay"… `nguy` đỏ, `canh-bao` vàng. */
+  nhan?: { chu: string; kieu: "nguy" | "canh-bao" };
+  /** "3 giờ trước" — tính ở MÁY CHỦ, để trình duyệt không vẽ lệch giờ (hydration). */
+  khi?: string;
   slug?: string;
   tenAlbum?: string;
+  /**
+   * Id ĐỜI CŨ của cùng thông báo — dấu "đã đọc" đặt trên id cũ vẫn có hiệu lực.
+   * Đổi cách đặt id 24/12/2026 mà không có cái này thì 490 dấu đã đọc mất tác
+   * dụng và mọi việc anh đã dẹp hiện lại cùng lúc (đo: 109 thông báo).
+   */
+  idCu?: string;
 };
 
-/** Nang truoc, trong cung mot muc thi giu thu tu tu nhien. */
-const THU_TU: Record<MucDo, number> = { gap: 0, nen: 1 };
-
 /**
- * Tien to khoa luu "studio da doc thong bao nay".
- *
- * Muon bang `Moc` thay vi dung bang moi: `Moc` von de ghi "lan cuoi lam viec
- * X" — o day viec X la "da xem thong bao id nay", dung hinh dang do, ma khoi
- * phai doi schema cho mot cot chi chua dau tich.
+ * Thứ tự hiện, nhỏ đứng trước. Việc có HẠN và việc có người đang ĐỢI lên đầu;
+ * nhắc nhở cấu hình (gói ảnh, mã) xuống cuối.
  */
+const UU_TIEN: Record<LoaiThongBao, number> = {
+  han: 0, sua: 1, them: 2, xong: 3, duyet: 3, ma: 4, goi: 5,
+};
+
 const TIEN_TO_DA_DOC = "da-doc-tb:";
 
 export function khoaDaDoc(id: string): string {
   return TIEN_TO_DA_DOC + id;
 }
 
+const MOT_NGAY = 86_400_000;
+
+/** "vừa xong", "25 phút trước", "3 giờ trước", "hôm qua", "12 ngày trước". */
+function khiNao(luc: Date, nay: number): string {
+  const phut = Math.max(0, Math.round((nay - luc.getTime()) / 60_000));
+  if (phut < 2) return "vừa xong";
+  if (phut < 60) return `${phut} phút trước`;
+  const gio = Math.round(phut / 60);
+  if (gio < 24) return `${gio} giờ trước`;
+  const ngay = Math.round(phut / 1440);
+  return ngay === 1 ? "hôm qua" : `${ngay} ngày trước`;
+}
+
+/**
+ * Bậc thời gian chờ — để việc CÒN DỞ hiện lại sau khi đã bấm "đã đọc".
+ *
+ * Bậc nằm trong id: chờ thêm qua một mốc thì id đổi, dấu tích cũ không còn
+ * khớp và thông báo trở lại, kèm số ngày đã chờ. Mốc thưa dần: ngày đầu dễ có
+ * lý do, tuần thứ hai thì thật sự có người bị bỏ quên.
+ */
+function bacCho(ngay: number): number {
+  return [30, 14, 7, 3].find((m) => ngay >= m) ?? 0;
+}
+
+const tien = (n: number) => n.toLocaleString("vi-VN");
+const nhayKep = (ds: string[]) => ds.map((t) => `“${t}”`).join(", ");
+
 export async function docThongBao(): Promise<ThongBao[]> {
   const prisma = getPrisma();
+  const nay = Date.now();
 
-  const [galleries, lists, selections, mucXong, daDoc] = await Promise.all([
+  const [galleries, lists, selections, mucXong, goiMuc, guiIn, daDoc] = await Promise.all([
     prisma.gallery.findMany({ orderBy: { createdAt: "desc" } }),
     prisma.selectionList.findMany(),
     prisma.selection.findMany({
-      /*
-        `albumName` là TÊN THƯ MỤC chứa tấm ảnh — cần nó để biết tấm vừa chọn
-        nằm trong thư mục khách đã báo xong hay thư mục khách đang còn chọn
-        (xem mục 3 bên dưới).
-      */
+      /* `albumName` là TÊN THƯ MỤC chứa tấm ảnh — cần để tính theo từng thư mục. */
       select: { listId: true, driveFileId: true, createdAt: true, albumName: true },
     }),
     prisma.mucXong.findMany(),
+    prisma.goiMuc.findMany({ select: { galleryId: true, tenMuc: true, soAnh: true } }),
+    prisma.guiIn.findMany({ select: { galleryId: true, luc: true } }),
     /*
-      Doc mot luot moi dau tich da doc roi loc trong bo nho, khong hoi tung
-      thong bao mot: nam thong bao la nam luot hoi database cho mot phep kiem
-      co/khong.
-
-      Nuot loi: bang Moc them sau nen mot ban deploy cu co the chua co — luc do
-      coi nhu chua doc cai nao, van hon la ca khung thong bao chet.
+      Đọc một lượt mọi dấu đã đọc rồi lọc trong bộ nhớ. Nuốt lỗi: bảng Moc có
+      sau nên bản deploy cũ có thể chưa có — coi như chưa đọc cái nào còn hơn
+      cả khung chết.
     */
     prisma.moc
-      .findMany({
-        where: { ten: { startsWith: TIEN_TO_DA_DOC } },
-        select: { ten: true },
-      })
+      .findMany({ where: { ten: { startsWith: TIEN_TO_DA_DOC } }, select: { ten: true } })
       .catch(() => [] as { ten: string }[]),
   ]);
 
-  const daDocSet = new Set(
-    daDoc.map((m) => m.ten.slice(TIEN_TO_DA_DOC.length)),
-  );
-
+  const daDocSet = new Set(daDoc.map((m) => m.ten.slice(TIEN_TO_DA_DOC.length)));
   const galleryCuaList = new Map(lists.map((l) => [l.id, l.galleryId]));
-  const listTim = new Set(
-    lists.filter((l) => l.icon === "heart").map((l) => l.id),
-  );
+  const listTim = new Set(lists.filter((l) => l.icon === "heart").map((l) => l.id));
 
   const ra: ThongBao[] = [];
 
   for (const g of galleries) {
     const ten = g.clientName ?? g.title;
-    // Chi luot tim — tick da bo 15/09/2026, dong tick cu khong con tinh.
+    const chung = { slug: g.slug, tenAlbum: ten };
+    // Chỉ lượt tim — tick đã bỏ 15/09/2026, dòng tick cũ không còn tính.
     const cuaNo = selections.filter(
       (s) => galleryCuaList.get(s.listId) === g.id && listTim.has(s.listId),
     );
-    const soTim = new Set(
-      cuaNo.filter((s) => listTim.has(s.listId)).map((s) => s.driveFileId),
-    ).size;
+    const timTheoMuc = new Map<string, Set<string>>();
+    for (const s of cuaNo) {
+      const set = timTheoMuc.get(s.albumName) ?? new Set<string>();
+      set.add(s.driveFileId);
+      timTheoMuc.set(s.albumName, set);
+    }
+    const soTim = new Set(cuaNo.map((s) => s.driveFileId)).size;
+    const goiCuaNo = goiMuc.filter((x) => x.galleryId === g.id);
+    const lanGuiIn = guiIn.filter((x) => x.galleryId === g.id).map((x) => x.luc.getTime());
 
     /*
-      1. Chua dat goi anh.
-
-      Hai muc do khac han nhau nen tach ra, khong gop mot dong chung:
-
-      - Da co khach tha tim: don giao in KHONG TINH DUOC TIEN. Thieu con so nay
-        thi den luc giao anh moi phat hien, luc do doi tien thi ngai ma khong
-        doi thi studio chiu. Day la viec gap.
-      - Chua ai tha tim: moi la loi nhac. Khach mo album ra khong thay khoi goi
-        anh, nhung sua truoc khi ho chon thi khong mat gi.
+      1. CHƯA ĐẶT GÓI ẢNH — hai mức, đừng gộp: đã có khách thả tim thì GẤP (đơn
+      giao in không tính được tiền vượt gói, tới ngày giao mới lộ ra); chưa ai
+      thả tim thì chỉ là lời nhắc.
     */
     if (g.soAnhTrongGoi === null) {
       ra.push(
         soTim > 0
           ? {
               id: `goi-${g.id}`,
+              loai: "goi",
               mucDo: "gap",
-              tieuDe: "Chưa đặt gói ảnh",
-              chiTiet: `Khách đã thả tim ${soTim} tấm mà album chưa có gói — đơn giao in không tính được tiền.`,
-              slug: g.slug,
-              tenAlbum: ten,
+              tieuDe: `Chưa đặt gói ảnh — khách đã thả tim ${soTim} tấm`,
+              chiTiet:
+                "Chưa có gói thì đơn giao in không tính được số tấm vượt gói và tiền thu thêm. Đặt gói trong “Cài đặt album”.",
+              ...chung,
             }
           : {
               id: `goi-${g.id}`,
+              loai: "goi",
               mucDo: "nen",
               tieuDe: "Chưa đặt gói ảnh",
               chiTiet:
-                "Khách mở album sẽ không thấy phần gói ảnh. Nên đặt trước khi gửi link.",
-              slug: g.slug,
-              tenAlbum: ten,
+                "Khách mở album sẽ không thấy mình được in bao nhiêu tấm. Nên đặt trước khi gửi link cho khách.",
+              ...chung,
             },
       );
     }
 
     const moiBao = mucXong.filter((m) => m.galleryId === g.id);
-
     /*
-      TACH HAI LOAI BAO (anh yeu cau 08/10/2026).
-
-      Tu khi thu muc anh da chinh co them nut "Can chinh lai", bang MucXong
-      chua hai thu khac han nhau: "xong" la viec da xong, "can-sua" la viec
-      VUA CHUYEN SANG TAY MEDIA. Gop chung thi thong bao se bao "khach da chon
-      xong" cho mot nha dang cho sua lai — studio doc xong dem di in.
+      TÁCH HAI LOẠI BÁO (08/10/2026): "xong" là việc đã xong, "can-sua" là việc
+      VỪA CHUYỂN SANG TAY MEDIA. Gộp chung thì sẽ báo "khách đã chọn xong" cho
+      một nhà đang chờ sửa lại — studio đọc xong đem đi in.
     */
     const canSua = moiBao.filter((m) => m.loai === "can-sua");
     const xongCuaNo = moiBao.filter((m) => m.loai !== "can-sua");
 
+    /*
+      2. KHÁCH NHỜ CHỈNH LẠI — việc của Media, luôn GẤP: có người đang đợi.
+      TÊN thư mục nằm trong chi tiết: Media mở Drive phải biết vào đâu. Số thư
+      mục và BẬC CHỜ nằm trong id — xem `bacCho`.
+    */
     if (canSua.length > 0) {
-      /*
-        2a. Khach nho chinh lai — viec cua MEDIA.
-
-        Day la ly do ca muc nay ra doi: truoc 08/10/2026 khach khong co duong
-        nao bao "em muon sua", nen Media khong biet luc nao bat tay vao lam,
-        con khach thi tuong da bao roi. Hai ben cung doi nhau.
-
-        Luon la muc GAP: co nguoi dang doi, va cho cang lau thi cang ky.
-
-        TEN THU MUC nam trong chi tiet chu khong chi dem so: Media mo Drive
-        phai biet vao thu muc nao, ma mot nha co the co "file hoan thien HC"
-        lan "file hoan thien AB".
-      */
+      const somNhat = Math.min(...canSua.map((m) => m.xongLuc.getTime()));
+      const ngayCho = Math.floor((nay - somNhat) / MOT_NGAY);
       ra.push({
-        /*
-          SO THU MUC trong id, cung le voi hai muc duoi: khach nho sua them
-          mot thu muc nua thi id doi, dau tich "da doc" cu khong con khop va
-          thong bao hien lai.
-        */
-        id: `sua-${g.id}-${canSua.length}`,
+        id: `sua-${g.id}-${canSua.length}-${bacCho(ngayCho)}`,
+        /* Id cũ chỉ áp cho bậc 0: đã chờ quá 3 ngày thì PHẢI hiện lại dù từng đọc. */
+        idCu: bacCho(ngayCho) === 0 ? `sua-${g.id}-${canSua.length}` : undefined,
+        loai: "sua",
         mucDo: "gap",
         tieuDe:
           canSua.length > 1
-            ? `Khách nhờ chỉnh lại ${canSua.length} thư mục`
-            : "Khách nhờ chỉnh lại",
-        chiTiet: `${canSua
-          .map((m) => `“${m.tenMuc}”`)
-          .join(", ")} — mở album đọc lời dặn của khách rồi giao Media sửa. Sửa xong nhớ bấm “Đã sửa xong” để gỡ nhãn này.`,
-        slug: g.slug,
-        tenAlbum: ten,
+            ? `Khách nhờ chỉnh lại ${canSua.length} thư mục ảnh`
+            : "Khách nhờ chỉnh lại ảnh",
+        chiTiet: `${nhayKep(canSua.map((m) => m.tenMuc))}. Mở album đọc lời dặn của khách rồi giao Media sửa. Sửa xong bấm “Đã sửa xong” trong menu “…” của thẻ album để gỡ nhãn.`,
+        nhan:
+          ngayCho >= 3
+            ? { chu: `Chờ ${ngayCho} ngày`, kieu: ngayCho >= 7 ? "nguy" : "canh-bao" }
+            : undefined,
+        /* Đã có nhãn "Chờ N ngày" thì thôi ghi giờ — cùng một con số hai lần. */
+        khi: ngayCho >= 3 ? undefined : khiNao(new Date(somNhat), nay),
+        ...chung,
       });
     }
 
     if (xongCuaNo.length > 0) {
       /*
-        2. Khach da bao chon xong — toi luot studio lam.
+        3. KHÁCH ĐÃ BÁO XONG — tín hiệu chuyển việc từ khách sang studio, luôn GẤP.
 
-        Day la tin hieu chuyen viec tu khach sang studio, nen phai la viec GAP:
-        khach da lam xong phan cua ho va dang doi. Truoc day chi co the noi o
-        goc man hinh (`TheoDoiKhach`) hien luc khach vua bam, ma no thoang qua
-        roi mat — mo trang quan ly sau do thi khong con dau vet nao.
+        Tách hai việc khác hẳn nhau theo tên thư mục (`laMucHoanThien`):
+        - Thư mục FILE GỐC: khách CHỌN xong → làm đơn giao in.
+        - Thư mục ẢNH ĐÃ CHỈNH: khách DUYỆT ("Đã ok") → gửi in, không chọn gì nữa.
 
-        XONG HET hay moi mot phan deu bao, chi khac loi:
-        - Xong het (du so thu muc con) thi studio bat tay lam duoc ngay.
-        - Moi xong mot phan van dang biet: album nam thu muc ma khach xong thu
-          muc dau thi studio in truoc thu muc do duoc, khong phai doi ca bo.
+        Số tấm, số vượt gói và tiền chỉ tính trên thư mục ĐÃ BÁO XONG, mỗi thư
+        mục theo gói của chính nó (`goiCuaMucTheoTen`, cùng cách tờ đơn giao in).
 
-        SO THU MUC XONG nam trong id: khach bao xong them mot thu muc nua thi
-        id doi, dau tich "da doc" cu khong con khop va thong bao hien lai.
+        SỐ THƯ MỤC XONG nằm trong id: báo xong thêm thư mục nữa thì hiện lại.
       */
+      const mucGoc = xongCuaNo.filter((m) => !laMucHoanThien(m.tenMuc));
+      const mucDuyet = xongCuaNo.filter((m) => laMucHoanThien(m.tenMuc));
+      const moiNhat = new Date(Math.max(...xongCuaNo.map((m) => m.xongLuc.getTime())));
       const xongHet = g.albumCount > 0 && xongCuaNo.length >= g.albumCount;
-      const conMuc = xongHet
-        ? ""
-        : ` Còn ${g.albumCount - xongCuaNo.length} thư mục chưa báo.`;
+      const conMuc = xongHet ? "" : ` Còn ${g.albumCount - xongCuaNo.length} thư mục khách chưa báo.`;
 
-      ra.push({
-        id: `xong-${g.id}-${xongCuaNo.length}`,
-        mucDo: "gap",
-        tieuDe: xongHet
-          ? "Khách đã chọn xong"
-          : `Khách xong ${xongCuaNo.length}/${g.albumCount} thư mục`,
+      if (mucGoc.length > 0) {
+        let soTam = 0;
+        let vuot = 0;
+        let thuThem = 0;
+        let coGoi = false;
+        for (const m of mucGoc) {
+          const n = timTheoMuc.get(m.tenMuc)?.size ?? 0;
+          const goi = goiCuaMucTheoTen(goiCuaNo, m.tenMuc, g.soAnhTrongGoi);
+          const t = tinhTienIn(n, goi, g.giaAnhThem);
+          soTam += n;
+          if (t.vuotGoi !== null) {
+            coGoi = true;
+            vuot += t.vuotGoi;
+            thuThem += t.thanhTien ?? 0;
+          }
+        }
         /*
-          KHONG thả tim tấm nào thì đừng mời studio đi làm đơn giao in — đơn đó
-          sẽ trống trơn. Chuyện này có thật: nhà "baby- Châu" báo xong mà chỉ
-          tick giữ riêng 7 tấm (hồi còn nút tick), không thả tim tấm nào. Có thể họ hiểu nhầm hai
-          nút, mà cũng có thể họ chỉ muốn giữ file — đằng nào studio cũng nên
-          hỏi lại một câu trước khi kết sổ, nên nói thẳng ra như vậy.
+          Hẹn ngày lấy hình (nếu khách khai) nói luôn ở đây — đó là mốc phải
+          chạy theo. Lấy hạn SỚM NHẤT.
         */
-        chiTiet:
-          soTim === 0
-            ? `Khách báo xong mà chưa thả tim tấm nào — nên hỏi lại xem có tấm nào cần in không.${conMuc}`
-            : `Đã chọn ${soTim} tấm in. Mở ra làm đơn giao in được rồi.${conMuc}`,
-        slug: g.slug,
-        tenAlbum: ten,
-      });
+        const han = mucGoc
+          .map((m) => (m.hanLay ? ngayStudio(m.hanLay) : null))
+          .filter((x): x is string => !!x)
+          .sort()[0];
+        const phan: string[] = [];
+        /*
+          KHÔNG thả tim tấm nào thì đừng mời đi làm đơn giao in — đơn sẽ trống
+          trơn (nhà "baby- Châu" báo xong mà chỉ tick giữ riêng 7 tấm).
+        */
+        if (soTam === 0) {
+          phan.push("Khách báo xong mà chưa thả tim tấm nào — gọi hỏi lại xem có tấm nào cần in không.");
+        } else {
+          phan.push(`Khách thả tim ${soTam} tấm in.`);
+          if (coGoi && vuot > 0) phan.push(`Vượt gói ${vuot} tấm — thu thêm ${tien(thuThem)}đ.`);
+          else if (coGoi) phan.push("Nằm trong gói, không phát sinh tiền.");
+          phan.push("Mở album làm đơn giao in.");
+        }
+        if (han) phan.push(`Khách hẹn lấy hình ${ngayVietTat(han)}.`);
+        ra.push({
+          id: `xong-${g.id}-${xongCuaNo.length}`,
+          loai: "xong",
+          mucDo: "gap",
+          tieuDe: xongHet
+            ? "Khách đã chọn ảnh xong"
+            : `Khách chọn xong ${nhayKep(mucGoc.map((m) => m.tenMuc))}`,
+          chiTiet: phan.join(" ") + conMuc,
+          khi: khiNao(moiNhat, nay),
+          ...chung,
+        });
+      }
+
+      if (mucDuyet.length > 0) {
+        ra.push({
+          /* Tiền tố riêng để hai loại không đè dấu "đã đọc" của nhau. */
+          id: `duyet-${g.id}-${mucDuyet.length}`,
+          /* Trước 24/12/2026 loại này mang id `xong-…` chung với thư mục file gốc. */
+          idCu: `xong-${g.id}-${xongCuaNo.length}`,
+          loai: "duyet",
+          mucDo: "gap",
+          tieuDe: "Khách đã duyệt ảnh chỉnh",
+          chiTiet: `${nhayKep(mucDuyet.map((m) => m.tenMuc))} — khách bấm “Đã ok”, gửi in được rồi.${mucGoc.length === 0 ? conMuc : ""}`,
+          khi: khiNao(new Date(Math.max(...mucDuyet.map((m) => m.xongLuc.getTime()))), nay),
+          ...chung,
+        });
+      }
 
       /*
-        3. Khach chon them SAU khi da bam "Báo cho Hamita".
+        4. KHÁCH CHỌN THÊM SAU KHI ĐÃ BÁO XONG — kiểu lỗi im lặng nhất: studio
+        đem danh sách đi in, khách còn thêm mấy tấm nữa, tới ngày giao mới biết.
 
-        Chuyen nay da xay ra that va la kieu loi im lang nhat: studio thay bao
-        xong thi dem danh sach di in, ma khach van con them may tam nua sau do.
-        Toi ngay giao moi biet thieu, khong ai lan ra vi sao.
-
-        Dung chung dieu kien voi muc 2 nen gop mot khoi: khong co moc bao xong
-        thi khong the co "chon them sau khi bao xong".
-
-        SO THEO TUNG THU MUC, khong so voi moc som nhat cua ca album.
-
-        Ban dau doan nay lay moc bao xong SOM NHAT roi dem moi tam chon sau do,
-        ke ca tam o thu muc khac. Anh bat loi 23/09/2026 tren nha "Nhã Linh &
-        Văn Chiêu": khach xong "File gốc nhà gái" luc 10:36 roi sang "File gốc
-        nhà trai" chon tiep 58 tam — chuyen hoan toan binh thuong, nhung web la
-        lang bao "khách chọn thêm sau khi báo xong" nhu the co gi do sai. Do
-        lai bang script: cach cu dem 58, cach dung dem 0.
+        SO THEO TỪNG THƯ MỤC (anh bắt lỗi 23/09/2026, nhà "Nhã Linh & Văn
+        Chiêu"): xong thư mục này rồi sang thư mục khác chọn tiếp là bình thường.
+        SỐ TẤM nằm trong id: chọn thêm nữa thì báo lại.
       */
       const mocXongCuaMuc = new Map<string, number>();
       for (const m of xongCuaNo) {
-        // Bao xong nhieu lan cho cung mot thu muc thi lay lan GAN NHAT.
         const cu = mocXongCuaMuc.get(m.tenMuc);
-        const nay = m.xongLuc.getTime();
-        if (cu === undefined || nay > cu) mocXongCuaMuc.set(m.tenMuc, nay);
+        const t = m.xongLuc.getTime();
+        if (cu === undefined || t > cu) mocXongCuaMuc.set(m.tenMuc, t);
       }
       const themSau = cuaNo.filter((s) => {
         const moc = mocXongCuaMuc.get(s.albumName);
-        // Thu muc chua bao xong thi khach chon bao nhieu cung la dang lam do.
         return moc !== undefined && s.createdAt.getTime() > moc;
-      }).length;
-      if (themSau > 0) {
+      });
+      if (themSau.length > 0) {
+        const mucThem = [...new Set(themSau.map((s) => s.albumName))];
         ra.push({
-          /*
-            SO TAM nam trong id.
-
-            Studio danh dau da doc la tat thong bao nay di — nhung neu khach
-            chon THEM nua sau do thi phai bao lai, khong thi lai giao in thieu
-            ma khong ai biet. So tam doi thi id doi, dau tich cu khong con khop
-            va thong bao hien tro lai — cung cach voi muc 2 ngay tren.
-          */
-          id: `them-${g.id}-${themSau}`,
+          id: `them-${g.id}-${themSau.length}`,
+          loai: "them",
           mucDo: "gap",
-          tieuDe: "Khách chọn thêm sau khi báo xong",
-          chiTiet: `${themSau} tấm được chọn thêm trong thư mục khách đã báo xong. Mở lại đơn giao in đối chiếu trước khi in.`,
-          slug: g.slug,
-          tenAlbum: ten,
+          tieuDe: `Khách thả tim thêm ${themSau.length} tấm sau khi đã báo xong`,
+          chiTiet: `Ở ${nhayKep(mucThem)}. Đối chiếu lại đơn giao in trước khi in — nếu đã gửi xưởng thì gửi bổ sung.`,
+          khi: khiNao(new Date(Math.max(...themSau.map((s) => s.createdAt.getTime()))), nay),
+          ...chung,
         });
       }
     }
 
     /*
-      4. Album mat lop bao ve.
+      5. HẠN LẤY HÌNH (thêm 24/12/2026) — ngày khách tự hẹn lúc báo xong thư mục
+      file gốc hình cổng / album (nguyên tắc 66). Thẻ album đã tô đỏ hạn trễ,
+      nhưng đó là thứ phải tự nhìn; đây là lời nhắc chủ động.
 
-      `daMoKhoa()` trong access.ts tra ve true khi album khong co ma — nghia la
-      ai cam link cung tha tim, ghi chu, bao xong duoc. Trang quan ly khong cho
-      dat ma duoi 4 ky tu nen chuyen nay khong xay ra tu giao dien, nhung neu
-      no xay ra bang duong khac thi phai thay ngay chu khong de am tham.
+      Chỉ báo từ 2 ngày trước tới 3 ngày sau hạn. Web KHÔNG biết nhà nào đã giao
+      xong (đo 24/12: bảng "Đã gửi in" có 0 dòng, phần lớn album chưa ghép hợp
+      đồng), nên hạn trễ lâu hơn gần như chắc là đã giao mà không ghi — báo ra
+      chỉ là nhiễu. Đã bấm "Đã gửi in" sau lúc khách báo xong thì thôi báo.
+
+      GIAI ĐOẠN nằm trong id (còn 2 ngày / ngày mai / hôm nay / trễ): mỗi bước
+      hiện một lần, đã đọc thì đợi tới bước sau.
+    */
+    for (const m of xongCuaNo) {
+      if (!m.hanLay) continue;
+      if (lanGuiIn.some((t) => t > m.xongLuc.getTime())) continue;
+      const ngayHan = ngayStudio(m.hanLay);
+      const n = soNgayToiHan(ngayHan);
+      if (n > 2 || n < -3) continue;
+      const giaiDoan = n < 0 ? "tre" : String(n);
+      ra.push({
+        id: `han-${m.id}-${giaiDoan}`,
+        loai: "han",
+        mucDo: "gap",
+        tieuDe:
+          n < 0
+            ? "Đã quá hạn lấy hình"
+            : n === 0
+              ? "Hôm nay khách lấy hình"
+              : n === 1
+                ? "Ngày mai khách lấy hình"
+                : "Còn 2 ngày tới hạn lấy hình",
+        chiTiet: `Thư mục “${m.tenMuc}”, khách hẹn ${ngayVietTat(ngayHan)}. Kiểm tra ảnh đã in xong và sẵn sàng giao chưa.`,
+        nhan:
+          n < 0
+            ? { chu: `Trễ ${-n} ngày`, kieu: "nguy" }
+            : { chu: n === 0 ? "Hôm nay" : n === 1 ? "Ngày mai" : "Còn 2 ngày", kieu: n === 0 ? "nguy" : "canh-bao" },
+        ...chung,
+      });
+    }
+
+    /*
+      6. ALBUM MẤT MÃ BẢO VỆ — `daMoKhoa()` trả true khi không có mã: ai cầm
+      link cũng chọn được. Giao diện chặn mã dưới 4 ký tự, nhưng xảy ra bằng
+      đường khác thì phải thấy ngay.
     */
     const ma = g.accessCode?.trim() ?? "";
     if (ma.length < 4) {
       ra.push({
         id: `ma-${g.id}`,
+        loai: "ma",
         mucDo: "gap",
         tieuDe: "Album không có mã bảo vệ",
         chiTiet:
-          "Ai cầm link cũng chọn ảnh và ghi chú được. Đặt lại mã cho album này.",
-        slug: g.slug,
-        tenAlbum: ten,
+          "Ai có link cũng thả tim, ghi chú và báo xong được thay khách. Đặt lại mã trong “Cài đặt album”.",
+        ...chung,
       });
     }
   }
 
   /*
-    Bo nhung cai studio da danh dau da doc.
-
-    Loc o BUOC CUOI chu khong bo qua tu dau vong lap: cach nay giu nguyen phan
-    tinh toan, nen them mot loai thong bao moi cung tu dong duoc loc theo, khong
-    phai nho cai gi.
+    Bỏ cái đã đánh dấu đọc ở BƯỚC CUỐI — loại thông báo mới tự được lọc theo,
+    không phải nhớ gì. Sắp: gấp trước, rồi theo loại (`UU_TIEN`).
   */
   return ra
-    .filter((t) => !daDocSet.has(t.id))
-    .sort((a, b) => THU_TU[a.mucDo] - THU_TU[b.mucDo]);
+    .filter((t) => !daDocSet.has(t.id) && !(t.idCu && daDocSet.has(t.idCu)))
+    .sort(
+      (a, b) =>
+        (a.mucDo === "gap" ? 0 : 1) - (b.mucDo === "gap" ? 0 : 1) ||
+        UU_TIEN[a.loai] - UU_TIEN[b.loai],
+    );
 }
