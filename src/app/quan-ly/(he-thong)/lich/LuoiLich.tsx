@@ -336,6 +336,19 @@ export function LuoiLich({
                             viec={{ id: l.id, ngay: l.ngay, gio: l.gio, tieuDe: l.tieuDe, ghiChu: l.ghiChu, mau: l.mau }}
                           />
                         )}
+                        {/*
+                          Khách hẹn chụp mà chưa có hợp đồng — anh yêu cầu 23/12/2026.
+                          Việc tự thêm không có đầu việc nên không chia được thợ;
+                          lập hợp đồng thì gói tự sinh đầu việc như mọi nhà khác.
+                        */}
+                        {l.tuThem && moHopDong && (
+                          <Link
+                            href={`/quan-ly/hop-dong/moi?tuLich=${l.id}`}
+                            className="text-xs font-medium text-accent underline-offset-2 hover:underline"
+                          >
+                            Lập hợp đồng
+                          </Link>
+                        )}
                         {l.soDienThoai && (
                           <a href={`tel:${l.soDienThoai}`} className="text-xs text-fg-muted tabular-nums hover:text-accent">
                             {l.soDienThoai}

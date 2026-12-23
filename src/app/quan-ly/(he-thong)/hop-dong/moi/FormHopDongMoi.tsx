@@ -53,7 +53,15 @@ export function FormHopDongMoi({
   boMa = MA_ALBUM,
   onThoi,
   onXong,
+  tuLich,
 }: {
+  /**
+   * LẬP TỪ MỘT VIỆC TỰ THÊM TRÊN LỊCH — anh yêu cầu 23/12/2026: khách hẹn chụp
+   * mà chưa có hợp đồng thì ghi vào lịch trước, chốt rồi bấm "Lập hợp đồng"
+   * ngay ở việc đó. Ngày, giờ chảy vào buổi đầu tiên của gói chọn đầu tiên;
+   * lưu xong việc tự thêm tự gỡ khỏi lịch (`lapHopDongAction`).
+   */
+  tuLich?: { id: string; ngay: string | null; gio: string | null; tieuDe: string | null; ghiChu: string | null };
   dichVu: DichVuGon[];
   giaHangMuc: GiaGon[];
   /** maDV → số lần đã dùng trong hợp đồng; để danh sách bày sẵn xếp hay-dùng-trước. */
@@ -147,8 +155,13 @@ export function FormHopDongMoi({
   */
   const ngayDat = homNay;
   const [diaChi, setDiaChi] = useState("");
-  const [ghiChu, setGhiChu] = useState("");
+  const [ghiChu, setGhiChu] = useState(tuLich?.ghiChu ?? "");
   const [khuyenMai, setKhuyenMai] = useState(0);
+  /*
+    Ngày giờ của việc trên lịch, dùng ĐÚNG MỘT LẦN cho gói chọn đầu tiên. Ref
+    chứ không phải state: nó chỉ là thứ để rót vào, đổi nó không phải vẽ lại.
+  */
+  const goiYLich = useRef(tuLich?.ngay ? { ngay: tuLich.ngay, gio: tuLich.gio ?? "" } : null);
   /** null = chưa ai đụng vào ô trạng thái, để web tự đoán theo ngày chụp. */
   const [ttTuChon, setTtTuChon] = useState<string | null>(null);
   const [moHetBuoc, setMoHetBuoc] = useState(false);
@@ -504,7 +517,10 @@ export function FormHopDongMoi({
     Dòng đã có ngày, có ghi chú thì giữ nguyên — kể cả khi loại của nó khác
     gợi ý, vì người lập biết nhà đó chụp gì hơn bảng giá.
   */
-  const sinhLichChoGoi = (dv: DichVuGon, uidDong: string) => {
+  const sinhLichChoGoi = (dv: DichVuGon, uidDong: string, ngayLich: { ngay: string; gio: string } | null = null) => {
+    /* Buổi đầu của gói nhận ngày giờ của việc trên lịch, nếu buổi đó còn trống ngày. */
+    const rot = (l: DongLichForm, k: number): DongLichForm =>
+      ngayLich && k === 0 && !l.ngay ? { ...l, ngay: ngayLich.ngay, gio: l.gio || ngayLich.gio } : l;
     /*
       MỖI BUỔI GHI RÕ NÓ LÀ BUỔI THỨ MẤY CỦA DÒNG NÀO (`chu`, `k`) — 21/12/2026,
       xem `DongLichForm`. Hai cách chọn loại buổi dưới đây giữ nguyên ý cũ.
@@ -525,8 +541,8 @@ export function FormHopDongMoi({
         /* Rót vào dòng còn trắng tinh (chưa thuộc gói nào) trước, rồi mới thêm dòng mới. */
         buoiGoi.forEach((ten, k) => {
           const vt = moi.findIndex(trangTinh);
-          if (vt >= 0) moi[vt] = { ...moi[vt], loai: ten, chu: uidDong, k };
-          else moi.push({ ...dongLichTrang(ten), chu: uidDong, k });
+          if (vt >= 0) moi[vt] = rot({ ...moi[vt], loai: ten, chu: uidDong, k }, k);
+          else moi.push(rot({ ...dongLichTrang(ten), chu: uidDong, k }, k));
         });
         return moi;
       });
@@ -554,8 +570,8 @@ export function FormHopDongMoi({
         const loai = goiY[k] ?? loaiDau;
         let vt = moi.findIndex((l) => !l.chu && l.loai === loai);
         if (vt < 0) vt = moi.findIndex(trangTinh);
-        if (vt >= 0) moi[vt] = { ...moi[vt], loai, chu: uidDong, k };
-        else moi.push({ ...dongLichTrang(loai), chu: uidDong, k });
+        if (vt >= 0) moi[vt] = rot({ ...moi[vt], loai, chu: uidDong, k }, k);
+        else moi.push(rot({ ...dongLichTrang(loai), chu: uidDong, k }, k));
       }
       return moi;
     });
@@ -563,7 +579,10 @@ export function FormHopDongMoi({
 
   const themDong = (dv: DichVuGon | null) => {
     const uid = taoUid();
-    if (dv) sinhLichChoGoi(dv, uid);
+    /* Chỉ dòng có dịch vụ mới nhận ngày của việc trên lịch — dòng trắng thì chưa biết là gì. */
+    const goiY = dv ? goiYLich.current : null;
+    if (goiY) goiYLich.current = null;
+    if (dv) sinhLichChoGoi(dv, uid, goiY);
     setDong((ds) => [
       ...ds,
       {
@@ -574,7 +593,7 @@ export function FormHopDongMoi({
         loai: dv && laLoaiDichVu(dv.loai) ? dv.loai : "",
         donGia: dv?.donGia ?? 0,
         soLuong: 1,
-        ngayChup: "",
+        ngayChup: goiY?.ngay ?? "",
         /*
           CHI TIẾT CHẢY SẴN TỪ BẢNG — anh yêu cầu 14/11/2026.
 
@@ -664,7 +683,7 @@ export function FormHopDongMoi({
               };
             }),
         ],
-      }, maAlbum);
+      }, maAlbum, tuLich?.id);
       if ("loi" in kq) {
         setLoi(kq.loi);
         return;
@@ -700,6 +719,19 @@ export function FormHopDongMoi({
         luu();
       }}
     >
+      {tuLich && (
+        <p className="rounded-md border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-900">
+          Lập từ việc trên lịch: <b>{tuLich.tieuDe ?? "Việc của tiệm"}</b>
+          {tuLich.ngay && (
+            <span className="tabular-nums">
+              {" "}· {tuLich.ngay.split("-").reverse().join("/")}
+              {tuLich.gio ? ` ${tuLich.gio}` : ""}
+            </span>
+          )}
+          . Ngày giờ sẽ điền vào buổi đầu tiên của gói anh chọn; lập xong, việc này tự gỡ khỏi lịch.
+        </p>
+      )}
+
       <ThanhBuoc
         buoc={buoc}
         onChon={setBuoc}

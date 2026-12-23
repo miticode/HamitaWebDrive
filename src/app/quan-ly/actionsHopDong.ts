@@ -161,6 +161,11 @@ export async function lapHopDongAction(
    * `undefined` = form không gửi gì, cứ tự suy. Mảng rỗng = cố ý không mã.
    */
   maAlbum?: string[],
+  /**
+   * Việc tự thêm trên lịch mà hợp đồng này lập từ đó — anh yêu cầu 23/12/2026.
+   * Lập xong thì gỡ việc ấy, kẻo lịch hiện hai lần cùng một buổi hẹn.
+   */
+  tuLichId?: string,
 ): Promise<{ loi: string } | { id: string; maHD: string }> {
   const nguoi = await nguoiDuocLap();
   if (!nguoi) {
@@ -182,13 +187,41 @@ export async function lapHopDongAction(
   const kq = await lapHopDongMoi({ ...du, ngayDat: homNayStudio() }, nguoi);
   if ("loi" in kq) return kq;
 
+  /*
+    GỠ VIỆC TỰ THÊM ĐÃ THÀNH HỢP ĐỒNG. Chỉ gỡ đúng dòng `tuThem` không gắn hợp
+    đồng nào — id lạ gửi lên cũng không xoá được buổi chụp của khách khác.
+    Gỡ SAU khi hợp đồng đã lưu: hỏng ở đây thì việc cũ còn nằm lại trên lịch,
+    quản lý tự xoá tay — không mất gì; còn gỡ trước mà lập hỏng là mất buổi hẹn.
+  */
+  let goTuLich: string | null = null;
+  if (tuLichId) {
+    const viecLich = await getPrisma()
+      .lichChup.findFirst({
+        where: { id: tuLichId, tuThem: true, hopDongId: null },
+        select: { id: true, ngay: true, gio: true, hienThi: true },
+      })
+      .catch(() => null);
+    if (viecLich) {
+      await getPrisma()
+        .lichChup.delete({ where: { id: viecLich.id } })
+        .then(() => {
+          goTuLich = `${viecLich.ngay ?? ""}${viecLich.gio ? ` ${viecLich.gio}` : ""} — ${viecLich.hienThi ?? ""}`;
+        })
+        .catch(() => {});
+    }
+  }
+
   await ghiNhatKy({
     nguoi: { id: nguoi.id || null, ten: nguoi.ten },
     hanhDong: "lap-hop-dong",
     doiTuong: "HopDong",
     doiTuongId: kq.id,
     // Nhật ký ghi mã và tên khách, KHÔNG ghi số điện thoại.
-    chiTiet: { ten: `${kq.maHD} — ${du.tenKhach}`, nguoiLap: maNguoiLap(nguoi) },
+    chiTiet: {
+      ten: `${kq.maHD} — ${du.tenKhach}`,
+      nguoiLap: maNguoiLap(nguoi),
+      ...(goTuLich ? { tuViecLich: goTuLich } : {}),
+    },
   });
 
   /*

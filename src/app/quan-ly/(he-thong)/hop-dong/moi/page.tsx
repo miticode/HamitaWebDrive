@@ -36,11 +36,23 @@ function homNay(): string {
  * Riêng KHÁCH HÀNG thì không tải sẵn: 1.992 nhà kèm số điện thoại, thứ đó chỉ
  * rời máy chủ theo đúng câu người ta đang gõ (xem timKhachAction).
  */
-export default async function LapHopDongPage() {
+export default async function LapHopDongPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ tuLich?: string }>;
+}) {
   const nguoi = await batBuocDangNhap();
   batBuocQuyen(lapHopDong(nguoi));
 
   const prisma = getPrisma();
+  /* Lập từ một việc tự thêm trên lịch — xem `tuLich` trong FormHopDongMoi. */
+  const { tuLich: tuLichId } = await searchParams;
+  const viecLich = tuLichId
+    ? await prisma.lichChup.findFirst({
+        where: { id: tuLichId, tuThem: true, hopDongId: null },
+        select: { id: true, ngay: true, gio: true, hienThi: true, ghiChu: true },
+      })
+    : null;
   const [dichVu, giaHangMuc, luotDung, cacBuoc, loaiBuoi, danhMuc, boMa, tt] = await Promise.all([
     prisma.dichVu.findMany({
       where: { dangDung: true },
@@ -98,6 +110,11 @@ export default async function LapHopDongPage() {
         danhMuc={danhMuc}
         taiKhoan={docTaiKhoan(tt?.soTaiKhoan)}
         boMa={boMa}
+        tuLich={
+          viecLich
+            ? { id: viecLich.id, ngay: viecLich.ngay, gio: viecLich.gio, tieuDe: viecLich.hienThi, ghiChu: viecLich.ghiChu }
+            : undefined
+        }
       />
     </div>
   );
