@@ -213,25 +213,15 @@ export async function raCa(
  * Đo lúc viết: 6.114 dòng ứng với đúng 6.114 cặp (người, ngày) — chưa trùng
  * dòng nào, vì chưa ai chấm trên web. Đây là hàng rào dựng trước.
  */
-export function motDongMoiNgay<
-  T extends { maNV: string | null; ngay: string | null; bamAppSheet?: string | null; soNgayCong?: number | null },
->(
+export function motDongMoiNgay<T extends { maNV: string | null; ngay: string | null; bamAppSheet?: string | null }>(
   ds: T[],
 ): T[] {
   const giu = new Map<string, T>();
-  const coCong = (x: T) => (x.soNgayCong ?? 0) > 0;
   for (const d of ds) {
     const k = `${(d.maNV ?? "").toLowerCase()}|${d.ngay ?? ""}`;
     const da = giu.get(k);
     if (!da) giu.set(k, d);
-    /*
-      Dòng CÓ CÔNG thắng dòng 0 công (thêm 24/12/2026): chấm vào trên web mà
-      quên chấm ra thì dòng web 0 công, dòng AppSheet cùng ngày đủ công — giữ
-      bản AppSheet như luật cũ thì đúng, nhưng chiều ngược lại (AppSheet chưa
-      ra, web đủ) giữ AppSheet là trả thiếu cả ngày lương.
-    */
-    else if (!coCong(da) && coCong(d)) giu.set(k, d);
-    else if (coCong(da) === coCong(d) && !da.bamAppSheet && d.bamAppSheet) giu.set(k, d);
+    else if (!da.bamAppSheet && d.bamAppSheet) giu.set(k, d);
   }
   return [...giu.values()];
 }

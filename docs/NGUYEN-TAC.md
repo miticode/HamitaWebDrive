@@ -2568,8 +2568,9 @@ chỉ lộ ra khi bảng lương lệch.
 **Chấm công: lượt web CHƯA CHẤM RA không chặn lượt AppSheet (24/12/2026).**
 Trước đó chỉ cần chấm vào trên web là lượt AppSheet cả ngày bị bỏ, trong khi
 web tính 0 công cho lượt chưa ra (tháng 12: 15 ngày, pttm81 thiếu 133.333đ).
-`motDongMoiNgay` cũng đổi: dòng có công thắng dòng 0 công, rồi mới tới luật ưu
-tiên bản AppSheet.
+`motDongMoiNgay` GIỮ NGUYÊN luật ưu tiên bản AppSheet — đã thử cho "dòng có công
+thắng dòng 0 công" rồi bỏ: AppSheet ghi 0 công cho npk1211 ngày 14/12 dù có chấm
+vào/ra (có thể quản lý cố ý chỉnh), luật đó làm web trả dư 107.333đ.
 
 ### 69. MỘT phông Plus Jakarta Sans · viền thứ bấm được ≥ 3:1 · ô nhập 16px trên điện thoại
 
