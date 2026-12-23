@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { datBangGiaAction, type DongGiaNhap } from "../../actionsDichVu";
 import { tien } from "@/lib/constants";
+import { OBuoiChup, type LoaiChon } from "./OBuoiChup";
 
 /*
   BẢNG GIÁ HẠNG MỤC = ĐẦU VIỆC TỰ SINH — anh yêu cầu 20/11/2026.
@@ -41,10 +42,22 @@ export function BangGiaHangMuc({
   dichVuId,
   banDau,
   dsBuoi,
+  buoiChon,
 }: {
   dichVuId: string;
   banDau: DongGia[];
   dsBuoi: BuoiGon[];
+  /**
+   * Khai buổi chụp NGAY TẠI ĐÂY — anh hỏi 23/12/2026: tạo dịch vụ mới tới ô
+   * "Làm ở buổi chụp nào" thì chỉ có đúng một lựa chọn "Làm sau", vì gói chưa
+   * khai buổi. Trước đó khung vàng chỉ bảo quay ra bảng Dịch vụ mà gắn — bỏ
+   * dở bảng việc đang gõ. Nay chọn buổi ngay trong khung; `router.refresh()`
+   * đổ buổi mới vào ô chọn mà không đụng các dòng đang sửa (state `dong` không
+   * đồng bộ lại theo prop).
+   *
+   * Chỉ có ở mục loại "dịch vụ" — trang phục, sản phẩm không có buổi chụp.
+   */
+  buoiChon?: { banDau: LoaiChon[]; dsLoai: LoaiChon[] };
 }) {
   const router = useRouter();
   const [dong, setDong] = useState<DongGiaNhap[]>(() =>
@@ -143,11 +156,27 @@ export function BangGiaHangMuc({
         </p>
       )}
 
-      {dsBuoi.length === 0 && (
-        <p className="mt-3 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-900">
-          Gói này chưa khai buổi chụp nào, nên chưa gắn việc vào buổi được. Gắn buổi ở cột “Buổi
-          chụp” ngoài bảng Dịch vụ trước, rồi quay lại đây.
-        </p>
+      {dsBuoi.length === 0 ? (
+        <div className="mt-3 rounded-md border border-amber-300 bg-amber-50 px-3 py-2.5 text-xs leading-relaxed text-amber-900">
+          <p>
+            Gói này chưa khai buổi chụp nào, nên việc chỉ chọn được “Làm sau”. Muốn việc{" "}
+            <b>có mặt ở buổi chụp</b> (thợ chụp, makeup…), chọn buổi cho gói trước:
+          </p>
+          {buoiChon ? (
+            <div className="mt-2">
+              <OBuoiChup dichVuId={dichVuId} banDau={buoiChon.banDau} dsLoai={buoiChon.dsLoai} suaDuoc />
+            </div>
+          ) : (
+            <p className="mt-1">Gắn buổi ở cột “Buổi chụp” ngoài bảng Dịch vụ.</p>
+          )}
+        </div>
+      ) : (
+        buoiChon && (
+          <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-fg-muted">
+            <span>Buổi chụp của gói:</span>
+            <OBuoiChup dichVuId={dichVuId} banDau={buoiChon.banDau} dsLoai={buoiChon.dsLoai} suaDuoc />
+          </div>
+        )
       )}
 
       {sua ? (

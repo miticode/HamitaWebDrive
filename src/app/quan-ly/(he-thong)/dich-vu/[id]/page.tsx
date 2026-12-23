@@ -29,7 +29,8 @@ export default async function ChiTietDichVuPage({ params }: Props) {
   const quanTri = laQuanTri(nguoi);
   const dsLoai = loaiDuocSua(nguoi);
   const suaDuoc = (dsLoai as string[]).includes(dv.loai);
-  const [chiPhi, dsBuoi, nhomGoiY] = await Promise.all([
+  const coBuoi = quanTri && dv.loai === "dich-vu";
+  const [chiPhi, dsBuoi, nhomGoiY, dsLoaiBuoi] = await Promise.all([
     quanTri
       ? prisma.giaHangMuc.findMany({
           where: { dichVuId: id },
@@ -46,10 +47,18 @@ export default async function ChiTietDichVuPage({ params }: Props) {
       ? prisma.dichVuBuoi.findMany({
           where: { dichVuId: id },
           orderBy: { thuTu: "asc" },
-          select: { thuTu: true, loaiBuoi: { select: { ten: true } } },
+          select: { thuTu: true, loaiBuoi: { select: { id: true, ten: true } } },
         })
       : Promise.resolve([]),
     suaDuoc ? nhomTheoLoai() : Promise.resolve({}),
+    /* Cho ô khai buổi ngay trên trang này — cùng truy vấn với bảng Dịch vụ. */
+    coBuoi
+      ? prisma.loaiBuoi.findMany({
+          where: { dangDung: true },
+          select: { id: true, ten: true },
+          orderBy: [{ thuTu: "asc" }, { ten: "asc" }],
+        })
+      : Promise.resolve([]),
   ]);
   const tenLoai = laLoaiDichVu(dv.loai) ? TEN_LOAI[dv.loai] : dv.loai;
 
@@ -98,6 +107,11 @@ export default async function ChiTietDichVuPage({ params }: Props) {
             buoiThu: c.buoiThu,
           }))}
           dsBuoi={dsBuoi.map((b) => ({ thuTu: b.thuTu, ten: b.loaiBuoi.ten }))}
+          buoiChon={
+            coBuoi && suaDuoc
+              ? { banDau: dsBuoi.map((b) => b.loaiBuoi), dsLoai: dsLoaiBuoi }
+              : undefined
+          }
         />
       )}
 
