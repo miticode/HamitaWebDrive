@@ -333,7 +333,7 @@ export function LuoiLich({
                         )}
                         {l.tuThem && laQuanLy && (
                           <NutSuaViecLich
-                            viec={{ id: l.id, ngay: l.ngay, gio: l.gio, tieuDe: l.tieuDe, ghiChu: l.ghiChu }}
+                            viec={{ id: l.id, ngay: l.ngay, gio: l.gio, tieuDe: l.tieuDe, ghiChu: l.ghiChu, mau: l.mau }}
                           />
                         )}
                         {l.soDienThoai && (

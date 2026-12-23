@@ -113,6 +113,7 @@ export default async function LichPage({ searchParams }: Props) {
         gio: true,
         loai: true,
         tuThem: true,
+        mau: true,
         hienThi: true,
         trangThai: true,
         ghiChu: true,
@@ -203,8 +204,8 @@ export default async function LichPage({ searchParams }: Props) {
   ]);
 
   /** Màu của một buổi, gộp sẵn để ba chỗ vẽ không ai phải tự tra bảng. */
-  const nhomMau = (l: { loai: string | null; tuThem?: boolean }) =>
-    nhomCuaBuoi({ loai: l.loai, mau: mauTheoBuoi(mauBuoi, l.loai), tuThem: l.tuThem });
+  const nhomMau = (l: { loai: string | null; tuThem?: boolean; mau?: string | null }) =>
+    nhomCuaBuoi({ loai: l.loai, mau: l.tuThem ? l.mau : mauTheoBuoi(mauBuoi, l.loai), tuThem: l.tuThem });
 
   /*
     ĐẦU VIỆC CỦA CÁC BUỔI TRONG THÁNG — anh yêu cầu 19/11/2026.
@@ -417,7 +418,8 @@ export default async function LichPage({ searchParams }: Props) {
     ngay: l.ngay,
     gio: l.gio,
     loai: l.loai,
-    mau: mauTheoBuoi(mauBuoi, l.loai),
+    /* Việc tự thêm mang màu riêng của nó; buổi hợp đồng theo màu loại buổi. */
+    mau: l.tuThem ? l.mau : mauTheoBuoi(mauBuoi, l.loai),
     tuThem: l.tuThem,
     /* Chỉ việc tự thêm mới cần — buổi của hợp đồng đã có tên khách. */
     tieuDe: l.tuThem ? l.hienThi : null,

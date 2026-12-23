@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { getPrisma } from "@/lib/db";
 import { layNguoiDung, laQuanTri } from "@/lib/phienNhanVien";
 import { ghiNhatKy } from "@/lib/nhatKy";
+import { MAU_TU_THEM, TEN_MAU, type NhomLich } from "@/lib/lichChung";
 
 /*
   VIỆC QUẢN LÝ TỰ TAY THÊM VÀO LỊCH CHỤP — anh yêu cầu 20/11/2026.
@@ -36,7 +37,17 @@ export type ViecLichNhap = {
   gio: string;
   tieuDe: string;
   ghiChu: string;
+  /** Nhóm màu trong `MAU_TU_THEM`. Trống hoặc "tuthem" = đỏ mặc định. */
+  mau?: string;
 };
+
+/** Màu lưu xuống: null cho đỏ mặc định, để "chưa chọn" và "chọn đỏ" là một. */
+function mauLuu(m: string | undefined): string | null | { loi: string } {
+  if (!m || m === "tuthem") return null;
+  return MAU_TU_THEM.includes(m as NhomLich) ? m : { loi: "Màu không hợp lệ." };
+}
+
+const tenMau = (m: string | null) => TEN_MAU[(m ?? "tuthem") as NhomLich] ?? m;
 
 function kiem(du: ViecLichNhap): { loi: string } | { ngay: string; gio: string | null; tieuDe: string; ghiChu: string | null } {
   const ngay = du.ngay.trim();
@@ -61,6 +72,8 @@ export async function themViecLichAction(du: ViecLichNhap): Promise<{ loi?: stri
   if (!nguoi) return { loi: "Chỉ quản lý mới thêm được việc vào lịch." };
   const kq = kiem(du);
   if ("loi" in kq) return kq;
+  const mau = mauLuu(du.mau);
+  if (mau && typeof mau === "object") return mau;
 
   const x = await getPrisma().lichChup.create({
     data: {
@@ -75,6 +88,7 @@ export async function themViecLichAction(du: ViecLichNhap): Promise<{ loi?: stri
       loai: null,
       hienThi: kq.tieuDe,
       ghiChu: kq.ghiChu,
+      mau,
       trangThai: "Chưa làm",
       nguoiTaoMaNV: nguoi.maNV ?? null,
     },
@@ -97,11 +111,13 @@ export async function suaViecLichAction(id: string, du: ViecLichNhap): Promise<{
   if (!nguoi) return { loi: "Chỉ quản lý mới sửa được việc trên lịch." };
   const kq = kiem(du);
   if ("loi" in kq) return kq;
+  const mau = mauLuu(du.mau);
+  if (mau && typeof mau === "object") return mau;
 
   const prisma = getPrisma();
   const cu = await prisma.lichChup.findUnique({
     where: { id },
-    select: { tuThem: true, ngay: true, gio: true, hienThi: true },
+    select: { tuThem: true, ngay: true, gio: true, hienThi: true, mau: true },
   });
   if (!cu) return { loi: "Việc này không còn." };
   /*
@@ -113,7 +129,7 @@ export async function suaViecLichAction(id: string, du: ViecLichNhap): Promise<{
 
   await prisma.lichChup.update({
     where: { id },
-    data: { ngay: kq.ngay, gio: kq.gio, hienThi: kq.tieuDe, ghiChu: kq.ghiChu },
+    data: { ngay: kq.ngay, gio: kq.gio, hienThi: kq.tieuDe, ghiChu: kq.ghiChu, mau },
   });
 
   await ghiNhatKy({
@@ -127,6 +143,7 @@ export async function suaViecLichAction(id: string, du: ViecLichNhap): Promise<{
         ...(cu.ngay !== kq.ngay ? { ngay: { cu: cu.ngay, moi: kq.ngay } } : {}),
         ...(cu.gio !== kq.gio ? { gio: { cu: cu.gio, moi: kq.gio } } : {}),
         ...(cu.hienThi !== kq.tieuDe ? { viec: { cu: cu.hienThi, moi: kq.tieuDe } } : {}),
+        ...(cu.mau !== mau ? { mau: { cu: tenMau(cu.mau), moi: tenMau(mau) } } : {}),
       },
     },
   });

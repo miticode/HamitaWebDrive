@@ -4,6 +4,7 @@ import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { themViecLichAction, suaViecLichAction, xoaViecLichAction } from "../../actionsLich";
 import { OGio, ONgay } from "@/components/ONgayGio";
+import { LOP_NHOM, MAU_TU_THEM, TEN_MAU } from "@/lib/lichChung";
 
 /*
   THÊM VIỆC VÀO LỊCH CHỤP — anh yêu cầu 20/11/2026 ("hoạt động tự tay quản lý
@@ -23,6 +24,8 @@ export type ViecLich = {
   gio: string | null;
   tieuDe: string | null;
   ghiChu: string | null;
+  /** Màu riêng (`LichChup.mau`). null = đỏ mặc định. */
+  mau: string | null;
 };
 
 export function NutThemViecLich({ ngayGoiY, lop }: { ngayGoiY: string; lop?: string }) {
@@ -67,6 +70,7 @@ function CuaSoViec({
   const [gio, setGio] = useState(viec?.gio ?? "");
   const [tieuDe, setTieuDe] = useState(viec?.tieuDe ?? "");
   const [ghiChu, setGhiChu] = useState(viec?.ghiChu ?? "");
+  const [mau, setMau] = useState(viec?.mau ?? "tuthem");
   const [loi, setLoi] = useState<string | null>(null);
   /* Xoá là không lùi được, mà nút nằm ngay cạnh nút Lưu. */
   const [choXoa, setChoXoa] = useState(false);
@@ -83,7 +87,7 @@ function CuaSoViec({
   const luu = () =>
     batDau(async () => {
       setLoi(null);
-      const du = { ngay, gio, tieuDe, ghiChu };
+      const du = { ngay, gio, tieuDe, ghiChu, mau };
       const kq = viec ? await suaViecLichAction(viec.id, du) : await themViecLichAction(du);
       if (kq.loi) {
         setLoi(kq.loi);
@@ -129,8 +133,8 @@ function CuaSoViec({
           {viec ? "Sửa việc trên lịch" : "Thêm việc vào lịch"}
         </h2>
         <p className="mt-2 text-sm leading-relaxed text-fg-muted">
-          Họp, giao hàng, đi khảo sát, nghỉ lễ… Việc ghi ở đây hiện màu đỏ trên lịch và không gắn
-          hợp đồng nào.
+          Họp, giao hàng, đi khảo sát, nghỉ lễ… Việc ghi ở đây không gắn hợp đồng nào, mặc định
+          hiện màu đỏ trên lịch — đổi màu ở ô bên dưới.
         </p>
 
         <label className="mt-4 block">
@@ -153,6 +157,29 @@ function CuaSoViec({
             <span className="eyebrow block">Giờ</span>
             <OGio value={gio} onChange={(v) => setGio(v)} className="input mt-1.5" />
           </label>
+        </div>
+
+        <div className="mt-3">
+          <span className="eyebrow block">Màu trên lịch</span>
+          <div role="radiogroup" aria-label="Màu trên lịch" className="mt-1.5 flex flex-wrap gap-1.5">
+            {MAU_TU_THEM.map((m) => (
+              <button
+                key={m}
+                type="button"
+                role="radio"
+                aria-checked={mau === m}
+                onClick={() => setMau(m)}
+                className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-sm transition ${LOP_NHOM[m]} ${
+                  mau === m
+                    ? "border-fg bg-[var(--lich-nen)] font-medium text-[var(--lich-chu)]"
+                    : "border-line-strong bg-bg text-fg-muted hover:border-fg-muted hover:text-fg"
+                }`}
+              >
+                <span className="cham-lich" aria-hidden />
+                {TEN_MAU[m]}
+              </button>
+            ))}
+          </div>
         </div>
 
         <label className="mt-3 block">

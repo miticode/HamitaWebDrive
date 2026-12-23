@@ -1203,6 +1203,14 @@ model LichChup {
   /// co khong gan hop dong, nghia la phep doan kia dang dung, va dung cho toi
   /// dung lan xoa hop dong dau tien.
   tuThem     Boolean @default(false)
+  /// MAU RIENG cua viec tu them — anh yeu cau 23/12/2026 ("lam them chuc nang
+  /// doi mau cho lich tu them").
+  ///
+  /// Chi co nghia khi `tuThem`. Gia tri la ten nhom mau trong lichChung.ts
+  /// ("cuoi" | "pre" | "makeup" | "dichvu"); null = do mac dinh. Buoi cua hop
+  /// dong KHONG dung cot nay: mau cua no theo LOAI BUOI (LoaiBuoi.mau), doi mot
+  /// cho la doi ca loai, khong de tung buoi mot mau rieng.
+  mau        String?
   /// "Hoàn thành" | "Đang làm" | "Chưa làm"
   trangThai  String?
 

@@ -52,6 +52,24 @@ export function laNhomLich(x: string | null | undefined): x is NhomLich {
 }
 
 /**
+ * Màu chọn được cho VIỆC TỰ THÊM — anh yêu cầu 23/12/2026.
+ *
+ * Đỏ đứng đầu và là mặc định. Không có xám: xám trên lịch nghĩa là "loại buổi
+ * chưa ai gán màu", việc tự thêm mang xám thì người nhìn hiểu sai.
+ */
+export const MAU_TU_THEM: readonly NhomLich[] = ["tuthem", "cuoi", "pre", "makeup", "dichvu"];
+
+/** Tên MÀU (không phải tên nhóm) — ô chọn màu của việc tự thêm nói bằng màu. */
+export const TEN_MAU: Record<NhomLich, string> = {
+  cuoi: "Xanh lá",
+  pre: "Vàng",
+  makeup: "Tím",
+  dichvu: "Hồng",
+  tuthem: "Đỏ",
+  chua: "Xám",
+};
+
+/**
  * MẶC ĐỊNH cho loại buổi chưa ai gán màu — tra theo tên, hạ chữ thường.
  *
  * Hạ chữ thường vì bên AppSheet cùng một việc viết mỗi nơi một kiểu ("Đính
@@ -98,15 +116,16 @@ export function mauMacDinh(loai: string | null | undefined): NhomLich {
 /**
  * Nhóm màu của một buổi trên lịch.
  *
- * Thứ tự quyết định: việc tự thêm đỏ trước đã — nó không mang loại buổi nào
- * cả. Rồi tới màu studio gán cho loại ấy, cuối cùng mới tới mặc định theo tên.
+ * Thứ tự quyết định: việc tự thêm trước đã — nó không mang loại buổi nào
+ * cả, `mau` lúc ấy là màu riêng của chính việc đó (đỏ nếu chưa chọn). Rồi tới màu studio gán cho loại ấy, cuối cùng mới tới mặc định theo tên.
  */
 export function nhomCuaBuoi(buoi: {
   loai: string | null;
   mau?: string | null;
   tuThem?: boolean;
 }): NhomLich {
-  if (buoi.tuThem) return "tuthem";
+  /* Việc tự thêm: màu riêng anh chọn (`LichChup.mau`), chưa chọn thì đỏ. */
+  if (buoi.tuThem) return buoi.mau && MAU_TU_THEM.includes(buoi.mau as NhomLich) ? (buoi.mau as NhomLich) : "tuthem";
   if (laNhomLich(buoi.mau)) return buoi.mau;
   return mauMacDinh(buoi.loai);
 }
@@ -174,7 +193,10 @@ export type BuoiLich = {
   ngay: string | null;
   gio: string | null;
   loai: string | null;
-  /** Màu studio gán cho loại buổi này (`LoaiBuoi.mau`). null = theo mặc định. */
+  /**
+   * Buổi hợp đồng: màu studio gán cho loại buổi (`LoaiBuoi.mau`), null = mặc định.
+   * Việc tự thêm: màu riêng của chính việc đó (`LichChup.mau`), null = đỏ.
+   */
   mau: string | null;
   /** Việc quản lý tự tay thêm vào lịch, không do hợp đồng sinh ra — tô đỏ. */
   tuThem: boolean;
