@@ -57,6 +57,7 @@ export function BangGiaHangMuc({
   );
   const [sua, setSua] = useState(false);
   const [loi, setLoi] = useState<string | null>(null);
+  const [baoDoiTen, setBaoDoiTen] = useState(0);
   const [dang, batDau] = useTransition();
 
   const banDauNhap = () =>
@@ -75,11 +76,13 @@ export function BangGiaHangMuc({
   const luu = () =>
     batDau(async () => {
       setLoi(null);
+      setBaoDoiTen(0);
       const kq = await datBangGiaAction(dichVuId, dong);
       if (kq.loi) {
         setLoi(kq.loi);
         return;
       }
+      setBaoDoiTen(kq.doiTenViec ?? 0);
       setSua(false);
       router.refresh();
     });
@@ -132,6 +135,13 @@ export function BangGiaHangMuc({
           </button>
         )}
       </div>
+
+      {!sua && baoDoiTen > 0 && (
+        <p className="mt-3 rounded-md border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs leading-relaxed text-emerald-900">
+          Đã đổi tên theo cho {baoDoiTen} đầu việc chưa làm xong ở các hợp đồng đã lập. Việc đã
+          làm giữ tên cũ vì đã vào bảng lương; tiền công không đổi.
+        </p>
+      )}
 
       {dsBuoi.length === 0 && (
         <p className="mt-3 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-900">

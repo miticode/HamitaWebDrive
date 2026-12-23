@@ -192,7 +192,7 @@ export type DongGiaNhap = {
 export async function datBangGiaAction(
   dichVuId: string,
   dong: DongGiaNhap[],
-): Promise<{ loi?: string; ok?: true }> {
+): Promise<{ loi?: string; ok?: true; doiTenViec?: number }> {
   const nguoi = await nguoiDangDung();
   if (!nguoi) return { loi: "Phiên đăng nhập đã hết, anh chị đăng nhập lại giúp em." };
   if (nguoi.vaiTro !== "quan-tri") return { loi: "Chỉ quản lý sửa được bảng giá hạng mục." };
@@ -238,14 +238,61 @@ export async function datBangGiaAction(
     sach.push({ id: d.id || null, hangMuc: ten, donGia: gia, buoiThu: buoi });
   }
 
-  const cu = await prisma.giaHangMuc.findMany({ where: { dichVuId }, select: { id: true } });
+  const cu = await prisma.giaHangMuc.findMany({
+    where: { dichVuId },
+    select: { id: true, hangMuc: true },
+  });
   const idCu = new Set(cu.map((c) => c.id));
   const idGiu = new Set(sach.map((s) => s.id).filter((x): x is string => !!x));
   /* Id lạ (dòng của dịch vụ khác, hoặc vừa bị ai xoá) thì coi như dòng mới. */
   for (const s of sach) if (s.id && !idCu.has(s.id)) s.id = null;
   const boDi = [...idCu].filter((x) => !idGiu.has(x));
 
+  /*
+    ĐỔI TÊN HẠNG MỤC THÌ ĐỔI LUÔN ĐẦU VIỆC CHƯA LÀM XONG — anh chốt 23/12/2026.
+
+    Đầu việc là BẢN CHÉP tên lúc lập hợp đồng (`sinhDauViec.ts`), nên trước đây
+    anh sửa "PHOTO" thành "PHOTO CHỊU LẠY" ở gói GCCL mà lịch vẫn hiện "PHOTO"
+    ở ba hợp đồng đã lập. Giờ đổi theo, nhưng có giới hạn:
+
+    · chỉ việc CHƯA "Đã làm": việc đã làm đã vào bảng lương, đổi tên là đổi
+      lịch sử người ta đã nhận tiền;
+    · chỉ TÊN, không đụng tiền công — giá đã chốt với thợ cho hợp đồng ấy;
+    · bỏ qua việc phát sinh (không sinh từ bảng này);
+    · tên cũ phải là DUY NHẤT trong bảng cũ. Hai dòng cùng tên "PHOTO" (buổi
+      1, buổi 2) mà chỉ đổi một dòng thì không biết việc nào sinh từ dòng nào
+      — đoán sai là đổi nhầm việc của thợ khác, nên thà không đổi.
+
+    Gom id việc TRƯỚC rồi mới ghi, để đổi chéo (A→B, B→A) không dẫm lên nhau.
+  */
+  const demTenCu = new Map<string, number>();
+  for (const c of cu) {
+    const t = (c.hangMuc ?? "").trim();
+    demTenCu.set(t, (demTenCu.get(t) ?? 0) + 1);
+  }
+  const tenCuTheoId = new Map(cu.map((c) => [c.id, (c.hangMuc ?? "").trim()]));
+  const doiTen: { ids: string[]; ten: string }[] = [];
+  for (const s of sach) {
+    if (!s.id) continue;
+    const tenCu = tenCuTheoId.get(s.id) ?? "";
+    if (!tenCu || tenCu === s.hangMuc || demTenCu.get(tenCu) !== 1) continue;
+    const viec = await prisma.congViec.findMany({
+      where: {
+        chiTiet: { dichVuId },
+        laPhatSinh: false,
+        loai: tenCu,
+        OR: [{ trangThai: null }, { trangThai: { not: "Đã làm" } }],
+      },
+      select: { id: true },
+    });
+    if (viec.length) doiTen.push({ ids: viec.map((v) => v.id), ten: s.hangMuc });
+  }
+  const soViecDoiTen = doiTen.reduce((n, d) => n + d.ids.length, 0);
+
   await prisma.$transaction(async (tx) => {
+    for (const d of doiTen) {
+      await tx.congViec.updateMany({ where: { id: { in: d.ids } }, data: { loai: d.ten } });
+    }
     if (boDi.length) await tx.giaHangMuc.deleteMany({ where: { id: { in: boDi } } });
     for (const s of sach) {
       if (s.id) {
@@ -273,10 +320,13 @@ export async function datBangGiaAction(
           truoc: `${cu.length} hạng mục`,
           sau: `${sach.length} hạng mục`,
         },
+        ...(soViecDoiTen
+          ? { dauViecDoiTen: { truoc: "", sau: `${soViecDoiTen} việc chưa làm xong` } }
+          : {}),
       },
     },
   });
   revalidatePath(`/quan-ly/dich-vu/${dichVuId}`);
   revalidatePath("/quan-ly/hop-dong/moi");
-  return { ok: true };
+  return { ok: true, doiTenViec: soViecDoiTen };
 }
