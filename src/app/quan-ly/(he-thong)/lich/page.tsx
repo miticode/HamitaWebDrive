@@ -246,6 +246,10 @@ export default async function LichPage({ searchParams }: Props) {
           hopDongId: true,
           lichChupId: true,
           loai: true,
+          thoiHan: true,
+          maAppSheet: true,
+          /* Gói của việc đã khai buổi chưa — xem "ĐƯỜNG 2 XẾP THEO HẠN" bên dưới. */
+          chiTiet: { select: { dichVu: { select: { _count: { select: { buoi: true } } } } } },
           donGia: true,
           soLuong: true,
           nguoiPhuTrachMaNV: true,
@@ -294,9 +298,50 @@ export default async function LichPage({ searchParams }: Props) {
     viecTho.filter((v) => v.lichChupId && v.hopDongId).map((v) => v.hopDongId as string),
   );
 
+  /*
+    ĐƯỜNG 2 XẾP THEO HẠN CỦA VIỆC — anh báo 23/12/2026.
+
+    Hợp đồng Xuân Nghi - Thanh Tú (AppSheet) có ba buổi: chụp album 19/11 đã
+    xong, cưới nhà gái 26/12, nhà trai 27/12. Năm việc của buổi album (CHỤP
+    ALBUM, Hair, Makeup, Stylist — đều "Đã làm") hiện luôn ở buổi cưới 26/12,
+    vì đường 2 rải việc ra MỌI buổi.
+
+    Việc AppSheet không có cột buổi nhưng có `thoiHan` — chính là ngày làm.
+    Nên: hạn trùng ngày một buổi CỦA CHÍNH HỢP ĐỒNG ĐÓ thì chỉ hiện ở buổi ấy.
+    Không trùng buổi nào (hạn trống, hạn lệch ngày) thì vẫn rải mọi buổi như
+    cũ — thà hiện thừa còn hơn giấu mất một người cần có mặt.
+
+    Đọc ngày của MỌI buổi trong hợp đồng, không chỉ buổi đang hiện: buổi 19/11
+    nằm ngoài tháng 12 mà vẫn phải biết nó có, việc mới có chỗ về.
+
+    Cùng ngày, đồng bộ bắt đầu sinh việc web cho TỪNG DÒNG còn trống của hợp
+    đồng AppSheet (`sinhDauViecKhiDongBo`). Hợp đồng vì thế có thể mang cả
+    việc AppSheet lẫn việc web gắn buổi — và luật "có việc gắn buổi là đường 1,
+    việc không buổi là hậu kỳ cố ý" sẽ giấu sạch việc AppSheet. Nên hai ngoại
+    lệ với luật ấy, xét theo TỪNG VIỆC:
+
+    · việc AppSheet: không ai từng chọn buổi cho nó, luôn đi đường 2;
+    · việc web của GÓI CHƯA KHAI BUỔI: ô "Làm ở buổi chụp nào" của gói ấy chỉ
+      có đúng "Làm sau" (anh chỉ ra 23/12), nên "không buổi" ở đây không phải
+      ý ai — hạn trùng ngày buổi nào thì hiện ở buổi đó. Không trùng thì vẫn
+      ẩn như luật cũ.
+  */
+  const ngayCuaHD = new Map<string, Set<string>>();
+  if (hopDongIds.length) {
+    for (const l of await prisma.lichChup.findMany({
+      where: { hopDongId: { in: hopDongIds }, ngay: { not: null } },
+      select: { hopDongId: true, ngay: true },
+    })) {
+      if (!l.hopDongId || !l.ngay) continue;
+      ngayCuaHD.set(l.hopDongId, (ngayCuaHD.get(l.hopDongId) ?? new Set()).add(l.ngay));
+    }
+  }
+
   /** Đường 1: việc gắn thẳng vào một dòng lịch. */
   const viecTheoBuoi = new Map<string, ViecBuoi[]>();
-  /** Đường 2: việc chỉ biết hợp đồng, hiện ở mọi buổi của hợp đồng đó. */
+  /** Đường 2, hạn trùng ngày một buổi: khoá "hợp đồng|ngày". */
+  const viecTheoNgay = new Map<string, ViecBuoi[]>();
+  /** Đường 2 còn lại: việc chỉ biết hợp đồng, hiện ở mọi buổi của hợp đồng đó. */
   const viecTheoHopDong = new Map<string, ViecBuoi[]>();
   for (const v of viecTho) {
     if (!v.hopDongId) continue;
@@ -304,8 +349,18 @@ export default async function LichPage({ searchParams }: Props) {
       viecTheoBuoi.set(v.lichChupId, [...(viecTheoBuoi.get(v.lichChupId) ?? []), gon(v)]);
       continue;
     }
-    /* Hợp đồng đã khai buổi: việc không buổi là hậu kỳ, cố ý để ngoài lịch. */
-    if (hdCoBuoi.has(v.hopDongId) || laViecHauKy(v.loai)) continue;
+    if (laViecHauKy(v.loai)) continue;
+    const tuAppSheet = !!v.maAppSheet;
+    const goiChuaKhaiBuoi = v.chiTiet?.dichVu?._count.buoi === 0;
+    /* Hợp đồng đã khai buổi: việc web không buổi là hậu kỳ, cố ý để ngoài lịch. */
+    const anTheoLuatCu = hdCoBuoi.has(v.hopDongId) && !tuAppSheet;
+    if (anTheoLuatCu && !goiChuaKhaiBuoi) continue;
+    if (v.thoiHan && ngayCuaHD.get(v.hopDongId)?.has(v.thoiHan)) {
+      const k = `${v.hopDongId}|${v.thoiHan}`;
+      viecTheoNgay.set(k, [...(viecTheoNgay.get(k) ?? []), gon(v)]);
+      continue;
+    }
+    if (anTheoLuatCu) continue;
     viecTheoHopDong.set(v.hopDongId, [...(viecTheoHopDong.get(v.hopDongId) ?? []), gon(v)]);
   }
 
@@ -333,6 +388,7 @@ export default async function LichPage({ searchParams }: Props) {
     soDienThoai: l.hopDong?.khachHang?.soDienThoai ?? null,
     viec: [
       ...(viecTheoBuoi.get(l.id) ?? []),
+      ...(l.hopDong?.id && l.ngay ? (viecTheoNgay.get(`${l.hopDong.id}|${l.ngay}`) ?? []) : []),
       ...(l.hopDong?.id ? (viecTheoHopDong.get(l.hopDong.id) ?? []) : []),
     ],
   }));
