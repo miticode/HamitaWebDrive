@@ -58,6 +58,40 @@ const BANG_SAO_LUU = [
   "CongViec",
 ] as const;
 
+/*
+  MƯỜI BẢY BẢNG THÊM 24/12/2026 — đọc theo một vòng chung, không viết tay từng
+  dòng như hai mươi lăm bảng trên.
+
+  Vì sao có đợt này: database có thêm 17 bảng (chấm công, lương, đơn từ, sổ
+  chi, buổi của gói…) mà không bảng nào được khai ở đây. Chốt "bảng chưa khai thì báo lỗi" chặn đúng như thiết kế — nhưng chặn
+  luôn bản tự động mỗi đêm, và suốt 40 ngày không ai thấy lời báo vì nó chỉ hiện
+  khi bấm nút. Chốt giữ nguyên: thà không có bản sao lưu và bị nhắc, còn hơn có
+  bản thiếu bảng mà tưởng đủ.
+
+  Không bảng nào có cột chìa khoá hay cột ảnh nhị phân (đo 24/12/2026), nên
+  chép nguyên dòng. Thứ tự là thứ tự PHỤC HỒI: bảng được trỏ tới đứng trước
+  (LoaiBuoi trước DichVuBuoi). Script phục hồi đọc đúng danh sách này.
+*/
+export const BANG_THEM_2412 = [
+  "LoaiBuoi",
+  "DichVuBuoi",
+  "DanhMuc",
+  "BuocHopDong",
+  "MaAlbum",
+  "ViecPhatSinh",
+  "KhachTiemNang",
+  "AlbumHopDong",
+  "GuiIn",
+  "ChamCong",
+  "DonTu",
+  "DanhGia",
+  "KyLuong",
+  "LuongNhanVien",
+  "ChiTieu",
+  "TaiLieu",
+  "SuCo",
+] as const;
+
 /** Bảng cố ý không sao lưu, kèm lý do. */
 const BANG_BO_QUA: Record<string, string> = {
   LoginAttempt: "bản ghi tạm để chặn dò mật khẩu, tự xoá sau 15 phút",
@@ -66,7 +100,7 @@ const BANG_BO_QUA: Record<string, string> = {
 
 /** Bảng có trong database mà chưa khai báo sao lưu hay bỏ qua. Rỗng = đủ. */
 export function bangChuaKhaiBao(): string[] {
-  const daKhai = new Set<string>([...BANG_SAO_LUU, ...Object.keys(BANG_BO_QUA)]);
+  const daKhai = new Set<string>([...BANG_SAO_LUU, ...BANG_THEM_2412, ...Object.keys(BANG_BO_QUA)]);
   return Object.values(Prisma.ModelName).filter((m) => !daKhai.has(m));
 }
 
@@ -174,6 +208,17 @@ export async function taoBanSaoLuu(luc = new Date()): Promise<BanSaoLuu> {
     prisma.congViec.findMany({ orderBy: { taoLuc: "asc" } }),
   ]);
 
+  /* Khoá trong tệp viết thường chữ đầu, như mọi bảng khác: "ChamCong" → "chamCong". */
+  const theoVong = Object.fromEntries(
+    await Promise.all(
+      BANG_THEM_2412.map(async (ten) => {
+        const khoa = ten[0].toLowerCase() + ten.slice(1);
+        const uy = (prisma as unknown as Record<string, { findMany(): Promise<unknown[]> }>)[khoa];
+        return [khoa, await uy.findMany()] as const;
+      }),
+    ),
+  );
+
   /*
     Tên khoá trong tệp giữ đúng kiểu cũ (chữ đầu viết thường) để bản sao lưu
     phiên bản 1 và phiên bản 2 cùng đọc được bằng một script phục hồi.
@@ -215,6 +260,7 @@ export async function taoBanSaoLuu(luc = new Date()): Promise<BanSaoLuu> {
     phieuThu,
     lichChup,
     congViec,
+    ...theoVong,
   };
 
   return {

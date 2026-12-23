@@ -28,6 +28,7 @@ import { isAbsolute, join } from "node:path";
 import { gunzipSync } from "node:zlib";
 
 const { getPrisma, databaseIsConfigured } = await import("../src/lib/db");
+const { BANG_THEM_2412 } = await import("../src/lib/saoLuu");
 
 const THU_MUC = join(process.cwd(), "data", "sao-luu");
 
@@ -61,6 +62,24 @@ const COT_NGAY: Record<string, string[]> = {
   phieuThu: ["taoLuc", "matBenAppSheet"],
   lichChup: ["taoLuc", "matBenAppSheet"],
   congViec: ["taoLuc", "matBenAppSheet"],
+  // 17 bang them 24/12/2026 — xem BANG_THEM_2412 trong src/lib/saoLuu.ts:
+  loaiBuoi: ["taoLuc", "capNhatLuc"],
+  dichVuBuoi: ["taoLuc"],
+  danhMuc: ["taoLuc", "capNhatLuc"],
+  buocHopDong: ["taoLuc"],
+  maAlbum: ["taoLuc", "capNhatLuc"],
+  viecPhatSinh: ["taoLuc", "capNhatLuc"],
+  khachTiemNang: ["taoLuc", "suaLuc", "matBenAppSheet"],
+  albumHopDong: ["taoLuc"],
+  guiIn: ["luc"],
+  chamCong: ["gioVao", "gioRa", "taoLuc", "matBenAppSheet"],
+  donTu: ["taoLuc", "matBenAppSheet"],
+  danhGia: ["taoLuc", "matBenAppSheet"],
+  kyLuong: ["taoLuc", "matBenAppSheet"],
+  luongNhanVien: ["taoLuc", "matBenAppSheet"],
+  chiTieu: ["taoLuc", "matBenAppSheet"],
+  taiLieu: ["taoLuc", "matBenAppSheet"],
+  suCo: ["taoLuc", "xongLuc", "matBenAppSheet"],
 };
 
 function doiNgay<T extends Record<string, unknown>>(bang: string, dong: T): T {
@@ -377,6 +396,15 @@ if (!chiAlbum) {
     ["phieuThu", prisma.phieuThu],
     ["lichChup", prisma.lichChup],
     ["congViec", prisma.congViec],
+    /*
+      17 bang them 24/12/2026, dung thu tu khai o BANG_THEM_2412 (bang duoc tro
+      toi dung truoc). Chay SAU hop dong va album vi AlbumHopDong, GuiIn tro
+      toi hai bang ay.
+    */
+    ...BANG_THEM_2412.map((t) => {
+      const k = t[0].toLowerCase() + t.slice(1);
+      return [k, (prisma as unknown as Record<string, unknown>)[k]] as [string, unknown];
+    }),
   ] as [string, unknown][]) {
     const ds = (ban.bang[ten] ?? []) as Record<string, unknown>[];
     if (!ds.length) continue;
