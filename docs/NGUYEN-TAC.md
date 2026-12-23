@@ -2556,6 +2556,21 @@ lại đúng những hợp đồng lệch, ghi số trước/sau vào nhật ký
 là TỔNG CÁC DÒNG, không phải thứ ai gõ tay — kiểm 2.528 hợp đồng AppSheet còn
 lại thì số bên đó cũng đúng bằng tổng các dòng.
 
+**Sửa HÀNG LOẠT trên web là làm kẹt đồng bộ của cả loạt đó (24/12/2026).** Ngày
+21/12 web đổi 239 việc "Đang làm" chưa người thành "Chưa giao việc". Từ đó dòng
+nào nhân viên vào AppSheet giao người, bấm "Đã làm" thì đồng bộ "giữ bản web":
+lương sản phẩm tháng 12 thiếu 4.818.000đ ở 10 người (26 việc). Gỡ bằng luật
+"cùng nghĩa" (`TuongDuong` trong `dongBoAppSheet.ts`): viết lại bản web theo cách
+AppSheet viết rồi mới so vân tay cũ. **Trước khi đổi hàng loạt một cột mà
+AppSheet cũng ghi, phải thêm luật cùng nghĩa cho nó** — không thì kẹt im lặng,
+chỉ lộ ra khi bảng lương lệch.
+
+**Chấm công: lượt web CHƯA CHẤM RA không chặn lượt AppSheet (24/12/2026).**
+Trước đó chỉ cần chấm vào trên web là lượt AppSheet cả ngày bị bỏ, trong khi
+web tính 0 công cho lượt chưa ra (tháng 12: 15 ngày, pttm81 thiếu 133.333đ).
+`motDongMoiNgay` cũng đổi: dòng có công thắng dòng 0 công, rồi mới tới luật ưu
+tiên bản AppSheet.
+
 ### 69. MỘT phông Plus Jakarta Sans · viền thứ bấm được ≥ 3:1 · ô nhập 16px trên điện thoại
 
 Anh yêu cầu 18/12/2026: *"kiểu chữ của web hiện đại nhất có thể và các nút,

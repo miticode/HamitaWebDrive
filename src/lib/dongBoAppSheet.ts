@@ -154,6 +154,13 @@ function banWeb(dong: Record<string, unknown>, data: object): Record<string, unk
   return o;
 }
 
+/**
+ * Luật "cùng nghĩa" cho một bảng: `anhCu` là bản web viết lại theo cách AppSheet
+ * viết — khớp vân tay cũ thì web coi như CHƯA SỬA, ghi `ghi` (bản AppSheet đã
+ * giữ lại phần nghĩa của web). Trả null là không áp, đi đường thường.
+ */
+type TuongDuong<T> = (banWeb: Record<string, unknown>, data: T) => { anhCu: Record<string, unknown>; ghi: T } | null;
+
 async function chepBang<T extends object>(
   uy: UyQuyen,
   khoa: "maAppSheet" | "maHD",
@@ -163,6 +170,7 @@ async function chepBang<T extends object>(
   che: CheDo,
   boQua = 0,
   trungWeb?: (data: T) => boolean,
+  tuongDuong?: TuongDuong<T>,
 ): Promise<SoDongBo & { moi: string[] }> {
   const cuTheoMa = new Map<string, DongCu>();
   for (const c of cu) if (c.ma) cuTheoMa.set(c.ma, c);
@@ -201,9 +209,13 @@ async function chepBang<T extends object>(
   let giuWeb = 0;
   for (const x of doiBenAS) {
     const dong = banTrenWeb.get(x.c.id);
-    const vanTayWeb = dong ? bam(banWeb(dong, x.data)) : null;
+    const anhWeb = dong ? banWeb(dong, x.data) : null;
+    const vanTayWeb = anhWeb ? bam(anhWeb) : null;
+    /* Bản web chỉ khác bản AppSheet cũ ở chỗ "cùng nghĩa" (xem `TuongDuong`) thì coi như web chưa sửa. */
+    const td = anhWeb && tuongDuong ? tuongDuong(anhWeb, x.data) : null;
     if (vanTayWeb === x.bam) dauVet.push({ id: x.c.id, bam: x.bam });
     else if (vanTayWeb && vanTayWeb === x.c.bamAppSheet) choSua.push({ id: x.c.id, data: x.data, bam: x.bam });
+    else if (td && bam(td.anhCu) === x.c.bamAppSheet) choSua.push({ id: x.c.id, data: td.ghi, bam: x.bam });
     else giuWeb++;
   }
 
@@ -273,7 +285,8 @@ export async function dongBoAppSheet(
     cu: DongCu[],
     boQua = 0,
     trungWeb?: (data: T) => boolean,
-  ) => chepBang(uy, khoa, nguon, cu, bay, che, boQua, trungWeb);
+    tuongDuong?: TuongDuong<T>,
+  ) => chepBang(uy, khoa, nguon, cu, bay, che, boQua, trungWeb, tuongDuong);
   /**
    * Lúc XEM TRƯỚC, dòng mới chưa nằm trong database nên tra mã ra không có
    * id — dòng con của nó (chi tiết của hợp đồng mới…) sẽ bị đếm nhầm là
@@ -527,6 +540,36 @@ export async function dongBoAppSheet(
     nguonViec,
     (await prisma.congViec.findMany({ select: { id: true, maAppSheet: true, bamAppSheet: true, matBenAppSheet: true } }))
       .map((c) => ({ ...c, ma: c.maAppSheet })),
+    0,
+    undefined,
+    /*
+      "CHƯA GIAO VIỆC" VÀ "ĐANG LÀM" KHI CHƯA CÓ NGƯỜI LÀ CÙNG MỘT NGHĨA — thêm
+      24/12/2026. Ngày 21/12 web đổi 239 việc "Đang làm" chưa có người thành
+      "Chưa giao việc" (lệnh anh Tùng, sao lưu ở data/sao-luu/). Đổi trạng thái
+      thì vân tay web lệch bản AppSheet cũ, nên khi nhân viên vào AppSheet giao
+      người, bấm "Đã làm", lượt đồng bộ tưởng web đã sửa và GIỮ BẢN WEB: đo 24/12
+      có 26 việc xong tháng 12 kẹt lại, 4.818.000đ lương sản phẩm không vào bảng
+      lương web. Ở đây coi bản web như bản "Đang làm" để so với vân tay cũ — CHỈ
+      khi chưa có người, nên web đã giao người thì vẫn là web đã sửa, giữ nguyên.
+      Không đổi nội dung dòng nào bên AppSheet chưa đụng tới.
+
+      Ghi bản AppSheet nhưng GIỮ NGHĨA của web ở hai chỗ:
+      - AppSheet vẫn "Đang làm" chưa người thì ghi "Chưa giao việc" — không lật
+        ngược quyết định 21/12 (đo 24/12: 7 dòng sẽ bị lật nếu không có dòng này).
+      - AppSheet bỏ trống "Mã HĐ" mà "Hợp đồng CT" vẫn trỏ đúng dòng cũ thì giữ
+        hợp đồng của web — chép nguyên thì việc rơi khỏi hợp đồng (a242308d,
+        Đình Sang - Thuỳ Dương). Dòng chi tiết cũng đổi thì không áp, giữ bản web.
+    */
+    (w, d) => {
+      if (w.trangThai !== "Chưa giao việc" || w.nguoiPhuTrachMaNV) return null;
+      let ghi = d;
+      if (w.hopDongId && !d.hopDongId) {
+        if (!d.chiTietId || d.chiTietId !== w.chiTietId) return null;
+        ghi = { ...ghi, hopDongId: w.hopDongId as string };
+      }
+      if (ghi.trangThai === "Đang làm" && !ghi.nguoiPhuTrachMaNV) ghi = { ...ghi, trangThai: "Chưa giao việc" };
+      return { anhCu: { ...w, trangThai: "Đang làm" }, ghi };
+    },
   );
 
   /*
@@ -605,8 +648,15 @@ export async function dongBoAppSheet(
     ngày nào đã chấm trên web thì lượt chấm bên AppSheet cùng người cùng ngày
     KHÔNG chép sang nữa: chép là ngày đó tính công hai lần, lương sai.
   */
+  /*
+    CHỈ tính lượt web ĐÃ CHẤM RA (sửa 24/12/2026). Trước đó chỉ cần chấm vào
+    trên web là lượt AppSheet cả ngày bị bỏ — mà lượt chưa ra thì web tính 0
+    công: đo 24/12, tháng 12 có 19 ngày như vậy (pttm81 mất 1 công = 133.333đ;
+    ntmk2104 18 ngày). Lượt chưa ra thì vẫn chép bản AppSheet; trùng ngày thì
+    `motDongMoiNgay` chọn một dòng.
+  */
   const chamTrenWeb = new Set(
-    (await prisma.chamCong.findMany({ where: { maAppSheet: null }, select: { maNV: true, ngay: true } }))
+    (await prisma.chamCong.findMany({ where: { maAppSheet: null, gioRa: { not: null } }, select: { maNV: true, ngay: true } }))
       .map((c) => `${c.maNV}|${c.ngay}`),
   );
   const chamCong = await chep(
