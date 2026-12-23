@@ -218,16 +218,31 @@ export async function tinhDauViecNhieu(hopDongIds: string[]): Promise<Map<string
           daNhan.add(chon.i);
         }
       });
+      /*
+        ĐOÁN THEO THỨ TỰ CHỈ KHI GÓI KHÔNG KHỚP TÊN BUỔI NÀO — rà 23/12/2026.
+        Thử giả lập: gói chịu lạy khai "nhà gái", hợp đồng mới có buổi nhà
+        trai, bản cũ gắn thợ chịu lạy sang nhà trai; gói ba buổi thiếu buổi
+        giữa thì việc buổi 2 chồng lên buổi 3. Gói đã khai buổi mà khớp được
+        ít nhất một tên thì buổi nào không khớp là CHƯA XẾP — để trống. Chỉ
+        hợp đồng đặt tên buổi kiểu khác hẳn (hai dòng "Ngày chụp") mới đoán
+        theo thứ tự, không lấy buổi gói khác đã nhận theo tên, và buổi 1 phải
+        trùng ngày chụp của dòng.
+      */
+      const khaiBuoi = tenBuoi.length > 0;
       for (const g of bang) {
         const b = g.buoiThu === null ? null : dauLich + g.buoiThu - 1;
         /* Buổi trỏ ra ngoài lịch (gói khai ba buổi mà lịch mới có hai dòng) thì bỏ gắn. */
-        const i =
-          g.buoiThu !== null && theoTen.has(g.buoiThu)
-            ? theoTen.get(g.buoiThu)!
-            : /* Gói một buổi không có buổi đúng loại thì để trống, không đoán theo thứ tự. */
-              !(d.dichVuId && laMotBuoi.has(d.dichVuId)) && b !== null && b >= 0 && b < dsLich.length
-              ? b
-              : null;
+        const doanThuTu =
+          /* Gói một buổi không có buổi đúng loại thì để trống, không đoán theo thứ tự. */
+          !(d.dichVuId && laMotBuoi.has(d.dichVuId)) &&
+          b !== null &&
+          b >= 0 &&
+          b < dsLich.length &&
+          (!khaiBuoi ||
+            (theoTen.size === 0 &&
+              !daNhan.has(b) &&
+              (g.buoiThu !== 1 || !d.ngayChup || !dsLich[b].ngay || dsLich[b].ngay === d.ngayChup)));
+        const i = g.buoiThu !== null && theoTen.has(g.buoiThu) ? theoTen.get(g.buoiThu)! : doanThuTu ? b : null;
         viec.push({
           chiTietId: d.id,
           lichChupId: i === null ? null : dsLich[i].id,

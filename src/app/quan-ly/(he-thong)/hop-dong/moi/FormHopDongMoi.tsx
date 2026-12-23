@@ -574,6 +574,7 @@ export function FormHopDongMoi({
       const buoiGoi = dv.buoi;
       /* Dòng dịch vụ đã có trong form → gói của nó, để biết buổi nào là của GÓI KHÁC. */
       const goiCuaDong = new Map(dong.map((x) => [x.uid, x.dichVuId]));
+      const dvCuaDong = new Map(dong.map((x) => [x.uid, dichVu.find((y) => y.id === x.dichVuId)]));
       setLich((ds) => {
         const moi = [...ds];
         buoiGoi.forEach((ten, k) => {
@@ -594,6 +595,30 @@ export function FormHopDongMoi({
           );
           if (chung >= 0) {
             moi[chung] = rot({ ...moi[chung], muon: [...(moi[chung].muon ?? []), { chu: uidDong, k }] }, k);
+            return;
+          }
+          /*
+            NHẬN LẠI BUỔI CỦA GÓI MỘT BUỔI — rà 23/12/2026. Thêm gói quay QTT
+            trước, gói tiệc 2 ngày sau thì bản cũ ra ba buổi: QTT giữ một dòng
+            "Ngày chụp" (loại đầu tiên nó tự đặt), gói tiệc đẻ thêm nhà gái và
+            nhà trai. Buổi của gói một buổi mà loại còn nguyên như nó tự đặt
+            (người lập chưa đổi), chưa ai mượn, và loại `ten` cũng nằm trong
+            danh sách nó đi được → đổi sang `ten`, gói này làm chủ, gói một
+            buổi chuyển sang mượn.
+          */
+          const nhuong = moi.findIndex((l) => {
+            const g = l.chu && l.chu !== uidDong ? dvCuaDong.get(l.chu) : undefined;
+            const dsLoai = g?.motBuoi ? (g.buoi ?? []) : [];
+            return (
+              dsLoai.length > 0 &&
+              !l.muon?.length &&
+              (chuanTenBuoi(l.loai) === chuanTenBuoi(dsLoai[0]) || chuanTenBuoi(l.loai) === chuanTenBuoi(ten)) &&
+              dsLoai.some((t) => chuanTenBuoi(t) === chuanTenBuoi(ten))
+            );
+          });
+          if (nhuong >= 0) {
+            const cu = moi[nhuong];
+            moi[nhuong] = rot({ ...cu, loai: ten, chu: uidDong, k, muon: [{ chu: cu.chu!, k: cu.k ?? 0 }] }, k);
             return;
           }
           /* Rót vào dòng còn trắng tinh (chưa thuộc gói nào) trước, rồi mới thêm dòng mới. */
