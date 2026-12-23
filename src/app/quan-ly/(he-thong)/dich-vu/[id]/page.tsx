@@ -110,6 +110,7 @@ export default async function ChiTietDichVuPage({ params }: Props) {
             buoiThu: c.buoiThu,
           }))}
           dsBuoi={dsBuoi.map((b) => ({ thuTu: b.thuTu, ten: b.loaiBuoi.ten }))}
+          motBuoi={dv.motBuoi}
           buoiChon={
             coBuoi && suaDuoc
               ? { banDau: dsBuoi.map((b) => b.loaiBuoi), dsLoai: dsLoaiBuoi }

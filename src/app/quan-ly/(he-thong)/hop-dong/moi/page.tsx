@@ -60,6 +60,7 @@ export default async function LapHopDongPage({
       select: {
         id: true, maDV: true, ten: true, loai: true, nhom: true, donGia: true, donVi: true,
         chiTiet: true,
+        motBuoi: true,
         buoi: { select: { loaiBuoi: { select: { ten: true } } }, orderBy: { thuTu: "asc" } },
       },
     }),

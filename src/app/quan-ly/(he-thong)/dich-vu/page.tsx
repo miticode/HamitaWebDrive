@@ -78,6 +78,7 @@ export default async function DichVuPage({ searchParams }: Props) {
       where: { loai, dangDung: tt === "dang-dung" },
       select: {
         id: true, maDV: true, ten: true, nhom: true, chiTiet: true, donGia: true, donVi: true,
+        motBuoi: true,
         /* Buổi chụp mặc định — anh yêu cầu 18/11/2026. */
         buoi: { select: { loaiBuoi: { select: { id: true, ten: true } } }, orderBy: { thuTu: "asc" } },
       },
@@ -216,6 +217,7 @@ export default async function DichVuPage({ searchParams }: Props) {
                   <OBuoiChup
                     dichVuId={d.id}
                     banDau={d.buoi.map((b) => b.loaiBuoi)}
+                    motBuoi={d.motBuoi}
                     dsLoai={dsLoaiBuoi}
                     suaDuoc={themDuoc}
                   />

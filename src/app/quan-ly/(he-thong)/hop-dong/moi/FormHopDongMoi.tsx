@@ -283,8 +283,11 @@ export function FormHopDongMoi({
   */
   const soBuoiCuaDong = useCallback(
     (d: DongDichVuMoi): number => {
-      const gan = dichVu.find((x) => x.id === d.dichVuId)?.buoi?.length ?? 0;
-      return gan > 0 ? gan : soBuoiCuaGoi(d.tenDV) >= 2 ? soBuoiCuaGoi(d.tenDV) : 0;
+      const dv = dichVu.find((x) => x.id === d.dichVuId);
+      const gan = dv?.buoi?.length ?? 0;
+      /* Gói một buổi chiếm đúng một buổi dù khai bao nhiêu loại. */
+      if (gan > 0) return dv?.motBuoi ? 1 : gan;
+      return soBuoiCuaGoi(d.tenDV) >= 2 ? soBuoiCuaGoi(d.tenDV) : 0;
     },
     [dichVu],
   );
@@ -535,6 +538,38 @@ export function FormHopDongMoi({
       đoán ra 7/95 gói, đúng với GTC2DAY nhưng chịu thua mọi gói khác.
     */
     const trangTinh = (l: DongLichForm) => !l.chu && !l.ngay && !l.gio && !l.ghiChu && l.loai === loaiDau;
+    /*
+      GÓI MỘT BUỔI — anh chốt 23/12/2026 (gói quay truyền thống khai mười loại
+      buổi, bản cũ đẻ ra mười dòng lịch). Gói chỉ cần MỘT buổi thuộc một trong
+      các loại đã khai: có sẵn buổi đúng loại mà dòng khác CÙNG GÓI chưa dùng
+      thì mượn nó (thợ quay đi cùng buổi với thợ chụp); chưa có thì tạo đúng
+      một dòng, loại đầu tiên trong danh sách — người lập đổi loại được.
+    */
+    if (dv.motBuoi && dv.buoi && dv.buoi.length > 0) {
+      const loaiDuoc = new Set(dv.buoi.map(chuanTenBuoi));
+      const dauTien = dv.buoi[0];
+      const goiCuaDongMot = new Map(dong.map((x) => [x.uid, x.dichVuId]));
+      const cungGoi = (uid?: string) => !!uid && goiCuaDongMot.get(uid) === dv.id;
+      setLich((ds) => {
+        const moi = [...ds];
+        const vtMuon = moi.findIndex(
+          (l) =>
+            loaiDuoc.has(chuanTenBuoi(l.loai)) &&
+            l.chu !== uidDong &&
+            !cungGoi(l.chu) &&
+            !l.muon?.some((m) => m.chu === uidDong || cungGoi(m.chu)),
+        );
+        if (vtMuon >= 0) {
+          moi[vtMuon] = rot({ ...moi[vtMuon], muon: [...(moi[vtMuon].muon ?? []), { chu: uidDong, k: 0 }] }, 0);
+          return moi;
+        }
+        const vt = moi.findIndex(trangTinh);
+        if (vt >= 0) moi[vt] = rot({ ...moi[vt], loai: dauTien, chu: uidDong, k: 0 }, 0);
+        else moi.push(rot({ ...dongLichTrang(dauTien), chu: uidDong, k: 0 }, 0));
+        return moi;
+      });
+      return;
+    }
     if (dv.buoi && dv.buoi.length > 0) {
       const buoiGoi = dv.buoi;
       /* Dòng dịch vụ đã có trong form → gói của nó, để biết buổi nào là của GÓI KHÁC. */

@@ -25,8 +25,15 @@ export function OBuoiChup({
   banDau,
   dsLoai,
   suaDuoc,
+  motBuoi = false,
 }: {
   dichVuId: string;
+  /**
+   * Gói MỘT BUỔI — anh chốt 23/12/2026: danh sách là các loại "một trong"
+   * (quay truyền thống đi được nhà gái, nhà trai, đính hôn…), gói chỉ chiếm
+   * một buổi. Xem `DichVu.motBuoi`.
+   */
+  motBuoi?: boolean;
   /** Danh sách đang có, đúng thứ tự. Lặp tên là có thật. */
   banDau: LoaiChon[];
   /** Mọi loại buổi đang dùng, để chọn. */
@@ -35,6 +42,7 @@ export function OBuoiChup({
 }) {
   const router = useRouter();
   const [chon, setChon] = useState<LoaiChon[]>(banDau);
+  const [mot, setMot] = useState(motBuoi);
   const [mo, setMo] = useState(false);
   const [loi, setLoi] = useState<string | null>(null);
   const [dang, batDau] = useTransition();
@@ -58,6 +66,7 @@ export function OBuoiChup({
   if (banDau !== banDauTruoc) {
     setBanDauTruoc(banDau);
     setChon(banDau);
+    setMot(motBuoi);
   }
 
   /*
@@ -112,12 +121,14 @@ export function OBuoiChup({
       if (khung.current && !khung.current.contains(e.target as Node)) {
         setMo(false);
         setChon(banDau);
+        setMot(motBuoi);
       }
     };
     const phim = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setMo(false);
         setChon(banDau);
+        setMot(motBuoi);
       }
     };
     document.addEventListener("mousedown", ngoai);
@@ -126,7 +137,7 @@ export function OBuoiChup({
       document.removeEventListener("mousedown", ngoai);
       document.removeEventListener("keydown", phim);
     };
-  }, [mo, banDau]);
+  }, [mo, banDau, motBuoi]);
 
   const luu = () =>
     batDau(async () => {
@@ -134,6 +145,7 @@ export function OBuoiChup({
       const kq = await datBuoiDichVuAction(
         dichVuId,
         chon.map((x) => x.id),
+        mot,
       );
       if (kq.loi) {
         setLoi(kq.loi);
@@ -143,7 +155,7 @@ export function OBuoiChup({
       router.refresh();
     });
 
-  if (!suaDuoc) return <ChipBuoi ds={chon} />;
+  if (!suaDuoc) return <ChipBuoi ds={chon} mot={mot} />;
 
   return (
     <div ref={khung} className="relative inline-block">
@@ -154,10 +166,16 @@ export function OBuoiChup({
         disabled={dang}
         aria-expanded={mo}
         className="text-left"
-        title={chon.length ? chon.map((x) => x.ten).join(" → ") : "Chưa gắn buổi chụp nào"}
+        title={
+          chon.length
+            ? mot
+              ? `Một buổi, là một trong: ${chon.map((x) => x.ten).join(" / ")}`
+              : chon.map((x) => x.ten).join(" → ")
+            : "Chưa gắn buổi chụp nào"
+        }
       >
         {chon.length > 0 ? (
-          <ChipBuoi ds={chon} />
+          <ChipBuoi ds={chon} mot={mot} />
         ) : (
           <span className="rounded-full border border-dashed border-line-strong px-2.5 py-0.5 text-[11px] text-fg-faint transition hover:border-accent hover:text-accent">
             + buổi
@@ -171,7 +189,29 @@ export function OBuoiChup({
           style={viTri ?? { top: -9999, left: -9999 }}
           className="fixed z-30 max-h-[70vh] w-72 overflow-y-auto rounded-md border border-line bg-bg-raised p-2.5 shadow-lift"
         >
-          <p className="eyebrow">Buổi chụp sẽ tự sinh</p>
+          {/*
+            KIỂU GÓI — anh chốt 23/12/2026. Hai nghĩa của cùng một danh sách:
+            gói tiệc hai ngày GỒM nhà gái VÀ nhà trai; gói quay lẻ là MỘT buổi,
+            nhà gái HOẶC nhà trai HOẶC đính hôn… tuỳ hợp đồng.
+          */}
+          <fieldset className="mb-3 space-y-1.5 rounded-md border border-line bg-bg-soft p-2 text-xs">
+            <legend className="sr-only">Kiểu gói</legend>
+            <label className="flex cursor-pointer items-start gap-2">
+              <input type="radio" name={`kieu-${dichVuId}`} checked={!mot} onChange={() => setMot(false)} className="mt-0.5" />
+              <span>
+                <b>Gồm tất cả các buổi dưới</b>
+                <span className="block text-fg-faint">Gói tiệc cưới 2 ngày: nhà gái và nhà trai.</span>
+              </span>
+            </label>
+            <label className="flex cursor-pointer items-start gap-2">
+              <input type="radio" name={`kieu-${dichVuId}`} checked={mot} onChange={() => setMot(true)} className="mt-0.5" />
+              <span>
+                <b>Một buổi, là một trong các loại dưới</b>
+                <span className="block text-fg-faint">Gói lẻ như quay truyền thống: đi theo buổi đúng loại, trùng ngày chụp.</span>
+              </span>
+            </label>
+          </fieldset>
+          <p className="eyebrow">{mot ? "Các loại buổi gói đi được" : "Buổi chụp sẽ tự sinh"}</p>
           {chon.length === 0 ? (
             <p className="mt-1.5 text-xs text-fg-faint">Chưa chọn buổi nào.</p>
           ) : (
@@ -179,7 +219,8 @@ export function OBuoiChup({
               {chon.map((x, i) => (
                 <li key={`${x.id}-${i}`} className="flex items-center justify-between gap-2 text-xs">
                   <span>
-                    <span className="text-fg-faint tabular-nums">{i + 1}.</span> {x.ten}
+                    {!mot && <span className="text-fg-faint tabular-nums">{i + 1}. </span>}
+                    {x.ten}
                   </span>
                   <button
                     type="button"
@@ -208,9 +249,11 @@ export function OBuoiChup({
             ))}
           </div>
           {/* Bấm một loại hai lần là hai buổi cùng loại — có thật với gói hai ngày. */}
-          <p className="mt-1.5 text-[11px] text-fg-faint">
-            Bấm hai lần cùng một loại nếu cần hai buổi giống nhau.
-          </p>
+          {!mot && (
+            <p className="mt-1.5 text-[11px] text-fg-faint">
+              Bấm hai lần cùng một loại nếu cần hai buổi giống nhau.
+            </p>
+          )}
 
           {loi && <p className="mt-2 text-xs text-red-700">{loi}</p>}
 
@@ -223,6 +266,7 @@ export function OBuoiChup({
               className="btn px-3 py-1 text-xs"
               onClick={() => {
                 setChon(banDau);
+                setMot(motBuoi);
                 setMo(false);
               }}
               disabled={dang}
@@ -236,10 +280,11 @@ export function OBuoiChup({
   );
 }
 
-function ChipBuoi({ ds }: { ds: LoaiChon[] }) {
+function ChipBuoi({ ds, mot = false }: { ds: LoaiChon[]; mot?: boolean }) {
   if (ds.length === 0) return <span className="text-fg-faint">—</span>;
   return (
-    <span className="inline-flex flex-wrap gap-1">
+    <span className="inline-flex flex-wrap items-center gap-1">
+      {mot && <span className="text-[11px] font-medium text-fg-muted">1 buổi, một trong:</span>}
       {ds.map((x, i) => (
         <span
           key={`${x.id}-${i}`}

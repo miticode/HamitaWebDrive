@@ -36,6 +36,8 @@ export type DichVuGon = {
    * hai buổi cùng loại.
    */
   buoi?: readonly string[];
+  /** Gói MỘT BUỔI: `buoi` là các loại "một trong" — xem `DichVu.motBuoi`. */
+  motBuoi?: boolean;
 };
 
 export type GiaGon = {

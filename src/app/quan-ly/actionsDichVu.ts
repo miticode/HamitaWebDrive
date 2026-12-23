@@ -188,12 +188,17 @@ export async function xoaDichVuAction(id: string): Promise<{ loi?: string }> {
 export async function datBuoiDichVuAction(
   dichVuId: string,
   loaiBuoiIds: string[],
-): Promise<{ loi?: string; ok?: true }> {
+  /** Gói MỘT BUỔI — xem `DichVu.motBuoi` (anh chốt 23/12/2026). */
+  motBuoi = false,
+): Promise<{ loi?: string; ok?: true; doiBuoiViec?: number }> {
   const nguoi = await nguoiDangDung();
   if (!nguoi) return { loi: "Phiên đăng nhập đã hết, anh chị đăng nhập lại giúp em." };
 
   const prisma = getPrisma();
-  const dv = await prisma.dichVu.findUnique({ where: { id: dichVuId }, select: { maDV: true, ten: true, loai: true } });
+  const dv = await prisma.dichVu.findUnique({
+    where: { id: dichVuId },
+    select: { maDV: true, ten: true, loai: true, motBuoi: true, chiPhi: { select: { buoiThu: true } } },
+  });
   if (!dv) return { loi: "Mục này không còn." };
   if (!duocSuaDichVu(nguoi, dv.loai)) {
     return { loi: `Tài khoản này chưa được sửa ${TEN_LOAI[dv.loai as LoaiDichVu]?.toLowerCase() ?? "mục này"}.` };
@@ -208,13 +213,38 @@ export async function datBuoiDichVuAction(
   const sach = loaiBuoiIds.filter((x) => ten.has(x));
   if (sach.length !== loaiBuoiIds.length) return { loi: "Có loại buổi không còn trong danh mục." };
   if (sach.length > 10) return { loi: "Nhiều buổi quá, tối đa 10." };
+  const mot = motBuoi && sach.length > 0;
+  /* Gói một buổi chỉ có "buổi 1" — việc đang gắn buổi 2 trở đi thì sẽ rơi mất. */
+  if (mot && dv.chiPhi.some((c) => (c.buoiThu ?? 0) > 1)) {
+    return { loi: "Bảng đầu việc đang có việc ở buổi 2 trở đi. Chuyển các việc đó về buổi 1 hoặc “Làm sau” rồi hẵng đổi sang gói một buổi." };
+  }
 
+  /* Buổi bảng CŨ chỉ cho từng việc chưa làm xong — đổi kiểu gói thì việc đi theo, như lúc lưu bảng. */
+  const buoiTruoc = await buoiTheoBang(dichVuId);
   await prisma.$transaction(async (tx) => {
     await tx.dichVuBuoi.deleteMany({ where: { dichVuId } });
     for (const [i, id] of sach.entries()) {
       await tx.dichVuBuoi.create({ data: { dichVuId, loaiBuoiId: id, thuTu: i } });
     }
+    if (mot !== dv.motBuoi) await tx.dichVu.update({ where: { id: dichVuId }, data: { motBuoi: mot } });
   });
+  const buoiSau = await buoiTheoBang(dichVuId);
+  const doiBuoi = [...buoiSau].filter(([id, s]) => {
+    const t = buoiTruoc.get(id);
+    return t && s.hienTai === t.lichChupId && s.lichChupId !== t.lichChupId;
+  });
+  if (doiBuoi.length) {
+    await prisma.$transaction(
+      doiBuoi.map(([id, s]) =>
+        prisma.congViec.update({
+          where: { id },
+          data: { lichChupId: s.lichChupId, ...(s.thoiHan ? { thoiHan: s.thoiHan } : {}) },
+        }),
+      ),
+    );
+    revalidatePath("/quan-ly/lich");
+    revalidatePath("/quan-ly/hop-dong");
+  }
 
   await ghiNhatKy({
     nguoi,
@@ -223,12 +253,19 @@ export async function datBuoiDichVuAction(
     doiTuongId: dichVuId,
     chiTiet: {
       ten: `${dv.maDV} — ${dv.ten}`,
-      doi: { buoiChup: sach.map((id) => ten.get(id)) },
+      doi: {
+        buoiChup: sach.map((id) => ten.get(id)),
+        ...(mot !== dv.motBuoi
+          ? { kieuGoi: { truoc: dv.motBuoi ? "một buổi" : "gồm các buổi", sau: mot ? "một buổi" : "gồm các buổi" } }
+          : {}),
+        ...(doiBuoi.length ? { dauViecDoiBuoi: { truoc: "", sau: `${doiBuoi.length} việc chưa làm xong` } } : {}),
+      },
     },
   });
   revalidatePath("/quan-ly/dich-vu");
   revalidatePath(`/quan-ly/dich-vu/${dichVuId}`);
-  return { ok: true };
+  revalidatePath("/quan-ly/hop-dong/moi");
+  return { ok: true, doiBuoiViec: doiBuoi.length };
 }
 
 /* ── Bảng giá hạng mục = ĐẦU VIỆC TỰ SINH (anh yêu cầu 20/11/2026) ───────── */
@@ -272,13 +309,14 @@ export async function datBangGiaAction(
   const prisma = getPrisma();
   const dv = await prisma.dichVu.findUnique({
     where: { id: dichVuId },
-    select: { maDV: true, ten: true, _count: { select: { buoi: true } } },
+    select: { maDV: true, ten: true, motBuoi: true, _count: { select: { buoi: true } } },
   });
   if (!dv) return { loi: "Mục này không còn." };
 
   if (dong.length > 40) return { loi: "Nhiều hạng mục quá, tối đa 40 dòng." };
 
-  const soBuoi = dv._count.buoi;
+  /* Gói một buổi chỉ có "buổi 1", dù khai bao nhiêu loại — xem `DichVu.motBuoi`. */
+  const soBuoi = dv.motBuoi ? Math.min(1, dv._count.buoi) : dv._count.buoi;
   const sach: { id: string | null; hangMuc: string; donGia: number; buoiThu: number | null }[] = [];
   for (const [i, d] of dong.entries()) {
     const ten = d.hangMuc.trim();

@@ -43,10 +43,13 @@ export function BangGiaHangMuc({
   banDau,
   dsBuoi,
   buoiChon,
+  motBuoi = false,
 }: {
   dichVuId: string;
   banDau: DongGia[];
   dsBuoi: BuoiGon[];
+  /** Gói MỘT BUỔI — chỉ có "buổi 1", là một trong các loại đã khai. Xem `DichVu.motBuoi`. */
+  motBuoi?: boolean;
   /**
    * Khai buổi chụp NGAY TẠI ĐÂY — anh hỏi 23/12/2026: tạo dịch vụ mới tới ô
    * "Làm ở buổi chụp nào" thì chỉ có đúng một lựa chọn "Làm sau", vì gói chưa
@@ -119,11 +122,14 @@ export function BangGiaHangMuc({
     const k = d.buoiThu === null ? "" : String(d.buoiThu);
     theoBuoi.set(k, [...(theoBuoi.get(k) ?? []), d]);
   }
-  const tenBuoi = (n: number) => dsBuoi.find((b) => b.thuTu + 1 === n)?.ten;
+  const motTrong = dsBuoi.map((b) => b.ten).join(" / ");
+  const tenBuoi = (n: number) =>
+    motBuoi ? (n === 1 && dsBuoi.length ? motTrong : undefined) : dsBuoi.find((b) => b.thuTu + 1 === n)?.ten;
   const nhanBuoi = (k: string) => {
     if (k === "") return "Làm sau, không ra buổi chụp nào · hậu kỳ";
     const n = Number(k);
     const t = tenBuoi(n);
+    if (motBuoi && t) return `Có mặt ở buổi chụp · ${t}`;
     return t ? `Buổi ${n} · ${t}` : `Buổi ${n} · (gói chưa khai buổi này)`;
   };
   const thuTuKhoa = [...theoBuoi.keys()].sort((a, b) => {
@@ -173,7 +179,7 @@ export function BangGiaHangMuc({
           </p>
           {buoiChon ? (
             <div className="mt-2">
-              <OBuoiChup dichVuId={dichVuId} banDau={buoiChon.banDau} dsLoai={buoiChon.dsLoai} suaDuoc />
+              <OBuoiChup dichVuId={dichVuId} banDau={buoiChon.banDau} dsLoai={buoiChon.dsLoai} motBuoi={motBuoi} suaDuoc />
             </div>
           ) : (
             <p className="mt-1">Gắn buổi ở cột “Buổi chụp” ngoài bảng Dịch vụ.</p>
@@ -183,7 +189,7 @@ export function BangGiaHangMuc({
         buoiChon && (
           <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-fg-muted">
             <span>Buổi chụp của gói:</span>
-            <OBuoiChup dichVuId={dichVuId} banDau={buoiChon.banDau} dsLoai={buoiChon.dsLoai} suaDuoc />
+            <OBuoiChup dichVuId={dichVuId} banDau={buoiChon.banDau} dsLoai={buoiChon.dsLoai} motBuoi={motBuoi} suaDuoc />
           </div>
         )
       )}
@@ -225,16 +231,20 @@ export function BangGiaHangMuc({
                 >
                   {/* Hậu kỳ đứng đầu vì đó là mặc định của 313 dòng cũ. */}
                   <option value="">— Làm sau, không ra buổi —</option>
-                  {dsBuoi.map((b) => (
-                    <option key={b.thuTu} value={b.thuTu + 1}>
-                      Có mặt buổi {b.thuTu + 1} · {b.ten}
-                    </option>
-                  ))}
+                  {motBuoi && dsBuoi.length > 0 ? (
+                    <option value="1">Có mặt ở buổi chụp ({motTrong})</option>
+                  ) : (
+                    dsBuoi.map((b) => (
+                      <option key={b.thuTu} value={b.thuTu + 1}>
+                        Có mặt buổi {b.thuTu + 1} · {b.ten}
+                      </option>
+                    ))
+                  )}
                   {/*
                     Buổi đang gắn mà gói không còn khai nữa thì vẫn phải hiện,
                     kẻo mở ra sửa một ô khác là nó âm thầm tụt về "hậu kỳ".
                   */}
-                  {d.buoiThu !== "" && !dsBuoi.some((b) => b.thuTu + 1 === Number(d.buoiThu)) && (
+                  {d.buoiThu !== "" && !(motBuoi ? d.buoiThu === "1" && dsBuoi.length > 0 : dsBuoi.some((b) => b.thuTu + 1 === Number(d.buoiThu))) && (
                     <option value={d.buoiThu}>Buổi {d.buoiThu} · (gói không còn buổi này)</option>
                   )}
                 </select>

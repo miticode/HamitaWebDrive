@@ -911,6 +911,12 @@ model DichVu {
   /// de ghep anh khi co quyen.
   hinhAppSheet String?
   dangDung     Boolean  @default(true)
+  /// GOI MOT BUOI — anh chot 23/12/2026. true: danh sach `buoi` la CAC LOAI
+  /// buoi goi nay CO THE di kem (quay truyen thong: nha gai, nha trai, dinh
+  /// hon...) va goi chi chiem MOT buoi — buoi cung loai trung ngay chup cua
+  /// dong hop dong, dung chung voi goi chup. false: goi GOM TAT CA cac buoi
+  /// trong danh sach (tiec cuoi 2 ngay: nha gai VA nha trai).
+  motBuoi      Boolean  @default(false)
   taoLuc       DateTime @default(now())
   capNhatLuc   DateTime @updatedAt
 

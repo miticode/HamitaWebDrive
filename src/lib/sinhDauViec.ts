@@ -104,7 +104,7 @@ export async function tinhDauViecNhieu(hopDongIds: string[]): Promise<Map<string
   const dvIds = [...new Set(chiTiet.map((c) => c.dichVuId).filter((x): x is string => !!x))];
   if (dvIds.length === 0) return ra;
 
-  const [gia, buoiCuaDV] = await Promise.all([
+  const [gia, buoiCuaDV, motBuoiDV] = await Promise.all([
     prisma.giaHangMuc.findMany({
       where: { dichVuId: { in: dvIds } },
       orderBy: { taoLuc: "asc" },
@@ -115,7 +115,10 @@ export async function tinhDauViecNhieu(hopDongIds: string[]): Promise<Map<string
       orderBy: [{ thuTu: "asc" }, { taoLuc: "asc" }],
       select: { dichVuId: true, loaiBuoi: { select: { ten: true } } },
     }),
+    prisma.dichVu.findMany({ where: { id: { in: dvIds }, motBuoi: true }, select: { id: true } }),
   ]);
+  /** Gói MỘT BUỔI — danh sách buổi là các loại "một trong", xem `DichVu.motBuoi`. */
+  const laMotBuoi = new Set(motBuoiDV.map((d) => d.id));
   if (gia.length === 0) return ra;
 
   const giaTheoDV = new Map<string, typeof gia>();
@@ -136,7 +139,7 @@ export async function tinhDauViecNhieu(hopDongIds: string[]): Promise<Map<string
   /* Số dòng lịch mà một dòng dịch vụ chiếm — y như `soBuoiCuaDong` trong form. */
   const soBuoiCuaDong = (d: (typeof chiTiet)[number]): number => {
     const gan = (d.dichVuId ? demBuoi.get(d.dichVuId) : 0) ?? 0;
-    if (gan > 0) return gan;
+    if (gan > 0) return d.dichVuId && laMotBuoi.has(d.dichVuId) ? 1 : gan;
     const theoTen = soBuoiCuaGoi(d.tenDV);
     return theoTen >= 2 ? theoTen : 0;
   };
@@ -152,6 +155,8 @@ export async function tinhDauViecNhieu(hopDongIds: string[]): Promise<Map<string
     let dauLich = 0;
     /* Dòng lịch đã có một dòng dịch vụ nhận theo tên — dòng sau không lấy lại. */
     const daNhan = new Set<number>();
+    /** Gói một buổi: "gói|dòng lịch" đã có một dòng CÙNG GÓI lấy — dòng sau lấy buổi khác. */
+    const daLayMotBuoi = new Set<string>();
     for (const d of dong) {
       const bang = d.dichVuId ? (giaTheoDV.get(d.dichVuId) ?? []) : [];
       /*
@@ -167,7 +172,26 @@ export async function tinhDauViecNhieu(hopDongIds: string[]): Promise<Map<string
       */
       const tenBuoi = d.dichVuId ? (tenBuoiTheoDV.get(d.dichVuId) ?? []) : [];
       const theoTen = new Map<number, number>();
-      tenBuoi.forEach((ten, k) => {
+      /*
+        GÓI MỘT BUỔI — anh chốt 23/12/2026 (gói quay truyền thống khai mười
+        loại buổi). Buổi 1 của gói là buổi thuộc MỘT TRONG các loại đã khai,
+        ưu tiên trùng ngày chụp của dòng; không trùng ngày thì lấy buổi đúng
+        loại mà dòng khác CÙNG GÓI chưa lấy. Dùng chung với gói chụp, không nhận
+        độc quyền — thợ quay và thợ chụp có mặt cùng một buổi.
+      */
+      if (d.dichVuId && laMotBuoi.has(d.dichVuId) && tenBuoi.length) {
+        const hop = new Set(tenBuoi);
+        const ung = dsLich.map((l, i) => ({ l, i })).filter(({ l }) => hop.has(chuanTen(l.loai)));
+        const chuaLay = ung.filter(({ i }) => !daLayMotBuoi.has(`${d.dichVuId}|${i}`));
+        const chon =
+          chuaLay.find(({ l }) => l.ngay && l.ngay === d.ngayChup) ??
+          ung.find(({ l }) => l.ngay && l.ngay === d.ngayChup) ??
+          chuaLay[0];
+        if (chon) {
+          theoTen.set(1, chon.i);
+          daLayMotBuoi.add(`${d.dichVuId}|${chon.i}`);
+        }
+      } else tenBuoi.forEach((ten, k) => {
         const ung = dsLich
           .map((l, i) => ({ l, i }))
           .filter(({ l, i }) => !daNhan.has(i) && chuanTen(l.loai) === ten);
@@ -195,7 +219,8 @@ export async function tinhDauViecNhieu(hopDongIds: string[]): Promise<Map<string
         const i =
           g.buoiThu !== null && theoTen.has(g.buoiThu)
             ? theoTen.get(g.buoiThu)!
-            : b !== null && b >= 0 && b < dsLich.length
+            : /* Gói một buổi không có buổi đúng loại thì để trống, không đoán theo thứ tự. */
+              !(d.dichVuId && laMotBuoi.has(d.dichVuId)) && b !== null && b >= 0 && b < dsLich.length
               ? b
               : null;
         viec.push({
