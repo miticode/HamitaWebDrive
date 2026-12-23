@@ -285,6 +285,18 @@ export async function dongBoAppSheet(
 
   /* 0. Mã dịch vụ mới — chỉ thêm. */
   const dvCo = new Set((await prisma.dichVu.findMany({ select: { maDV: true } })).map((d) => d.maDV));
+  /*
+    Mã quản lý ĐÃ XOÁ trên web (từ 23/12/2026, xem xoaDichVuAction) — coi như
+    đã có để khỏi chép lại từ AppSheet. Không đọc thì xoá xong sáng mai nó mọc
+    lại, trắng bảng đầu việc.
+  */
+  for (const n of await prisma.nhatKy.findMany({
+    where: { hanhDong: "xoa-dich-vu" },
+    select: { chiTiet: true },
+  })) {
+    const m = (n.chiTiet as { maDV?: unknown } | null)?.maDV;
+    if (typeof m === "string" && m) dvCo.add(m);
+  }
   const dvMoi = [];
   for (const d of bang("Dịch vụ")) {
     const maDV = ma(d["Mã DV"]);

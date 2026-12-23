@@ -883,6 +883,8 @@ model NoiQuy {
 ///
 /// KHONG XOA — chi ngung dung (dangDung = false): hop dong (dot 2) se tro toi
 /// dich vu, xoa di thi hop dong cu mat ten mat gia.
+/// Tu 23/12/2026 (anh yeu cau): XOA DUOC neu chua co trong dong hop dong nao —
+/// xem xoaDichVuAction. Ma da xoa ghi o NhatKy de dong bo AppSheet bo qua.
 model DichVu {
   id           String   @id @default(cuid())
   /// Ma ben AppSheet ("QPS7TR", "ADQ01"…), giu nguyen chu nhu da go. KHONG DOI

@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { TEN_LOAI, type DuLieuDichVu, type LoaiDichVu } from "@/lib/dichVuChung";
-import { suaDichVuAction, themDichVuAction } from "../../actionsDichVu";
+import { suaDichVuAction, themDichVuAction, xoaDichVuAction } from "../../actionsDichVu";
 
 /** Đơn vị đang dùng bên AppSheet, xếp theo số lần dùng (đo 15/09). */
 const DON_VI = ["Bộ", "Váy", "Cái", "Gói", "Tấm", "Lần", "Cuốn", "Bó", "Người", "Đôi"];
@@ -143,7 +143,7 @@ export function FormDichVu({ che, id, banDau, dsLoai, nhomGoiY, onXong }: Props)
           <span>
             Đang dùng
             <span className="block text-xs text-fg-faint">
-              Bỏ chọn khi không cho thuê, không bán nữa. Không xoá hẳn: hợp đồng cũ vẫn trỏ tới mục này.
+              Bỏ chọn khi không cho thuê, không bán nữa. Mục đã vào hợp đồng thì không xoá hẳn được, chỉ ngưng dùng.
             </span>
           </span>
         </label>
@@ -177,8 +177,61 @@ export function NutSuaDichVu(props: Omit<Props, "che" | "onXong">) {
     );
   }
   return (
-    <div className="rounded-md border border-line bg-bg-raised p-4 sm:p-5">
+    <div className="w-full rounded-md border border-line bg-bg-raised p-4 sm:p-5">
       <FormDichVu {...props} che="sua" onXong={() => setMo(false)} />
+    </div>
+  );
+}
+
+/**
+ * Nút xoá hẳn — anh yêu cầu 23/12/2026. Bấm HAI LẦN, như nút "Gỡ khỏi trang"
+ * ở trang giới thiệu: xoá không lùi được. Mục đã vào hợp đồng thì không có
+ * nút, chỉ có lời giải thích (máy chủ cũng chặn lại lần nữa).
+ */
+export function NutXoaDichVu({ id, soDongHopDong }: { id: string; soDongHopDong: number }) {
+  const [hoi, setHoi] = useState(false);
+  const [loi, setLoi] = useState<string | null>(null);
+  const [dang, batDau] = useTransition();
+
+  if (soDongHopDong > 0) {
+    return (
+      <p className="max-w-md text-xs leading-relaxed text-fg-faint">
+        Đã có trong {soDongHopDong} dòng hợp đồng nên không xoá được — hợp đồng cũ cần giữ liên
+        kết tới mục này. Muốn ẩn khỏi danh sách chọn thì bấm Sửa, bỏ dấu “Đang dùng”.
+      </p>
+    );
+  }
+
+  const bam = () => {
+    if (!hoi) {
+      setHoi(true);
+      setLoi(null);
+      setTimeout(() => setHoi(false), 4000);
+      return;
+    }
+    batDau(async () => {
+      const kq = await xoaDichVuAction(id);
+      if (kq?.loi) {
+        setLoi(kq.loi);
+        setHoi(false);
+      }
+    });
+  };
+
+  return (
+    <div className="grid gap-1.5">
+      <button
+        type="button"
+        onClick={bam}
+        disabled={dang}
+        className={`btn ${hoi ? "border-red-400 bg-red-50 text-red-800" : "text-red-700 hover:border-red-300"}`}
+      >
+        {dang ? "Đang xoá…" : hoi ? "Bấm lần nữa để xoá hẳn" : "Xoá"}
+      </button>
+      {hoi && !dang && (
+        <span className="text-xs text-fg-faint">Chưa có hợp đồng nào dùng mục này. Xoá là mất luôn bảng đầu việc.</span>
+      )}
+      {loi && <span className="max-w-md text-xs text-red-700">{loi}</span>}
     </div>
   );
 }

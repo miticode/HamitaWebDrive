@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { Prisma } from "@/generated/prisma/client";
 import { getPrisma } from "@/lib/db";
 import { layNguoiDung } from "@/lib/phienNhanVien";
@@ -12,7 +13,8 @@ import { duocSuaDichVu, kiemDichVu, TEN_LOAI, type DichVuSach, type DuLieuDichVu
  * Thêm, sửa mục trong bảng dịch vụ & trang phục.
  *
  * Quyền kiểm lại ở máy chủ mỗi lần (loaiDuocSua trong dichVuChung.ts), không
- * tin việc trang đã giấu nút. Không có thao tác xoá — xem chú thích model DichVu.
+ * tin việc trang đã giấu nút. Xoá chỉ cho mục CHƯA TỪNG vào hợp đồng nào —
+ * xem `xoaDichVuAction` và chú thích model DichVu.
  */
 
 const CHU: Record<Exclude<keyof DichVuSach, "maDV">, string> = {
@@ -113,6 +115,75 @@ export async function suaDichVuAction(id: string, du: DuLieuDichVu): Promise<{ l
  * dòng, so sánh cho khéo chỉ tốn code mà không nhanh hơn. Nằm trong một
  * transaction để không có lúc nào dịch vụ còn nửa danh sách.
  */
+/**
+ * XOÁ HẲN MỘT MỤC — anh yêu cầu 23/12/2026 ("chưa có tính năng xóa dịch vụ").
+ *
+ * Trước đó chốt "không xoá, chỉ ngưng dùng" vì hợp đồng trỏ tới dịch vụ. Lý
+ * do ấy GIỮ NGUYÊN: mục nào đã có trong dù một dòng hợp đồng thì vẫn chặn,
+ * chỉ cho ngưng dùng. Thứ xoá được là mục chưa ai dùng — mục tạo thử, gõ nhầm.
+ * Đo 23/12: 445/1.022 mục chưa vào hợp đồng nào.
+ *
+ * BẪY ĐỒNG BỘ: 1.018 mục chép từ AppSheet, mà mỗi đêm `dongBoAppSheet` THÊM
+ * mã nào AppSheet có mà web chưa có. Xoá suông thì sáng mai nó mọc lại (mất
+ * bảng đầu việc). Nên dòng nhật ký "xoa-dich-vu" mang `maDV`, và đồng bộ đọc
+ * nhật ký ấy để bỏ qua mã đã xoá — khỏi cần bảng mới.
+ *
+ * Chỉ quản lý: xoá là không lùi được, mạnh hơn quyền sửa của sale/phòng Váy.
+ */
+export async function xoaDichVuAction(id: string): Promise<{ loi?: string }> {
+  const nguoi = await nguoiDangDung();
+  if (!nguoi) return { loi: "Phiên đăng nhập đã hết, anh chị đăng nhập lại giúp em." };
+  if (nguoi.vaiTro !== "quan-tri") return { loi: "Chỉ quản lý xoá được dịch vụ." };
+
+  const prisma = getPrisma();
+  const dv = await prisma.dichVu.findUnique({
+    where: { id },
+    select: {
+      maDV: true,
+      ten: true,
+      loai: true,
+      donGia: true,
+      _count: { select: { dongHopDong: true, chiPhi: true } },
+    },
+  });
+  if (!dv) return { loi: "Mục này không còn." };
+  if (dv._count.dongHopDong > 0) {
+    return {
+      loi: `Mục này đã có trong ${dv._count.dongHopDong} dòng hợp đồng nên không xoá được. Muốn ẩn đi thì bấm Sửa, bỏ dấu “Đang dùng”.`,
+    };
+  }
+
+  try {
+    await prisma.$transaction(async (tx) => {
+      /* Bảng đầu việc khoá `Restrict` — phải xoá trước. Buổi chụp tự đi theo (Cascade). */
+      await tx.giaHangMuc.deleteMany({ where: { dichVuId: id } });
+      await tx.dichVu.delete({ where: { id } });
+    });
+  } catch (loi) {
+    /* Ai đó vừa lập hợp đồng có mục này trong lúc bấm xoá: khoá ngoại chặn lại. */
+    if (loi instanceof Prisma.PrismaClientKnownRequestError) {
+      return { loi: "Mục này vừa được dùng trong hợp đồng, không xoá được nữa." };
+    }
+    throw loi;
+  }
+
+  await ghiNhatKy({
+    nguoi,
+    hanhDong: "xoa-dich-vu",
+    doiTuong: "DichVu",
+    doiTuongId: id,
+    /* `maDV` ĐỌC LẠI ở dongBoAppSheet.ts — đừng đổi tên khoá này. */
+    chiTiet: {
+      maDV: dv.maDV,
+      ten: `${dv.maDV} — ${dv.ten} — ${dv.donGia}đ`,
+      bangViec: `${dv._count.chiPhi} việc`,
+    },
+  });
+  revalidatePath("/quan-ly/dich-vu");
+  revalidatePath("/quan-ly/hop-dong/moi");
+  redirect(`/quan-ly/dich-vu?loai=${dv.loai}`);
+}
+
 export async function datBuoiDichVuAction(
   dichVuId: string,
   loaiBuoiIds: string[],

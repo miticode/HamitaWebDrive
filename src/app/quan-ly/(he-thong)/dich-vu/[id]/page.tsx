@@ -5,7 +5,7 @@ import { tien } from "@/lib/constants";
 import { batBuocDangNhap, laQuanTri } from "@/lib/phienNhanVien";
 import { TEN_LOAI, laLoaiDichVu, loaiDuocSua } from "@/lib/dichVuChung";
 import { nhomTheoLoai } from "@/lib/dichVuMayChu";
-import { NutSuaDichVu } from "../FormDichVu";
+import { NutSuaDichVu, NutXoaDichVu } from "../FormDichVu";
 import { BangGiaHangMuc } from "../BangGiaHangMuc";
 
 export const dynamic = "force-dynamic";
@@ -23,7 +23,10 @@ export default async function ChiTietDichVuPage({ params }: Props) {
   const { id } = await params;
   const prisma = getPrisma();
 
-  const dv = await prisma.dichVu.findUnique({ where: { id } });
+  const dv = await prisma.dichVu.findUnique({
+    where: { id },
+    include: { _count: { select: { dongHopDong: true } } },
+  });
   if (!dv) notFound();
 
   const quanTri = laQuanTri(nguoi);
@@ -116,7 +119,7 @@ export default async function ChiTietDichVuPage({ params }: Props) {
       )}
 
       {suaDuoc && (
-        <section className="mt-10">
+        <section className="mt-10 flex flex-wrap items-start gap-3">
           <NutSuaDichVu
             id={dv.id}
             banDau={{
@@ -132,6 +135,7 @@ export default async function ChiTietDichVuPage({ params }: Props) {
             dsLoai={dsLoai}
             nhomGoiY={nhomGoiY}
           />
+          {quanTri && <NutXoaDichVu id={dv.id} soDongHopDong={dv._count.dongHopDong} />}
         </section>
       )}
     </div>
