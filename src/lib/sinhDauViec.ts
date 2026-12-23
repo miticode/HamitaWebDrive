@@ -238,39 +238,90 @@ const CHUA_AI_DUNG = {
  *
  * `xemTruoc` (16/12/2026): chỉ ĐẾM, không xoá không thêm — cho bảng xem trước
  * của nút "Đồng bộ ngay". Lúc xem trước, đầu việc AppSheet của lượt này chưa
- * nằm trong database, nên người gọi đưa sẵn danh sách hợp đồng SẼ có việc
- * AppSheet (`hdSeCoViec`) để phép đếm khớp với lúc ghi thật.
+ * nằm trong database, nên người gọi đưa sẵn danh sách DÒNG DỊCH VỤ sẽ có việc
+ * AppSheet (`ctSeCoViec`) để phép đếm khớp với lúc ghi thật.
+ *
+ * THEO TỪNG DÒNG DỊCH VỤ, KHÔNG THEO CẢ HỢP ĐỒNG — sửa 23/12/2026.
+ *
+ * Bản cũ chỉ sinh cho hợp đồng CHƯA CÓ VIỆC NÀO. Anh báo lịch cưới Xuân Nghi
+ * - Thanh Tú 26–27/12 chỉ hiện việc buổi chụp album đã xong: hợp đồng ấy có
+ * năm việc AppSheet của gói album (19/11), rồi 18/11 thêm bốn gói cưới — mà
+ * vì hợp đồng "đã có việc" nên bốn gói đó không được sinh gì. Đo 23/12: 25
+ * hợp đồng sắp chụp, 40 dòng, 158 việc rơi đúng vào kẽ hở này.
+ *
+ * Nay đơn vị là DÒNG: dòng nào chưa có việc thì sinh cho dòng đó; dòng nào
+ * AppSheet đã có việc thật thì dọn phần web sinh trên DÒNG đó. Việc AppSheet
+ * mang sẵn `chiTietId` (cột "Hợp đồng CT") nên tách được — đo 23/12 chỉ 18/5.897
+ * việc AppSheet không ghép được dòng, và hợp đồng nào có loại việc ấy thì
+ * vẫn đứng ngoài (không biết nó thuộc dòng nào, sinh thêm dễ thành hai bộ).
  */
 export async function sinhDauViecKhiDongBo(
-  xemTruoc?: { hdSeCoViec: string[] },
+  xemTruoc?: { ctSeCoViec: string[] },
 ): Promise<SoSinhViec> {
   const prisma = getPrisma();
 
-  /* 1. Dọn: hợp đồng vừa có việc web sinh, vừa có việc thật từ AppSheet. */
+  /* 1. Dọn: việc web sinh trên DÒNG đã có việc thật từ AppSheet. */
   const coViecAS = {
     OR: [
-      { hopDong: { bamAppSheet: { not: null }, congViec: { some: { bamAppSheet: { not: null } } } } },
-      ...(xemTruoc ? [{ hopDongId: { in: xemTruoc.hdSeCoViec } }] : []),
+      { chiTiet: { congViec: { some: { bamAppSheet: { not: null } } } } },
+      ...(xemTruoc ? [{ chiTietId: { in: xemTruoc.ctSeCoViec } }] : []),
     ],
   };
-  const tatCa = { bamAppSheet: null, ...coViecAS };
+  const tatCa = { bamAppSheet: null, hopDong: { bamAppSheet: { not: null } }, ...coViecAS };
   const nenDon = { ...tatCa, ...CHUA_AI_DUNG };
   const giu = (await prisma.congViec.count({ where: tatCa })) - (await prisma.congViec.count({ where: nenDon }));
   const don = xemTruoc
     ? await prisma.congViec.count({ where: nenDon })
     : (await prisma.congViec.deleteMany({ where: nenDon })).count;
 
-  /* 2. Sinh cho hợp đồng còn trống và còn trong tầm làm việc. */
-  const can = await prisma.hopDong.findMany({
-    where: {
-      bamAppSheet: { not: null },
-      congViec: { none: {} },
-      chiTiet: { some: { ngayChup: { gte: ngayLui(NGAY_CON_LAM) } } },
-      ...(xemTruoc ? { id: { notIn: xemTruoc.hdSeCoViec } } : {}),
-    },
-    select: { id: true },
+  /*
+    2. Sinh cho DÒNG còn trống và còn trong tầm làm việc.
+
+    Dòng có ngày chụp thì xét ngày của chính nó. Dòng không ngày (sản phẩm:
+    ảnh in, lens) thì đi theo hợp đồng — hợp đồng còn buổi nào trong tầm thì
+    sinh, như bản cũ vẫn sinh cho mọi dòng của hợp đồng trống.
+
+    HAI MỐC: hợp đồng trống giữ mốc 30 ngày như cũ. Hợp đồng ĐÃ CÓ VIỆC thì
+    chỉ dòng SẮP CHỤP (từ hôm nay) — ở đó người bên AppSheet đã chia việc cho
+    các buổi đã qua; buổi đã qua mà không có việc thì nhiều khả năng là cố ý,
+    sinh thêm chỉ đẻ việc "quá hạn" không ai làm. Đo 23/12: mốc 30 ngày cho
+    cả hai loại ra 196 việc / 44 hợp đồng, phần dư là buổi đã chụp xong.
+  */
+  const moc = ngayLui(NGAY_CON_LAM);
+  const homNay = homNayStudio();
+  const trongTam = (m: string) => ({
+    OR: [
+      { ngayChup: { gte: m } },
+      { ngayChup: null, hopDong: { chiTiet: { some: { ngayChup: { gte: m } } } } },
+    ],
   });
-  const tinh = await tinhDauViecNhieu(can.map((h) => h.id));
+  const dongTrong = await prisma.chiTietHopDong.findMany({
+    where: {
+      matBenAppSheet: null,
+      congViec: { none: {} },
+      OR: [
+        { hopDong: { congViec: { none: {} } }, ...trongTam(moc) },
+        { hopDong: { congViec: { some: {} } }, AND: [trongTam(homNay)] },
+      ],
+      hopDong: {
+        bamAppSheet: { not: null },
+        congViec: { none: { bamAppSheet: { not: null }, chiTietId: null } },
+      },
+      ...(xemTruoc ? { id: { notIn: xemTruoc.ctSeCoViec } } : {}),
+    },
+    select: { id: true, hopDongId: true },
+  });
+  const idTrong = new Set(dongTrong.map((d) => d.id));
+  /*
+    Tính trên CẢ hợp đồng rồi mới lọc dòng: buổi của một dòng là buổi thứ mấy
+    TRONG LỊCH CẢ HỢP ĐỒNG (`dauLich`), bỏ các dòng khác ra là gắn lệch buổi.
+  */
+  const tinhCa = await tinhDauViecNhieu([...new Set(dongTrong.map((d) => d.hopDongId))]);
+  const tinh = new Map<string, ViecSinh[]>();
+  for (const [hd, ds] of tinhCa) {
+    const loc = ds.filter((v) => idTrong.has(v.chiTietId));
+    if (loc.length) tinh.set(hd, loc);
+  }
 
   let them = 0;
   for (const [hopDongId, ds] of tinh) {

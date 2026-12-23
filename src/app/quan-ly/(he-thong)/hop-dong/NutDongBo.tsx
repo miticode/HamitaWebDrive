@@ -150,7 +150,7 @@ export function NutDongBo() {
                 </li>
                 {v && (v.them > 0 || v.don > 0) && (
                   <li>
-                    Đầu việc: web sinh {v.them} việc cho {v.hopDong} hợp đồng chưa có việc
+                    Đầu việc: web sinh {v.them} việc cho {v.hopDong} hợp đồng (những dòng dịch vụ chưa có việc)
                     {v.don > 0 && <>, dọn {v.don} việc web tự sinh <b className="text-fg">chưa ai đụng</b> vì bên AppSheet đã có việc thật</>}
                     {v.giu > 0 && <> — {v.giu} việc đã giao hoặc phát sinh thì giữ</>}.
                   </li>

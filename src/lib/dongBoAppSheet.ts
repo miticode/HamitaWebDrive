@@ -888,14 +888,14 @@ export async function dongBoAppSheet(
     đếm dọn/sinh khớp với lúc ghi thật (xem `sinhDauViecKhiDongBo`).
   */
   const viecMoi = new Set(congViec.moi);
-  const hdSeCoViec = [
+  const ctSeCoViec = [
     ...new Set(
       nguonViec
-        .filter((n) => viecMoi.has(n.ma) && n.data.hopDongId && !n.data.hopDongId.startsWith("xem:"))
-        .map((n) => n.data.hopDongId as string),
+        .filter((n) => viecMoi.has(n.ma) && n.data.chiTietId && !n.data.chiTietId.startsWith("xem:"))
+        .map((n) => n.data.chiTietId as string),
     ),
   ];
-  const viecTuSinh = await sinhDauViecKhiDongBo(ghi ? undefined : { hdSeCoViec });
+  const viecTuSinh = await sinhDauViecKhiDongBo(ghi ? undefined : { ctSeCoViec });
 
   /*
     CỘNG LẠI TIỀN hợp đồng lệch — 21/12/2026. Phải đứng SAU mọi bước chép:
