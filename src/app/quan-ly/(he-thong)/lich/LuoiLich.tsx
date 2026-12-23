@@ -118,6 +118,23 @@ export function LuoiLich({
   /* Thứ Hai đứng đầu tuần như lịch Việt Nam: Chủ nhật (0) đẩy xuống cuối. */
   const troTruoc = (new Date(Date.UTC(nam, thangSo - 1, 1)).getUTCDay() + 6) % 7;
 
+  /*
+    Ô của lưới: ngày trong tháng, cộng ngày tháng trước lấp đầu tuần đầu và
+    ngày tháng sau lấp cuối tuần cuối — anh yêu cầu 23/12/2026 ("hiện tiếp
+    ngày của tháng sau lên luôn chứ không chừa trống"). Trang đã đọc buổi
+    theo đúng khoảng này.
+  */
+  const dauLuoi = Date.UTC(nam, thangSo - 1, 1) - troTruoc * 86_400_000;
+  const oLuoi = Array.from({ length: Math.ceil((troTruoc + soNgay) / 7) * 7 }, (_, i) => {
+    const d = new Date(dauLuoi + i * 86_400_000);
+    return {
+      ngay: d.toISOString().slice(0, 10),
+      so: d.getUTCDate(),
+      thangSo: d.getUTCMonth() + 1,
+      ngoai: i < troTruoc || i >= troTruoc + soNgay,
+    };
+  });
+
   const cuaNgay = ngayChon ? (theoNgay.get(ngayChon) ?? []) : [];
 
   /*
@@ -194,11 +211,8 @@ export function LuoiLich({
             {t}
           </div>
         ))}
-        {Array.from({ length: troTruoc }).map((_, i) => (
-          <div key={`trong-${i}`} className="min-h-32 border-t border-line bg-bg-raised sm:min-h-24 sm:border-t-0" />
-        ))}
-        {Array.from({ length: soNgay }).map((_, i) => {
-          const ngay = `${thang}-${String(i + 1).padStart(2, "0")}`;
+        {oLuoi.map((o) => {
+          const ngay = o.ngay;
           const cua = theoNgay.get(ngay) ?? [];
           const laNay = ngay === nay;
           const dangChon = ngay === ngayChon;
@@ -216,7 +230,10 @@ export function LuoiLich({
               className={`flex min-h-32 cursor-pointer flex-col justify-start border-t border-line px-0.5 pt-1.5 pb-2 text-left transition sm:min-h-24 sm:border-t-0 sm:p-1.5 ${
                 dangChon
                   ? "bg-[var(--sac-nhat,var(--accent-soft))] ring-2 ring-[var(--sac,var(--accent))] ring-inset"
-                  : "bg-bg-raised hover:bg-bg-soft"
+                  : o.ngoai
+                    /* Ngày tháng bên cạnh: nền nhạt hơn một bậc để mắt vẫn thấy ranh giới tháng. */
+                    ? "bg-bg-soft/60 hover:bg-bg-soft"
+                    : "bg-bg-raised hover:bg-bg-soft"
               }`}
             >
               <span className="flex items-center justify-between gap-1 max-sm:px-1">
@@ -229,10 +246,13 @@ export function LuoiLich({
                       ? "inline-flex size-6 items-center justify-center rounded-full bg-[var(--sac,var(--accent))] font-semibold text-bg-raised sm:size-5"
                       : dangChon
                         ? "font-semibold text-[var(--sac,var(--accent))]"
-                        : "text-fg sm:text-fg-faint"
+                        : o.ngoai
+                          ? "text-fg-faint"
+                          : "text-fg sm:text-fg-faint"
                   }`}
                 >
-                  {i + 1}
+                  {/* Mùng 1 của tháng bên cạnh ghi kèm tháng ("1/1") cho khỏi lẫn. */}
+                  {o.ngoai && o.so === 1 ? `${o.so}/${o.thangSo}` : o.so}
                 </span>
                 {/*
                   Badge "+N" nằm CẠNH SỐ NGÀY chứ không ở cuối danh sách chip

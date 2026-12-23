@@ -94,9 +94,22 @@ export default async function LichPage({ searchParams }: Props) {
   */
   const xem = sp.xem === "ds" ? "ds" : "luoi";
 
+  /*
+    LƯỚI LẤP KÍN BẰNG NGÀY THÁNG BÊN CẠNH — anh yêu cầu 23/12/2026: "hiện tiếp
+    ngày của tháng sau lên luôn chứ không chừa trống". Nên đọc buổi theo ĐÚNG
+    KHOẢNG LƯỚI VẼ (từ thứ Hai của tuần đầu tới Chủ nhật của tuần cuối), không
+    chỉ trong tháng. Tiêu đề và bảng Danh sách vẫn chỉ tính trong tháng — xem
+    `dsThang` bên dưới. Cùng một lượt hỏi, chỉ rộng thêm tối đa 12 ngày.
+  */
+  const [namLuoi, thangLuoi] = thang.split("-").map(Number);
+  const isoNgay = (d: Date) => d.toISOString().slice(0, 10);
+  const mungMot = new Date(Date.UTC(namLuoi, thangLuoi - 1, 1));
+  const cuoiThang = new Date(Date.UTC(namLuoi, thangLuoi, 0));
+  const luoiTu = isoNgay(new Date(mungMot.getTime() - ((mungMot.getUTCDay() + 6) % 7) * 86_400_000));
+  const luoiDen = isoNgay(new Date(cuoiThang.getTime() + ((7 - cuoiThang.getUTCDay()) % 7) * 86_400_000));
   const where: Prisma.LichChupWhereInput = {
     matBenAppSheet: null,
-    ngay: { startsWith: thang },
+    ngay: { gte: luoiTu, lte: luoiDen },
     ...(loai ? { loai } : {}),
   };
   const prisma = getPrisma();
@@ -238,6 +251,8 @@ export default async function LichPage({ searchParams }: Props) {
     bên lệch nhau. Đo 19/11: bỏ 1.366/5.299 việc (26%), đúng những tên
     Photoshop, edit clip, Dựng phim, Xưởng in.
   */
+  /** Chỉ buổi TRONG tháng — cho con số ở tiêu đề và bảng Danh sách. */
+  const dsThang = ds.filter((l) => l.ngay?.startsWith(thang));
   const hopDongIds = [...new Set([...ds, ...choNgay].map((l) => l.hopDong?.id).filter((x): x is string => !!x))];
   const viecTho = hopDongIds.length
     ? await prisma.congViec.findMany({
@@ -460,7 +475,7 @@ export default async function LichPage({ searchParams }: Props) {
             <BieuTuongTrang />
             Lịch chụp{" "}
             <span className="rounded-full bg-[var(--sac-nhat)] px-2.5 py-0.5 text-base font-semibold text-[var(--sac)] tabular-nums">
-              {ds.length}
+              {dsThang.length}
             </span>
           </h1>
         </div>
@@ -632,7 +647,7 @@ export default async function LichPage({ searchParams }: Props) {
           </>
         }
       >
-        {ds.map((l) => (
+        {dsThang.map((l) => (
           <Hang
             key={l.id}
             lop={`align-top transition hover:bg-bg-soft ${l.ngay === nay ? "bg-accent-soft/40" : ""}`}
