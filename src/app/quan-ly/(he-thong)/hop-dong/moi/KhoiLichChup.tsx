@@ -20,7 +20,21 @@ import { OGio, ONgay } from "@/components/ONgayGio";
 
   Ba trường này CHỈ SỐNG TRONG FORM, bóc ra trước khi gửi lên máy chủ.
 */
-export type DongLichForm = DongLichMoi & { uid: string; chu?: string; k?: number };
+export type DongLichForm = DongLichMoi & {
+  uid: string;
+  chu?: string;
+  k?: number;
+  /**
+   * Dòng dịch vụ KHÁC dùng chung buổi này — anh chốt 23/12/2026. Gói chịu lạy
+   * khai "nhà gái" thì mượn buổi nhà gái của gói chụp đã có, không đẻ thêm
+   * một dòng "nhà gái" thứ hai. Xem `sinhLichChoGoi`.
+   */
+  muon?: { chu: string; k: number }[];
+};
+
+/** Dòng lịch này có phải buổi thứ `k` của dòng dịch vụ `uidDong` — chủ hay mượn. */
+export const laBuoiCua = (l: DongLichForm, uidDong: string, k: number): boolean =>
+  (l.chu === uidDong && l.k === k) || !!l.muon?.some((m) => m.chu === uidDong && m.k === k);
 
 let dem = 0;
 export const taoUid = () => `u${++dem}-${Math.random().toString(36).slice(2, 8)}`;

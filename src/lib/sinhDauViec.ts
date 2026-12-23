@@ -171,7 +171,19 @@ export async function tinhDauViecNhieu(hopDongIds: string[]): Promise<Map<string
         const ung = dsLich
           .map((l, i) => ({ l, i }))
           .filter(({ l, i }) => !daNhan.has(i) && chuanTen(l.loai) === ten);
-        const chon = ung.find(({ l }) => l.ngay && l.ngay === d.ngayChup) ?? ung[0];
+        /*
+          DÙNG CHUNG BUỔI CỦA GÓI KHÁC — anh chốt 23/12/2026: gói chụp chịu lạy
+          khai buổi "nhà gái", mà buổi nhà gái đã do gói chụp phóng sự nhận.
+          Hết buổi cùng tên còn trống thì nhận chung buổi cùng tên TRÙNG NGÀY
+          CHỤP của dòng này. Phải trùng ngày: hai dòng CPS của đám cưới hai
+          ngày vẫn tách ra như cũ, dòng thứ hai không bị kéo về buổi của dòng đầu.
+        */
+        const dungChung = ung.length
+          ? undefined
+          : dsLich
+              .map((l, i) => ({ l, i }))
+              .find(({ l }) => chuanTen(l.loai) === ten && !!l.ngay && l.ngay === d.ngayChup);
+        const chon = ung.find(({ l }) => l.ngay && l.ngay === d.ngayChup) ?? ung[0] ?? dungChung;
         if (chon) {
           theoTen.set(k + 1, chon.i);
           daNhan.add(chon.i);

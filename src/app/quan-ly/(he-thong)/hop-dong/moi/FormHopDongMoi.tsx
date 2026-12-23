@@ -24,7 +24,8 @@ import { useTimTuDong } from "@/components/useTimTuDong";
 import { ChonDichVu, Hang, Khung, O, type DichVuGon, type GiaGon } from "../ChonDichVu";
 import { KhoiMaAlbum } from "./KhoiMaAlbum";
 import { KhoiDauViec, type BuoiChon } from "./KhoiDauViec";
-import { KhoiLichChup, boPhanForm, dongLichTrang, taoUid, type DongLichForm } from "./KhoiLichChup";
+import { KhoiLichChup, boPhanForm, dongLichTrang, laBuoiCua, taoUid, type DongLichForm } from "./KhoiLichChup";
+import { chuanTenBuoi } from "@/lib/viecLich";
 import { ONgay } from "@/components/ONgayGio";
 
 /** Dòng dịch vụ trong form: thêm `uid` để lịch và đầu việc trỏ về nó — xem `DongLichForm`. */
@@ -298,7 +299,7 @@ export function FormHopDongMoi({
    * `useCallback` vì `viecGoiY` gọi nó trong thân `useMemo`.
    */
   const viTriBuoi = useCallback(
-    (uidDong: string, k: number): number => lich.findIndex((l) => l.chu === uidDong && l.k === k),
+    (uidDong: string, k: number): number => lich.findIndex((l) => laBuoiCua(l, uidDong, k)),
     [lich],
   );
 
@@ -439,7 +440,7 @@ export function FormHopDongMoi({
    */
   const datNgayBuoi = (d: DongForm, k: number, ngay: string) =>
     setLich((ds) => {
-      const vt = ds.findIndex((l) => l.chu === d.uid && l.k === k);
+      const vt = ds.findIndex((l) => laBuoiCua(l, d.uid, k));
       if (vt >= 0) return ds.map((l, j) => (j === vt ? { ...l, ngay } : l));
       return [...ds, { ...dongLichTrang(loaiBuoiCua(d, k)), ngay, chu: d.uid, k }];
     });
@@ -536,10 +537,31 @@ export function FormHopDongMoi({
     const trangTinh = (l: DongLichForm) => !l.chu && !l.ngay && !l.gio && !l.ghiChu && l.loai === loaiDau;
     if (dv.buoi && dv.buoi.length > 0) {
       const buoiGoi = dv.buoi;
+      /* Dòng dịch vụ đã có trong form → gói của nó, để biết buổi nào là của GÓI KHÁC. */
+      const goiCuaDong = new Map(dong.map((x) => [x.uid, x.dichVuId]));
       setLich((ds) => {
         const moi = [...ds];
-        /* Rót vào dòng còn trắng tinh (chưa thuộc gói nào) trước, rồi mới thêm dòng mới. */
         buoiGoi.forEach((ten, k) => {
+          /*
+            DÙNG CHUNG BUỔI CÙNG TÊN CỦA GÓI KHÁC — anh chốt 23/12/2026. Gói
+            chụp chịu lạy khai "nhà gái": buổi nhà gái của gói chụp đã có thì
+            mượn nó, không đẻ thêm một dòng "nhà gái" nữa. Cùng một gói thêm
+            hai lần (CPS cho hai ngày cưới) thì vẫn tách như cũ.
+          */
+          const chung = moi.findIndex(
+            (l) =>
+              !!l.chu &&
+              l.chu !== uidDong &&
+              goiCuaDong.has(l.chu) &&
+              goiCuaDong.get(l.chu) !== dv.id &&
+              chuanTenBuoi(l.loai) === chuanTenBuoi(ten) &&
+              !l.muon?.some((m) => m.chu === uidDong),
+          );
+          if (chung >= 0) {
+            moi[chung] = rot({ ...moi[chung], muon: [...(moi[chung].muon ?? []), { chu: uidDong, k }] }, k);
+            return;
+          }
+          /* Rót vào dòng còn trắng tinh (chưa thuộc gói nào) trước, rồi mới thêm dòng mới. */
           const vt = moi.findIndex(trangTinh);
           if (vt >= 0) moi[vt] = rot({ ...moi[vt], loai: ten, chu: uidDong, k }, k);
           else moi.push(rot({ ...dongLichTrang(ten), chu: uidDong, k }, k));
@@ -621,7 +643,9 @@ export function FormHopDongMoi({
     đó. Buổi đã điền ngày, giờ hay ghi chú thì hỏi trước khi bỏ.
   */
   const boDong = (d: DongForm) => {
-    const cuaDong = lich.filter((l) => l.chu === d.uid);
+    /* Buổi dòng này làm chủ mà không ai mượn — bỏ dòng là bỏ luôn. Buổi có gói
+       khác mượn thì giao lại cho gói mượn, không xoá. */
+    const cuaDong = lich.filter((l) => l.chu === d.uid && !l.muon?.length);
     const daDien = cuaDong.filter((l) => l.ngay || l.gio || l.ghiChu);
     if (
       daDien.length > 0 &&
@@ -632,7 +656,15 @@ export function FormHopDongMoi({
       )
     )
       return;
-    setLich((ds) => ds.filter((l) => l.chu !== d.uid));
+    setLich((ds) =>
+      ds.flatMap((l) => {
+        const muon = l.muon?.filter((m) => m.chu !== d.uid);
+        if (l.chu !== d.uid) return [{ ...l, muon }];
+        if (!muon?.length) return [];
+        const [dau, ...con] = muon;
+        return [{ ...l, chu: dau.chu, k: dau.k, muon: con }];
+      }),
+    );
     setDong((ds) => ds.filter((x) => x.uid !== d.uid));
   };
 
