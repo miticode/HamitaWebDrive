@@ -546,19 +546,24 @@ export function FormHopDongMoi({
       một dòng, loại đầu tiên trong danh sách — người lập đổi loại được.
     */
     if (dv.motBuoi && dv.buoi && dv.buoi.length > 0) {
-      const loaiDuoc = new Set(dv.buoi.map(chuanTenBuoi));
-      const dauTien = dv.buoi[0];
+      const dsLoai = dv.buoi;
+      const dauTien = dsLoai[0];
       const goiCuaDongMot = new Map(dong.map((x) => [x.uid, x.dichVuId]));
       const cungGoi = (uid?: string) => !!uid && goiCuaDongMot.get(uid) === dv.id;
       setLich((ds) => {
         const moi = [...ds];
-        const vtMuon = moi.findIndex(
-          (l) =>
-            loaiDuoc.has(chuanTenBuoi(l.loai)) &&
-            l.chu !== uidDong &&
-            !cungGoi(l.chu) &&
-            !l.muon?.some((m) => m.chu === uidDong || cungGoi(m.chu)),
-        );
+        /*
+          Mượn theo THỨ TỰ ƯU TIÊN của gói, không theo thứ tự dòng lịch — rà
+          23/12/2026: Take dâu, Flycam khai "nhà trai" trước, lịch có cả nhà gái
+          lẫn nhà trai thì phải về nhà trai.
+        */
+        const duocMuon = (l: DongLichForm) =>
+          l.chu !== uidDong && !cungGoi(l.chu) && !l.muon?.some((m) => m.chu === uidDong || cungGoi(m.chu));
+        let vtMuon = -1;
+        for (const t of dsLoai) {
+          vtMuon = moi.findIndex((l) => chuanTenBuoi(l.loai) === chuanTenBuoi(t) && duocMuon(l));
+          if (vtMuon >= 0) break;
+        }
         if (vtMuon >= 0) {
           moi[vtMuon] = rot({ ...moi[vtMuon], muon: [...(moi[vtMuon].muon ?? []), { chu: uidDong, k: 0 }] }, 0);
           return moi;

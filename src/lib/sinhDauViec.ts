@@ -229,8 +229,18 @@ export async function tinhDauViecNhieu(hopDongIds: string[]): Promise<Map<string
         trùng ngày chụp của dòng.
       */
       const khaiBuoi = tenBuoi.length > 0;
+      /*
+        Đoán theo thứ tự thì NEO VÀO BUỔI TRÙNG NGÀY CHỤP của dòng, không neo
+        vào vị trí đếm — đo 23/12/2026: Anh Thư - Công Thành (AppSheet) có ba
+        dòng "Ngày chụp" 29/11, 10/01, 11/01; đếm vị trí thì buổi 1 của gói
+        tiệc rơi vào 29/11 (bị loại), buổi 2 rơi vào 10/01 — sai cả hai.
+      */
+      const neo =
+        khaiBuoi && theoTen.size === 0 && d.ngayChup
+          ? dsLich.findIndex((l, i) => !daNhan.has(i) && l.ngay === d.ngayChup)
+          : -1;
       for (const g of bang) {
-        const b = g.buoiThu === null ? null : dauLich + g.buoiThu - 1;
+        const b = g.buoiThu === null ? null : (neo >= 0 ? neo : dauLich) + g.buoiThu - 1;
         /* Buổi trỏ ra ngoài lịch (gói khai ba buổi mà lịch mới có hai dòng) thì bỏ gắn. */
         const doanThuTu =
           /* Gói một buổi không có buổi đúng loại thì để trống, không đoán theo thứ tự. */
