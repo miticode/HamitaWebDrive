@@ -7,3 +7,10 @@
 
 node_modules
 .next
+
+# Đồ sót từ lần thử Cloudflare (05/11/2026) và bản đồ graphify — không phải mã
+# nguồn. Thiếu ba dòng này thì `vercel deploy` từ máy tải ~370 MB và kẹt luôn
+# (gặp thật 23/12/2026).
+.open-next
+.wrangler
+graphify-out
