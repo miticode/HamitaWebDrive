@@ -3,7 +3,6 @@
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { HINH_THUC_THU, NOI_DUNG_THU } from "@/lib/hopDongChung";
-import { docTien } from "@/lib/studioNoiBo";
 import {
   duyetPhieuThuAction,
   themPhieuThuAction,
@@ -11,6 +10,7 @@ import {
   xoaPhieuThuAction,
 } from "../../../actionsHopDong";
 import { ONgay } from "@/components/ONgayGio";
+import { OSo } from "@/components/OSo";
 
 /**
  * Mấy nút đụng tới dữ liệu ở trang một hợp đồng: thêm phiếu thu, duyệt phiếu,
@@ -86,11 +86,10 @@ export function ThemPhieuThu({
       <div className="grid gap-3 sm:grid-cols-5">
         <label className="block">
           <span className="eyebrow block">Số tiền</span>
-          <input
+          <OSo
             autoFocus
-            value={du.soTien ? du.soTien.toLocaleString("vi-VN") : ""}
-            onChange={(e) => setDu((c) => ({ ...c, soTien: docTien(e.target.value) ?? 0 }))}
-            inputMode="numeric"
+            value={du.soTien || null}
+            onChange={(_, so) => setDu((c) => ({ ...c, soTien: so ?? 0 }))}
             className="input mt-1.5 tabular-nums"
           />
         </label>

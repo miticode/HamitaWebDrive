@@ -4,6 +4,7 @@ import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { tien } from "@/lib/constants";
 import { setGoiAnhAction, setGoiMucAction } from "./actions";
+import { OSo } from "@/components/OSo";
 
 type Muc = { id: string; ten: string; soAnh: number };
 
@@ -134,12 +135,10 @@ export function GoiAnh({
   return (
     <div className="mt-2 border border-line-strong bg-bg-soft p-3">
       <label className="eyebrow block">Số ảnh in có sẵn trong gói</label>
-      <input
-        type="number"
-        min={0}
+      <OSo
         value={soAnh}
         autoFocus
-        onChange={(e) => setSoAnh(e.target.value)}
+        onChange={(t) => setSoAnh(t)}
         onKeyDown={(e) => {
           if (e.key === "Enter") luu();
           if (e.key === "Escape") huy();
@@ -358,12 +357,10 @@ function DongMuc({
       </div>
 
       <div className="mt-1 flex items-center gap-1.5">
-        <input
-          type="number"
-          min={0}
+        <OSo
           value={giaTri}
           disabled={dangLuu}
-          onChange={(e) => setGiaTri(e.target.value)}
+          onChange={(t) => setGiaTri(t)}
           onKeyDown={(e) => {
             if (e.key === "Enter" && doi) onLuu(giaTri);
           }}

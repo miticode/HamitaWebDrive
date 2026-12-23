@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { duyetDonAction, guiDonAction, huyDonAction } from "../../actionsNhanSu";
 import { LOAI_DON, LOAI_NGHI } from "@/lib/donTuChung";
 import { ONgay } from "@/components/ONgayGio";
+import { OSo } from "@/components/OSo";
 
 /**
  * Gửi đơn, huỷ đơn của mình, và hai nút duyệt của quản lý.
@@ -98,9 +99,8 @@ export function NutGuiDon({ homNay }: { homNay: string }) {
         ) : (
           <label className="mt-4 block">
             <span className="eyebrow">Số tiền xin ứng</span>
-            <input
+            <OSo
               name="soTien"
-              inputMode="numeric"
               required
               placeholder="0"
               className="mt-1.5 min-h-11 w-full rounded-lg border border-line-strong bg-bg-raised px-3 text-sm tabular-nums"

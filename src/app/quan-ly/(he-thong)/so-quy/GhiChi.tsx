@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { duyetChiAction, themChiAction, xoaChiAction } from "../../actionsSoQuy";
 import { HINH_THUC_CHI, KHOAN_CHI_HAY_DUNG } from "@/lib/soQuyChung";
 import { ONgay } from "@/components/ONgayGio";
+import { OSo } from "@/components/OSo";
 
 /**
  * Ghi một khoản chi, và hai nút việc trên từng dòng sổ.
@@ -83,9 +84,8 @@ export function NutGhiChi({ taiKhoanCu, homNay }: { taiKhoanCu: string[]; homNay
 
           <label className="block">
             <span className="eyebrow">Số tiền</span>
-            <input
+            <OSo
               name="soTien"
-              inputMode="numeric"
               required
               placeholder="0"
               className="mt-1.5 min-h-11 w-full rounded-lg border border-line-strong bg-bg-raised px-3 text-sm tabular-nums"

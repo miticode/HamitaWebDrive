@@ -17,6 +17,7 @@ function mauNhom(nhom: string | null | undefined): { lop: string; style?: Record
   return bien ? { lop: "mau-ma", style: bien } : { lop: "[--ma:var(--sac)] [--ma-nhat:var(--sac-nhat)]" };
 }
 import type { Sac } from "../_ui/sac";
+import { OSo } from "@/components/OSo";
 
 export type DichVuGon = {
   id: string;
@@ -686,10 +687,9 @@ function KhungTaoMuc({
           />
         </O>
         <O nhan="Đơn giá">
-          <input
-            value={donGia ? Number(donGia.replace(/\D/g, "")).toLocaleString("vi-VN") : ""}
-            onChange={(e) => setDonGia(e.target.value)}
-            inputMode="numeric"
+          <OSo
+            value={donGia}
+            onChange={(t) => setDonGia(t)}
             className="input tabular-nums"
           />
         </O>

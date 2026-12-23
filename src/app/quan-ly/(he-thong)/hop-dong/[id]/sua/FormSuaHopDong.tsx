@@ -3,12 +3,12 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { tien } from "@/lib/constants";
-import { docTien } from "@/lib/studioNoiBo";
 import { LOAI_DICH_VU, TEN_LOAI, laLoaiDichVu } from "@/lib/dichVuChung";
 import { CAC_BUOC, LOAI_DV_HD, ngayVN, type DongDichVuMoi } from "@/lib/hopDongChung";
 import { suaHopDongAction } from "../../../../actionsHopDong";
 import { ChonDichVu, Hang, Khung, O, type DichVuGon } from "../../ChonDichVu";
 import { ONgay } from "@/components/ONgayGio";
+import { OSo } from "@/components/OSo";
 
 /**
  * Sửa một hợp đồng đã lập — anh chốt 23/09/2026.
@@ -263,18 +263,17 @@ export function FormSuaHopDong({
 
                 <div className="mt-3 grid gap-3 sm:grid-cols-4">
                   <O nhan="Đơn giá">
-                    <input
-                      value={d.donGia ? d.donGia.toLocaleString("vi-VN") : ""}
-                      onChange={(e) => doiDong(i, { donGia: docTien(e.target.value) ?? 0 })}
-                      inputMode="numeric"
+                    <OSo
+                      value={d.donGia || null}
+                      onChange={(_, so) => doiDong(i, { donGia: so ?? 0 })}
                       className="input tabular-nums"
                     />
                   </O>
                   <O nhan="Số lượng">
-                    <input
-                      value={String(d.soLuong)}
-                      onChange={(e) => doiDong(i, { soLuong: Number(e.target.value.replace(",", ".")) || 0 })}
-                      inputMode="decimal"
+                    <OSo
+                      thapPhan
+                      value={d.soLuong}
+                      onChange={(_, so) => doiDong(i, { soLuong: so ?? 0 })}
                       className="input tabular-nums"
                     />
                   </O>
@@ -321,10 +320,9 @@ export function FormSuaHopDong({
           <Hang ten="Tiền hàng" gia={thanhTien} />
           <div className="flex items-center justify-between gap-3">
             <span className="text-fg-muted">Khuyến mãi</span>
-            <input
-              value={khuyenMai ? khuyenMai.toLocaleString("vi-VN") : ""}
-              onChange={(e) => setKhuyenMai(docTien(e.target.value) ?? 0)}
-              inputMode="numeric"
+            <OSo
+              value={khuyenMai || null}
+              onChange={(_, so) => setKhuyenMai(so ?? 0)}
               aria-label="Khuyến mãi"
               className="input w-40 text-right tabular-nums"
             />

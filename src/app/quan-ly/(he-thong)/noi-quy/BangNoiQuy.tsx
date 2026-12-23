@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { tien } from "@/lib/constants";
 import { suaNoiQuyAction, themNoiQuyAction, type DuLieuNoiQuy } from "../../actionsStudio";
+import { OSo } from "@/components/OSo";
 
 type NoiQuyHang = { id: string; noiDung: string; mucPhat: number; dangApDung: boolean };
 
@@ -145,13 +146,12 @@ function FormNoiQuy({
           onChange={(e) => setDu((c) => ({ ...c, noiDung: e.target.value }))}
           onKeyDown={(e) => e.key === "Enter" && luu()}
         />
-        <input
+        <OSo
           id="nq-muc-phat"
           className="input w-36"
-          inputMode="numeric"
           placeholder="Mức phạt (đ)"
           value={du.mucPhat}
-          onChange={(e) => setDu((c) => ({ ...c, mucPhat: e.target.value }))}
+          onChange={(t) => setDu((c) => ({ ...c, mucPhat: t }))}
           onKeyDown={(e) => e.key === "Enter" && luu()}
         />
       </div>

@@ -3,10 +3,10 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { tien } from "@/lib/constants";
-import { docTien } from "@/lib/studioNoiBo";
 import { LOAI_DANH_GIA } from "@/lib/danhGiaChung";
 import { suaLuongCungAction, themDanhGiaAction, xoaDanhGiaAction } from "../../actionsNhanSu";
 import { ONgay } from "@/components/ONgayGio";
+import { OSo } from "@/components/OSo";
 
 /*
   GHI THƯỞNG / PHẠT VÀ SỬA LƯƠNG CỨNG — anh yêu cầu 21/12/2026.
@@ -35,11 +35,10 @@ function OTien({
   tuDong?: boolean;
 }) {
   return (
-    <input
+    <OSo
       autoFocus={tuDong}
-      value={value === null ? "" : value.toLocaleString("vi-VN")}
-      onChange={(e) => onChange(e.target.value.trim() === "" ? null : docTien(e.target.value))}
-      inputMode="numeric"
+      value={value}
+      onChange={(_, so) => onChange(so)}
       aria-label={nhan}
       className={`input tabular-nums ${lop ?? ""}`}
     />
@@ -176,10 +175,10 @@ export function NutGhiThuongPhat({
         </label>
         <label className="block">
           <span className="eyebrow block">Số lần</span>
-          <input
+          <OSo
+            thapPhan
             value={du.soLan}
-            onChange={(e) => setDu((c) => ({ ...c, soLan: e.target.value.replace(/[^\d.,]/g, "") }))}
-            inputMode="decimal"
+            onChange={(t) => setDu((c) => ({ ...c, soLan: t }))}
             className="input mt-1.5 tabular-nums"
           />
         </label>

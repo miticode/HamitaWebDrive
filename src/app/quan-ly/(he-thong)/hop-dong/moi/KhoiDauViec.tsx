@@ -4,6 +4,7 @@ import type { Dispatch, SetStateAction } from "react";
 import { tien } from "@/lib/constants";
 import { ngayVN } from "@/lib/hopDongChung";
 import { Khung } from "../ChonDichVu";
+import { OSo } from "@/components/OSo";
 
 /*
   KHỐI ĐẦU VIỆC trong form lập hợp đồng — tách khỏi FormHopDongMoi 22/11/2026.
@@ -177,12 +178,9 @@ export function KhoiDauViec({
                       placeholder="Tên việc — Chụp nhà gái, Quay lễ tối…"
                       className="input w-full py-1 text-sm sm:w-auto sm:min-w-[10rem] sm:flex-1"
                     />
-                    <input
+                    <OSo
                       value={v.donGia}
-                      onChange={(e) =>
-                        setViecTay((ds) => ds.map((x, j) => (i === j ? { ...x, donGia: e.target.value } : x)))
-                      }
-                      inputMode="numeric"
+                      onChange={(t) => setViecTay((ds) => ds.map((x, j) => (i === j ? { ...x, donGia: t } : x)))}
                       placeholder="Tiền công"
                       className="input w-28 py-1 text-right text-sm tabular-nums"
                     />

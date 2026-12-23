@@ -8,6 +8,7 @@ import {
   suaTienLuongAction,
   tinhLuongAction,
 } from "../../actionsNhanSu";
+import { OSo } from "@/components/OSo";
 
 /** Nút của quản lý trên trang lương. Gom một tệp vì đều nhỏ và cùng một trang. */
 
@@ -134,17 +135,15 @@ export function SuaTien({
   return (
     <div className="flex flex-col items-end gap-1">
       <div className="flex items-center gap-1">
-        <input
+        <OSo
           value={a}
-          onChange={(e) => setA(e.target.value.replace(/\D/g, ""))}
-          inputMode="numeric"
+          onChange={(t) => setA(t)}
           aria-label="Tạm ứng"
           className="w-24 rounded-lg border border-line-strong bg-bg-raised px-2 py-1 text-right text-xs tabular-nums"
         />
-        <input
+        <OSo
           value={b}
-          onChange={(e) => setB(e.target.value.replace(/\D/g, ""))}
-          inputMode="numeric"
+          onChange={(t) => setB(t)}
           aria-label="Đã thanh toán"
           className="w-24 rounded-lg border border-line-strong bg-bg-raised px-2 py-1 text-right text-xs tabular-nums"
         />

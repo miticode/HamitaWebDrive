@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { TEN_LOAI, type DuLieuDichVu, type LoaiDichVu } from "@/lib/dichVuChung";
 import { suaDichVuAction, themDichVuAction, xoaDichVuAction } from "../../actionsDichVu";
+import { OSo, hienSo } from "@/components/OSo";
 
 /** Đơn vị đang dùng bên AppSheet, xếp theo số lần dùng (đo 15/09). */
 const DON_VI = ["Bộ", "Váy", "Cái", "Gói", "Tấm", "Lần", "Cuốn", "Bó", "Người", "Đôi"];
@@ -103,12 +104,11 @@ export function FormDichVu({ che, id, banDau, dsLoai, nhomGoiY, onXong }: Props)
 
         <div className="grid grid-cols-[1fr_7rem] gap-3">
           <O nhan="Đơn giá (đ)">
-            <input
+            <OSo
               className="input tabular-nums"
-              inputMode="numeric"
               placeholder="3.500.000"
               value={du.donGia}
-              onChange={(e) => doi("donGia", e.target.value)}
+              onChange={(t) => doi("donGia", hienSo(t))}
             />
           </O>
           <O nhan="Đơn vị">

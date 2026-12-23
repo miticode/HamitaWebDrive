@@ -9,6 +9,7 @@ import {
   themLoaiPhatSinhAction,
   xoaLoaiPhatSinhAction,
 } from "../../actionsPhatSinh";
+import { OSo } from "@/components/OSo";
 
 const COT = {
   ten: { ten: "Việc phát sinh", chinh: true },
@@ -210,18 +211,16 @@ function HangThem({
         />
       </O>
       <O cot={COT.giaThu}>
-        <input
+        <OSo
           value={thu}
-          onChange={(e) => setThu(e.target.value)}
-          inputMode="numeric"
+          onChange={(t) => setThu(t)}
           className="input text-right tabular-nums"
         />
       </O>
       <O cot={COT.giaTra}>
-        <input
+        <OSo
           value={tra}
-          onChange={(e) => setTra(e.target.value)}
-          inputMode="numeric"
+          onChange={(t) => setTra(t)}
           className="input text-right tabular-nums"
         />
       </O>

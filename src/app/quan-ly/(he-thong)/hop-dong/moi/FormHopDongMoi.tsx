@@ -27,6 +27,7 @@ import { KhoiDauViec, type BuoiChon } from "./KhoiDauViec";
 import { KhoiLichChup, boPhanForm, dongLichTrang, laBuoiCua, taoUid, type DongLichForm } from "./KhoiLichChup";
 import { chuanTenBuoi } from "@/lib/viecLich";
 import { ONgay } from "@/components/ONgayGio";
+import { OSo } from "@/components/OSo";
 
 /** Dòng dịch vụ trong form: thêm `uid` để lịch và đầu việc trỏ về nó — xem `DongLichForm`. */
 type DongForm = DongDichVuMoi & { uid: string };
@@ -1122,18 +1123,17 @@ export function FormHopDongMoi({
 
                 <div className="mt-3 grid gap-3 sm:grid-cols-4">
                   <O nhan="Đơn giá">
-                    <input
-                      value={d.donGia ? d.donGia.toLocaleString("vi-VN") : ""}
-                      onChange={(e) => doiDong(i, { donGia: docTien(e.target.value) ?? 0 })}
-                      inputMode="numeric"
+                    <OSo
+                      value={d.donGia || null}
+                      onChange={(_, so) => doiDong(i, { donGia: so ?? 0 })}
                       className="input tabular-nums"
                     />
                   </O>
                   <O nhan="Số lượng">
-                    <input
-                      value={String(d.soLuong)}
-                      onChange={(e) => doiDong(i, { soLuong: Number(e.target.value.replace(",", ".")) || 0 })}
-                      inputMode="decimal"
+                    <OSo
+                      thapPhan
+                      value={d.soLuong}
+                      onChange={(_, so) => doiDong(i, { soLuong: so ?? 0 })}
                       className="input tabular-nums"
                     />
                   </O>
@@ -1220,10 +1220,9 @@ export function FormHopDongMoi({
           <Hang ten="Tiền hàng" gia={thanhTien} />
           <div className="flex items-center justify-between gap-3">
             <span className="text-fg-muted">Khuyến mãi</span>
-            <input
-              value={khuyenMai ? khuyenMai.toLocaleString("vi-VN") : ""}
-              onChange={(e) => setKhuyenMai(docTien(e.target.value) ?? 0)}
-              inputMode="numeric"
+            <OSo
+              value={khuyenMai || null}
+              onChange={(_, so) => setKhuyenMai(so ?? 0)}
               aria-label="Khuyến mãi"
               className="input w-40 text-right tabular-nums"
             />
@@ -1249,12 +1248,9 @@ export function FormHopDongMoi({
           {thu.map((t, i) => (
             <div key={i} className="grid gap-3 sm:grid-cols-5">
               <O nhan="Số tiền">
-                <input
-                  value={t.soTien ? t.soTien.toLocaleString("vi-VN") : ""}
-                  onChange={(e) =>
-                    setThu((ds) => ds.map((x, j) => (i === j ? { ...x, soTien: docTien(e.target.value) ?? 0 } : x)))
-                  }
-                  inputMode="numeric"
+                <OSo
+                  value={t.soTien || null}
+                  onChange={(_, so) => setThu((ds) => ds.map((x, j) => (i === j ? { ...x, soTien: so ?? 0 } : x)))}
                   className="input tabular-nums"
                 />
               </O>

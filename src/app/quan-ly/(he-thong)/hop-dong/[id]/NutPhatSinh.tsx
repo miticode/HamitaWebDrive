@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { tien } from "@/lib/constants";
 import { themPhatSinhAction, xoaPhatSinhAction } from "../../../actionsPhatSinh";
+import { OSo } from "@/components/OSo";
 
 export type LoaiPhatSinh = {
   id: string;
@@ -151,10 +152,10 @@ export function NutPhatSinh({
         </label>
         <label className="w-24">
           <span className="eyebrow">Số lượng</span>
-          <input
+          <OSo
+            thapPhan
             value={soLuong}
-            onChange={(e) => setSoLuong(e.target.value)}
-            inputMode="decimal"
+            onChange={(t) => setSoLuong(t)}
             className="input mt-1 text-right tabular-nums"
           />
         </label>

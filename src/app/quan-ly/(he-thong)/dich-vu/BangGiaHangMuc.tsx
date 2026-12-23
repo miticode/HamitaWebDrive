@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { datBangGiaAction, type DongGiaNhap } from "../../actionsDichVu";
 import { tien } from "@/lib/constants";
 import { OBuoiChup, type LoaiChon } from "./OBuoiChup";
+import { OSo, hienSo } from "@/components/OSo";
 
 /*
   BẢNG GIÁ HẠNG MỤC = ĐẦU VIỆC TỰ SINH — anh yêu cầu 20/11/2026.
@@ -213,10 +214,9 @@ export function BangGiaHangMuc({
 
               <label className="w-32">
                 <span className="eyebrow block">Tiền công</span>
-                <input
+                <OSo
                   value={d.donGia}
-                  onChange={(e) => doi(i, { donGia: e.target.value })}
-                  inputMode="numeric"
+                  onChange={(t) => doi(i, { donGia: hienSo(t) })}
                   placeholder="300.000"
                   className="input mt-1 py-1.5 text-right text-sm tabular-nums"
                 />
