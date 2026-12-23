@@ -249,7 +249,16 @@ export default async function LichPage({ searchParams }: Props) {
           thoiHan: true,
           maAppSheet: true,
           /* Gói của việc đã khai buổi chưa — xem "ĐƯỜNG 2 XẾP THEO HẠN" bên dưới. */
-          chiTiet: { select: { dichVu: { select: { _count: { select: { buoi: true } } } } } },
+          chiTiet: {
+            select: {
+              dichVu: {
+                select: {
+                  _count: { select: { buoi: true } },
+                  buoi: { select: { loaiBuoi: { select: { ten: true } } } },
+                },
+              },
+            },
+          },
           donGia: true,
           soLuong: true,
           nguoiPhuTrachMaNV: true,
@@ -326,13 +335,35 @@ export default async function LichPage({ searchParams }: Props) {
       ý ai — hạn trùng ngày buổi nào thì hiện ở buổi đó. Không trùng thì vẫn
       ẩn như luật cũ.
   */
+  /*
+    VIỆC APPSHEET VỀ BUỔI CÙNG TÊN VỚI GÓI CỦA NÓ — anh báo tiếp 23/12/2026.
+
+    Hợp đồng Ngọc Trinh - Huỳnh Đẩu: bốn việc của gói ảnh cổng (CHỤP ẢNH CỔNG,
+    Hair, Makeup, Stylist) hiện ở buổi nhà gái 26/12. AppSheet đặt hạn của
+    chúng là 26/12 — ngày ghi trên DÒNG DỊCH VỤ, không phải ngày buổi cổng — nên
+    xếp theo hạn ở trên đặt nhầm chỗ.
+
+    Gói GAC đã khai buổi của nó là "Chụp hình cổng", và hợp đồng có đúng một
+    dòng lịch tên ấy. Tên buổi vì thế là căn cứ đứng TRƯỚC hạn: gói của việc có
+    khai buổi, hợp đồng có dòng lịch cùng tên → việc về dòng đó. Nhiều dòng
+    cùng tên (gói hai ngày) thì lấy dòng trùng hạn, không có dòng nào trùng thì
+    hiện ở cả mấy dòng cùng tên. Không dòng nào cùng tên mới xét đến hạn.
+  */
+  const chuanTen = (s: string | null | undefined) =>
+    (s ?? "").normalize("NFC").trim().replace(/\s+/g, " ").toLowerCase();
   const ngayCuaHD = new Map<string, Set<string>>();
+  const lichCuaHD = new Map<string, { id: string; ngay: string | null; ten: string }[]>();
   if (hopDongIds.length) {
     for (const l of await prisma.lichChup.findMany({
-      where: { hopDongId: { in: hopDongIds }, ngay: { not: null } },
-      select: { hopDongId: true, ngay: true },
+      where: { hopDongId: { in: hopDongIds } },
+      select: { id: true, hopDongId: true, ngay: true, loai: true },
     })) {
-      if (!l.hopDongId || !l.ngay) continue;
+      if (!l.hopDongId) continue;
+      lichCuaHD.set(l.hopDongId, [
+        ...(lichCuaHD.get(l.hopDongId) ?? []),
+        { id: l.id, ngay: l.ngay, ten: chuanTen(l.loai) },
+      ]);
+      if (!l.ngay) continue;
       ngayCuaHD.set(l.hopDongId, (ngayCuaHD.get(l.hopDongId) ?? new Set()).add(l.ngay));
     }
   }
@@ -355,6 +386,15 @@ export default async function LichPage({ searchParams }: Props) {
     /* Hợp đồng đã khai buổi: việc web không buổi là hậu kỳ, cố ý để ngoài lịch. */
     const anTheoLuatCu = hdCoBuoi.has(v.hopDongId) && !tuAppSheet;
     if (anTheoLuatCu && !goiChuaKhaiBuoi) continue;
+    const tenBuoiGoi = new Set((v.chiTiet?.dichVu?.buoi ?? []).map((b) => chuanTen(b.loaiBuoi.ten)));
+    const cungTen = (lichCuaHD.get(v.hopDongId) ?? []).filter((l) => tenBuoiGoi.has(l.ten));
+    if (cungTen.length) {
+      const trungHan = cungTen.filter((l) => l.ngay && l.ngay === v.thoiHan);
+      for (const l of trungHan.length ? trungHan : cungTen) {
+        viecTheoBuoi.set(l.id, [...(viecTheoBuoi.get(l.id) ?? []), gon(v)]);
+      }
+      continue;
+    }
     if (v.thoiHan && ngayCuaHD.get(v.hopDongId)?.has(v.thoiHan)) {
       const k = `${v.hopDongId}|${v.thoiHan}`;
       viecTheoNgay.set(k, [...(viecTheoNgay.get(k) ?? []), gon(v)]);

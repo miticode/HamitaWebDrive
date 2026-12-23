@@ -39,6 +39,11 @@ export type ViecSinh = {
   thoiHan: string | null;
 };
 
+/** Tên loại buổi để so: bỏ hoa thường, khoảng trắng thừa, dạng dựng sẵn của dấu. */
+function chuanTen(s: string | null | undefined): string {
+  return (s ?? "").normalize("NFC").trim().replace(/\s+/g, " ").toLowerCase();
+}
+
 /** Số thứ tự ở đuôi mã chi tiết ("..._12" → 12). Không có thì xếp cuối. */
 function thuTuChiTiet(ma: string): number {
   const m = ma.match(/_(\d+)$/);
@@ -81,7 +86,7 @@ export async function tinhDauViecNhieu(hopDongIds: string[]): Promise<Map<string
     */
     prisma.lichChup.findMany({
       where: { hopDongId: { in: hopDongIds } },
-      select: { id: true, hopDongId: true, ngay: true },
+      select: { id: true, hopDongId: true, ngay: true, loai: true },
       orderBy: [{ taoLuc: "asc" }, { id: "asc" }],
     }),
   ]);
@@ -109,10 +114,10 @@ export async function tinhDauViecNhieu(hopDongIds: string[]): Promise<Map<string
       orderBy: { taoLuc: "asc" },
       select: { dichVuId: true, hangMuc: true, donGia: true, buoiThu: true },
     }),
-    prisma.dichVuBuoi.groupBy({
-      by: ["dichVuId"],
+    prisma.dichVuBuoi.findMany({
       where: { dichVuId: { in: dvIds } },
-      _count: { _all: true },
+      orderBy: [{ thuTu: "asc" }, { taoLuc: "asc" }],
+      select: { dichVuId: true, loaiBuoi: { select: { ten: true } } },
     }),
   ]);
   if (gia.length === 0) return ra;
@@ -123,7 +128,14 @@ export async function tinhDauViecNhieu(hopDongIds: string[]): Promise<Map<string
     a.push(g);
     giaTheoDV.set(g.dichVuId, a);
   }
-  const demBuoi = new Map(buoiCuaDV.map((b) => [b.dichVuId, b._count._all]));
+  /* Tên các buổi của gói, đúng thứ tự khai: buổi thứ k của gói là tenBuoi[k-1]. */
+  const tenBuoiTheoDV = new Map<string, string[]>();
+  for (const b of buoiCuaDV) {
+    const a = tenBuoiTheoDV.get(b.dichVuId) ?? [];
+    a.push(chuanTen(b.loaiBuoi.ten));
+    tenBuoiTheoDV.set(b.dichVuId, a);
+  }
+  const demBuoi = new Map([...tenBuoiTheoDV].map(([k, v]) => [k, v.length]));
 
   /* Số dòng lịch mà một dòng dịch vụ chiếm — y như `soBuoiCuaDong` trong form. */
   const soBuoiCuaDong = (d: (typeof chiTiet)[number]): number => {
@@ -142,12 +154,42 @@ export async function tinhDauViecNhieu(hopDongIds: string[]): Promise<Map<string
 
     const viec: ViecSinh[] = [];
     let dauLich = 0;
+    /* Dòng lịch đã có một dòng dịch vụ nhận theo tên — dòng sau không lấy lại. */
+    const daNhan = new Set<number>();
     for (const d of dong) {
       const bang = d.dichVuId ? (giaTheoDV.get(d.dichVuId) ?? []) : [];
+      /*
+        GHÉP THEO TÊN LOẠI BUỔI TRƯỚC, THEO THỨ TỰ SAU — anh báo 23/12/2026:
+        hợp đồng Ngọc Trinh - Huỳnh Đẩu có gói cưới khai buổi "nhà gái", mà
+        việc PHOTO lại gắn vào buổi "Chụp hình cổng" 08/12.
+
+        Phép dời `dauLich` chỉ đúng khi dòng lịch xếp ĐÚNG thứ tự các dòng dịch
+        vụ — đúng với hợp đồng lập trên form, sai với hợp đồng chép từ AppSheet
+        (dòng lịch bên đó tạo cùng lúc, thứ tự là ngẫu nhiên). Gói đã khai tên
+        buổi thì tên ấy là căn cứ chắc hơn: tìm dòng lịch cùng tên, ưu tiên dòng
+        trùng ngày chụp của dòng dịch vụ. Không khớp tên nào mới quay về thứ tự.
+      */
+      const tenBuoi = d.dichVuId ? (tenBuoiTheoDV.get(d.dichVuId) ?? []) : [];
+      const theoTen = new Map<number, number>();
+      tenBuoi.forEach((ten, k) => {
+        const ung = dsLich
+          .map((l, i) => ({ l, i }))
+          .filter(({ l, i }) => !daNhan.has(i) && chuanTen(l.loai) === ten);
+        const chon = ung.find(({ l }) => l.ngay && l.ngay === d.ngayChup) ?? ung[0];
+        if (chon) {
+          theoTen.set(k + 1, chon.i);
+          daNhan.add(chon.i);
+        }
+      });
       for (const g of bang) {
         const b = g.buoiThu === null ? null : dauLich + g.buoiThu - 1;
         /* Buổi trỏ ra ngoài lịch (gói khai ba buổi mà lịch mới có hai dòng) thì bỏ gắn. */
-        const i = b !== null && b >= 0 && b < dsLich.length ? b : null;
+        const i =
+          g.buoiThu !== null && theoTen.has(g.buoiThu)
+            ? theoTen.get(g.buoiThu)!
+            : b !== null && b >= 0 && b < dsLich.length
+              ? b
+              : null;
         viec.push({
           chiTietId: d.id,
           lichChupId: i === null ? null : dsLich[i].id,
