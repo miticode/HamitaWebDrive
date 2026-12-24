@@ -24,6 +24,12 @@ export type BuoiHomNay = {
   tuThem: boolean;
   tenKhach: string | null;
   hopDongId: string | null;
+  /**
+   * Người đang xem có việc ghi tên mình ở buổi này — anh yêu cầu 24/12/2026.
+   * Lịch hôm nay là của CẢ TIỆM; ngày đông sáu buổi thì phải đọc hết từng
+   * dòng mới biết mình đi buổi nào. Một dấu nhỏ trả lời ngay câu đó.
+   */
+  cuaToi?: boolean;
 };
 
 export function LichHomNay({
@@ -115,8 +121,15 @@ export function LichHomNay({
                       <span className="block truncate text-sm font-medium">
                         {b.tenKhach?.trim() || "Chưa có tên"}
                       </span>
-                      {b.loai && (
-                        <span className="block truncate text-xs text-fg-faint">{b.loai}</span>
+                      {(b.loai || b.cuaToi) && (
+                        <span className="block truncate text-xs text-fg-faint">
+                          {b.loai}
+                          {b.cuaToi && (
+                            <span className="font-medium text-[var(--accent-chu)]">
+                              {b.loai ? " · " : ""}có việc của anh chị
+                            </span>
+                          )}
+                        </span>
                       )}
                     </span>
                   </Link>

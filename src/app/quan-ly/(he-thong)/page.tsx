@@ -13,6 +13,10 @@ import { demChuaGhep } from "@/lib/ghepAlbum";
 import { khoaCuaToi } from "@/lib/hopDongMayChu";
 import { docMauTheoBuoi, mauTheoBuoi } from "@/lib/loaiBuoi";
 import { LichHomNay } from "./LichHomNay";
+import { NhacViec } from "./NhacViec";
+import { ViecSapToi } from "./ViecSapToi";
+import { congNgay, docNhacCuaToi } from "@/lib/nhacNhanVien";
+import { tienTheoNgay } from "@/lib/luong";
 import { sacCuaDuong, mucCuaDuong } from "./_ui/sac";
 import { BieuTuong } from "./BieuTuong";
 
@@ -220,6 +224,68 @@ export default async function TongQuanPage() {
   const chuaVao = !!nguoi.maNV && !cham?.gioVao;
   const chuaRa = !!cham?.gioVao && !cham.gioRa;
 
+  /*
+    PHẦN RIÊNG CỦA NGƯỜI ĐANG XEM — anh yêu cầu 24/12/2026 ("phát triển thêm
+    nhiều tính năng nữa cho nhân viên chẳng hạn như nhắc nhở").
+
+    Lượt hỏi THỨ HAI, chạy sau lượt trên: lời nhắc cần biết hôm nay đã ra ca
+    chưa, dấu "có việc của anh chị" cần danh sách buổi hôm nay. Bốn câu trong
+    lượt này vẫn chạy song song với nhau.
+  */
+  const bayNgayToi = congNgay(homNay, 7);
+  const [namNay, thangNay] = homNay.split("-").map(Number);
+  const viecSapToiWhere: Prisma.CongViecWhereInput = {
+    matBenAppSheet: null,
+    ...viecCuaToi,
+    trangThai: { not: "Đã làm" },
+    thoiHan: { gte: homNay, lte: bayNgayToi },
+  };
+  const [nhac, dsViecSapToi, soViecSapToi, viecBuoiHomNay, tienThang] = await Promise.all([
+    docNhacCuaToi({ khoa: khoaToi, homNay, gioKetThuc: caiDat.gioKetThuc, chuaRaHomNay: chuaRa }),
+    prisma.congViec.findMany({
+      where: viecSapToiWhere,
+      select: { id: true, loai: true, thoiHan: true, trangThai: true, hopDong: { select: { tenKhach: true } } },
+      orderBy: [{ thoiHan: "asc" }, { taoLuc: "asc" }],
+      take: SO_TOI_DA,
+    }),
+    prisma.congViec.count({ where: viecSapToiWhere }),
+    /*
+      Buổi nào hôm nay có việc của mình: việc gắn thẳng vào buổi, hoặc việc
+      AppSheet (không gắn buổi) cùng hợp đồng và hạn đúng hôm nay — cùng luật
+      ghép việc về buổi mà trang Lịch dùng khi hạn trùng ngày.
+    */
+    khoaToi && dsHomNay.length
+      ? prisma.congViec.findMany({
+          where: {
+            matBenAppSheet: null,
+            ...viecCuaToi,
+            OR: [
+              { lichChupId: { in: dsHomNay.map((b) => b.id) } },
+              {
+                lichChupId: null,
+                thoiHan: homNay,
+                hopDongId: { in: dsHomNay.flatMap((b) => (b.hopDongId ? [b.hopDongId] : [])) },
+              },
+            ],
+          },
+          select: { lichChupId: true, hopDongId: true },
+        })
+      : Promise.resolve([] as { lichChupId: string | null; hopDongId: string | null }[]),
+    /*
+      Tiền tạm tính tháng này — CÙNG hàm, CÙNG công thức với ô "Cộng tháng
+      này" ở trang Lương (`TienTungNgay`), để hai chỗ không bao giờ ra hai số.
+    */
+    nguoi.maNV ? tienTheoNgay(nguoi.maNV, namNay, thangNay) : Promise.resolve(null),
+  ]);
+  const buoiCuaToi = new Set(viecBuoiHomNay.flatMap((v) => (v.lichChupId ? [v.lichChupId] : [])));
+  const hopDongCuaToiHomNay = new Set(
+    viecBuoiHomNay.flatMap((v) => (!v.lichChupId && v.hopDongId ? [v.hopDongId] : [])),
+  );
+  const tongThang =
+    tienThang && tienThang.tong.tienCong !== null
+      ? tienThang.tong.tienCong + tienThang.tong.tienViec + tienThang.tong.thuong - tienThang.tong.phat
+      : null;
+
   /* Có khối nào cho cột phải không — không thì timeline chiếm trọn hàng,
      chứ không để một nửa màn hình trống bên cạnh. */
   const coCotPhai = quanTri || coHopDong;
@@ -239,7 +305,7 @@ export default async function TongQuanPage() {
       {/* ── Việc của chính người đang xem ───────────────────────────── */}
       <section className="mt-8">
         <h2 className="eyebrow">Hôm nay</h2>
-        <div className="mt-3 grid grid-cols-2 gap-3">
+        <div className={`mt-3 grid grid-cols-2 gap-3 ${tienThang ? "sm:grid-cols-3" : ""}`}>
           <The
             href="/quan-ly/cham-cong"
             nhan="Chấm công"
@@ -260,6 +326,25 @@ export default async function TongQuanPage() {
             muc={viecQuaHan > 0 ? "gap" : "yen"}
             phu="của anh chị"
           />
+          {/*
+            TIỀN THÁNG NÀY — anh yêu cầu 24/12/2026. Chỉ người có mã nhân viên
+            (tiền công ghép theo mã). Lương cứng chưa khai thì không bịa ra một
+            tổng: hiện tiền việc và nói rõ còn thiếu gì, giống trang Lương.
+          */}
+          {tienThang && (
+            <The
+              href="/quan-ly/luong"
+              nhan="Tạm tính tháng này"
+              chu={`${tien(tongThang ?? tienThang.tong.tienViec)}đ`}
+              nho
+              muc="thuong"
+              phu={
+                tongThang === null
+                  ? "tiền việc — chưa khai lương cứng"
+                  : `${tienThang.tong.ngayCong} công · ${tien(tienThang.tong.tienViec)}đ tiền việc`
+              }
+            />
+          )}
         </div>
         {/*
           Việc chưa ai nhận: câu RIÊNG, không trộn vào thẻ "của anh chị".
@@ -300,6 +385,8 @@ export default async function TongQuanPage() {
         )}
       </section>
 
+      <NhacViec nhac={nhac} />
+
       {/*
         HAI CỘT TỪ 1024px — trái là lịch hôm nay, phải là các con số.
 
@@ -307,7 +394,13 @@ export default async function TongQuanPage() {
         phải chỉ quản lý và sale mở được. Đặt thứ ít người thấy nhất ở cột
         mắt chạm trước là bày sai thứ tự quan trọng.
       */}
-      <div className={`mt-10 grid items-start gap-5 ${coCotPhai ? "lg:grid-cols-2" : ""}`}>
+      {/*
+        Người không có cột phải (nhân viên thường): lịch hôm nay và việc của
+        mình đứng CẠNH NHAU — hai câu "hôm nay tiệm đi đâu" và "tuần này tôi
+        làm gì". Người có cột phải: việc của mình xếp dưới lịch, cùng cột trái.
+      */}
+      <div className={`mt-10 grid items-start gap-5 ${coCotPhai || khoaToi ? "lg:grid-cols-2" : ""}`}>
+        <div className={`grid content-start gap-5 ${coCotPhai ? "" : "lg:contents"}`}>
         <LichHomNay
           buoi={dsHomNay.slice(0, SO_TOI_DA).map((b) => ({
             id: b.id,
@@ -317,11 +410,28 @@ export default async function TongQuanPage() {
             tuThem: b.tuThem,
             tenKhach: b.hopDong?.tenKhach ?? null,
             hopDongId: b.hopDongId,
+            cuaToi: buoiCuaToi.has(b.id) || (!!b.hopDongId && hopDongCuaToiHomNay.has(b.hopDongId)),
           }))}
           tong={dsHomNay.length}
           ngayMai={lichNgayMai}
           moHopDong={coHopDong}
         />
+        {khoaToi && (
+          <ViecSapToi
+            viec={dsViecSapToi.map((v) => ({
+              id: v.id,
+              loai: v.loai,
+              thoiHan: v.thoiHan!,
+              tenKhach: v.hopDong?.tenKhach ?? null,
+              trangThai: v.trangThai,
+            }))}
+            tong={soViecSapToi}
+            homNay={homNay}
+            ngayMai={ngayMai}
+            hrefTatCa={`/quan-ly/cong-viec?tt=sap-toi&nguoi=${encodeURIComponent(khoaToi)}`}
+          />
+        )}
+        </div>
 
         <div className="grid content-start gap-8">
         {/* ── Việc chờ quản lý quyết ──────────────────────────────────── */}
