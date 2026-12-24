@@ -20,6 +20,8 @@ export const metadata: Metadata = {
   manifest: "/quan-ly/manifest.webmanifest",
   icons: { apple: [{ url: "/icon-app-192.png", sizes: "192x192" }] },
   appleWebApp: { capable: true, title: "Hamita NV", statusBarStyle: "default" },
+  /* Thẻ cũ cho iPhone đời trước 16.4 — cùng lẽ với trang khách (`g/[slug]/page.tsx`). */
+  other: { "apple-mobile-web-app-capable": "yes" },
 };
 
 export default async function QuanLyLayout({ children }: { children: React.ReactNode }) {

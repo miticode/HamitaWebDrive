@@ -28,7 +28,35 @@ function doiKhoa(chuoi: string): Uint8Array<ArrayBuffer> {
   return byte;
 }
 
-type TrangThai = "chua-biet" | "iphone-chua-cai" | "khong-ho-tro" | "chua-bat" | "da-bat" | "bi-chan";
+type TrangThai =
+  | "chua-biet"
+  | "iphone-chua-cai"
+  | "ios-cu"
+  | "khong-ho-tro"
+  | "chua-bat"
+  | "da-bat"
+  | "bi-chan";
+
+/*
+  CÂU HƯỚNG DẪN CHO IPHONE — sửa 24/12/2026 sau khi anh báo: "điện thoại đã
+  cài app trước đó rồi thì không có nút nhận thông báo mà chỉ có hướng dẫn cài
+  app".
+
+  Vì sao xảy ra: trước 24/12 trang /quan-ly chưa có bản khai báo app (manifest)
+  lẫn thẻ "web-app". Biểu tượng thêm ra màn hình chính lúc ấy iPhone chỉ lưu như
+  một DẤU TRANG — bấm vào vẫn mở Safari thường, mà Safari thường không cho web
+  nhận thông báo. iPhone không tự nâng biểu tượng đã lưu, nên phải XOÁ biểu
+  tượng cũ rồi thêm lại. Câu cũ chỉ bảo "cài ra màn hình chính" — với người đã
+  cài rồi thì câu đó vô nghĩa.
+*/
+const HUONG_DAN_IPHONE =
+  "Máy đang mở web bằng Safari thường nên chưa nhận được thông báo. Biểu tượng Hamita trên màn hình chính thêm TRƯỚC 24/12 là biểu tượng cũ: giữ tay lên nó → Xoá. Rồi mở hamitastudio.com/quan-ly bằng Safari → nút Chia sẻ → “Thêm vào MH chính” (có ô “Mở dưới dạng ứng dụng web” thì để bật) → mở web từ biểu tượng mới và bật thông báo.";
+
+/** Số phiên bản iOS đọc từ chuỗi trình duyệt — "OS 16_3" → [16, 3]. */
+function phienBanIOS(): [number, number] | null {
+  const m = navigator.userAgent.match(/OS (\d+)[_.](\d+)/);
+  return m ? [Number(m[1]), Number(m[2])] : null;
+}
 
 function laIPhone(): boolean {
   const ua = navigator.userAgent;
@@ -58,8 +86,14 @@ export function NutThongBaoNV({ kieu }: { kieu: "gon" | "day" }) {
       if (kieu === "gon" && localStorage.getItem(KHOA_DE_SAU)) setDeSau(true);
       const du = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
       if (!du) {
-        /* iPhone chưa cài ra màn hình chính thì thiếu đúng mấy mảnh này. */
-        setTrangThai(laIPhone() && !daCaiApp() ? "iphone-chua-cai" : "khong-ho-tro");
+        /*
+          iPhone thiếu mấy mảnh này vì một trong hai lẽ: iOS dưới 16.4 (Apple
+          chưa cho web nhận thông báo), hoặc đang mở bằng Safari thường — kể cả
+          mở từ một biểu tượng CŨ (xem `HUONG_DAN_IPHONE`).
+        */
+        const pb = laIPhone() ? phienBanIOS() : null;
+        if (pb && (pb[0] < 16 || (pb[0] === 16 && pb[1] < 4))) setTrangThai("ios-cu");
+        else setTrangThai(laIPhone() && !daCaiApp() ? "iphone-chua-cai" : "khong-ho-tro");
         return;
       }
       if (Notification.permission === "denied") {
@@ -167,9 +201,13 @@ export function NutThongBaoNV({ kieu }: { kieu: "gon" | "day" }) {
           {trangThai === "iphone-chua-cai" ? (
             <>
               <span className="font-medium">Muốn nhận thông báo trên iPhone:</span>{" "}
+              <span className="text-fg-muted">{HUONG_DAN_IPHONE}</span>
+            </>
+          ) : trangThai === "ios-cu" ? (
+            <>
+              <span className="font-medium">iPhone này chưa nhận được thông báo:</span>{" "}
               <span className="text-fg-muted">
-                bấm nút Chia sẻ của Safari → &ldquo;Thêm vào MH chính&rdquo;, rồi mở web từ biểu tượng
-                Hamita NV mới có.
+                Apple chỉ cho web gửi thông báo từ iOS 16.4. Vào Cài đặt → Cài đặt chung → Cập nhật phần mềm.
               </span>
             </>
           ) : (
@@ -212,8 +250,9 @@ export function NutThongBaoNV({ kieu }: { kieu: "gon" | "day" }) {
         {trangThai === "chua-bat" && "Máy này chưa nhận thông báo. Bật lên để biết ngay khi được giao việc, khi đơn từ được duyệt."}
         {trangThai === "bi-chan" &&
           "Máy đang CHẶN thông báo của trang này — mở cài đặt của trình duyệt (biểu tượng ổ khoá cạnh địa chỉ web) và cho phép thông báo, rồi tải lại trang."}
-        {trangThai === "iphone-chua-cai" &&
-          "Trên iPhone phải cài web ra màn hình chính trước: Safari → nút Chia sẻ → “Thêm vào MH chính”, rồi mở từ biểu tượng Hamita NV và bật ở đây."}
+        {trangThai === "iphone-chua-cai" && HUONG_DAN_IPHONE}
+        {trangThai === "ios-cu" &&
+          "Apple chỉ cho web gửi thông báo từ iOS 16.4 trở lên. Cập nhật iPhone (Cài đặt → Cài đặt chung → Cập nhật phần mềm) rồi mở lại trang này."}
         {trangThai === "khong-ho-tro" && "Trình duyệt này không nhận được thông báo đẩy. Dùng Chrome trên Android, hoặc Safari trên iPhone đã cài ra màn hình chính."}
       </p>
       <div className="flex flex-wrap items-center gap-2">
