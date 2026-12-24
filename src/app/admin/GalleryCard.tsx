@@ -161,7 +161,6 @@ export function GalleryCard({
   soMayChoTin,
   baoTinLuc,
   buocHopDong,
-  ngayCuoiHopDong,
   duocXoa,
   boMa,
 }: {
@@ -182,8 +181,6 @@ export function GalleryCard({
    * Quyết có hiện nút "Đã gửi in" — xem `GUI_IN_HIEN_O`.
    */
   buocHopDong?: number | null;
-  /** Ngày buổi chụp cuối của hợp đồng — xem `hanLayDaXong`. */
-  ngayCuoiHopDong?: string | null;
   /* Duoc xoa album khong: quan ly hoac nguoi phong Media (anh chot 28/09/2026,
      xem quyenXoaAlbum). Tach khoi `quanLy` vi hai quyen nay khong con la mot;
      may chu van kiem lai, day chi de do bay nut vo ich. */
@@ -343,7 +340,7 @@ export function GalleryCard({
               */
               const han = m.hanLay;
               /* Hình in đã về / đã giao thì hạn xong, thôi đếm trễ — xem `hanLayDaXong`. */
-              const hanXong = han !== null ? hanLayDaXong(buocHopDong, m.xongLuc, ngayCuoiHopDong) : null;
+              const hanXong = han !== null ? hanLayDaXong(buocHopDong, m.tenMuc) : null;
               const treHan = han !== null && !hanXong && soNgayToiHan(han) < 0;
 
               return (

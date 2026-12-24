@@ -15,6 +15,7 @@ import { nhanhCuaBuoc, nhanhCuaBuoi } from "@/lib/nhanhBuoi";
 import { hopDongChoThaoTac } from "@/lib/albumChung";
 import { capNhatBuocTuDauBuoi } from "@/lib/trangThaiBuoi";
 import { ngayVN } from "@/lib/hopDongChung";
+import { homNayStudio } from "@/lib/constants";
 import { tachLink } from "@/lib/guiIn";
 import { doiBuocAlbum, type KetQuaDoiBuoc } from "@/lib/doiBuocAlbum";
 
@@ -196,15 +197,29 @@ async function danhDauGuiAnhGocTheoBuoi(
   if (nhanh === null || laLuotGuiHoanThien(hd.buoc)) return null;
 
   const cungNhanh = hd.lich.filter((l) => nhanhCuaBuoi(l.loai) === nhanh);
-  /* Hợp đồng không có buổi nào thuộc nhánh này thì không có gì để tick. */
-  if (cungNhanh.length === 0) return null;
+  const giuNguyen = { giuBuoc: { tenKhach: hd.tenKhach, buoc: hd.trangThai ?? "chưa gõ bước" } };
+  /*
+    Hợp đồng không có buổi nào thuộc nhánh này thì không có gì để tick.
 
-  const chuaDanhDau = cungNhanh.filter((l) => l.daGuiAnhGoc === null);
+    NHÁNH TIỆC THÌ GIỮ NGUYÊN BƯỚC, không rơi về đường cũ — anh báo 25/12/2026.
+    Khánh Huy - Mộng Chinh đang "10. Chờ ngày tiệc" (tiệc 23–24/1/2027, lịch chưa
+    có buổi tiệc nào), Minh Trí bấm gửi tin ảnh CỔNG ngày 16/12 là đường cũ đẩy
+    thẳng lên "13. Đã gửi ảnh gốc tiệc" — trong khi tiệc chưa diễn ra. Không có
+    buổi tiệc trên lịch thì không có ảnh gốc tiệc nào để gửi. Nhánh chụp vẫn đi
+    đường cũ như anh chốt (bước 2/3 bấm gửi ảnh gốc thì ra 4).
+  */
+  if (cungNhanh.length === 0) return nhanh === "tiec" ? giuNguyen : null;
+
+  /*
+    Buổi CHƯA TỚI NGÀY thì chưa có ảnh gốc — không được tick nó (25/12/2026).
+    Không có dòng này thì nhà còn đúng một buổi tiệc tháng sau, bấm gửi tin ảnh
+    cổng hôm nay là buổi tiệc bị đánh dấu "đã gửi ảnh gốc" và hợp đồng lên 13.
+  */
+  const homNay = homNayStudio();
+  const chuaDanhDau = cungNhanh.filter((l) => l.daGuiAnhGoc === null && (!l.ngay || l.ngay <= homNay));
   const veLai = [`/admin/${album.slug}`, "/quan-ly/hop-dong", `/quan-ly/hop-dong/${hd.id}`];
 
-  if (chuaDanhDau.length === 0) {
-    return { giuBuoc: { tenKhach: hd.tenKhach, buoc: hd.trangThai ?? "chưa gõ bước" } };
-  }
+  if (chuaDanhDau.length === 0) return giuNguyen;
   if (chuaDanhDau.length > 1) {
     return { canTickBuoi: { tenKhach: hd.tenKhach, soBuoi: chuaDanhDau.length, hopDongId: hd.id } };
   }

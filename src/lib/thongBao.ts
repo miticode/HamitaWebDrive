@@ -101,19 +101,7 @@ export async function docThongBao(): Promise<ThongBao[]> {
     prisma.gallery.findMany({
       orderBy: { createdAt: "desc" },
       /* Bước hợp đồng — để thôi nhắc hạn lấy hình khi hình in đã về (`hanLayDaXong`). */
-      include: {
-        hopDong: {
-          select: {
-            buoc: true,
-            lich: {
-              where: { matBenAppSheet: null, ngay: { not: null } },
-              select: { ngay: true },
-              orderBy: { ngay: "desc" },
-              take: 1,
-            },
-          },
-        },
-      },
+      include: { hopDong: { select: { buoc: true } } },
     }),
     prisma.selectionList.findMany(),
     prisma.selection.findMany({
@@ -355,7 +343,7 @@ export async function docThongBao(): Promise<ThongBao[]> {
     */
     for (const m of xongCuaNo) {
       if (!m.hanLay) continue;
-      if (hanLayDaXong(g.hopDong?.buoc, m.xongLuc, g.hopDong?.lich[0]?.ngay)) continue;
+      if (hanLayDaXong(g.hopDong?.buoc, m.tenMuc)) continue;
       if (lanGuiIn.some((t) => t > m.xongLuc.getTime())) continue;
       const ngayHan = ngayStudio(m.hanLay);
       const n = soNgayToiHan(ngayHan);
