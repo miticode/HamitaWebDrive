@@ -267,7 +267,12 @@ export default async function TongQuanPage() {
         */}
         {viecChuaAiNhan > 0 && (
           <p className="mt-3 text-sm text-fg-muted">
-            <Link href="/quan-ly/cong-viec" className="text-accent underline underline-offset-2">
+            {/*
+              `?viec=1` mở thẳng BẢNG đầu việc. Thiếu nó thì trang Đầu việc
+              dừng ở màn chọn hai thẻ hậu kỳ (anh chốt 26/11) — anh báo
+              24/12/2026: bấm "596 đầu việc" mà không thấy việc nào để nhận.
+            */}
+            <Link href="/quan-ly/cong-viec?viec=1" className="text-accent underline underline-offset-2">
               {viecChuaAiNhan} đầu việc
             </Link>{" "}
             chưa giao cho ai — ai rảnh thì nhận.

@@ -71,7 +71,20 @@ export default async function CongViecPage({ searchParams }: Props) {
   const nguoi = await batBuocDangNhap();
   const quanTri = laQuanTri(nguoi);
   const sp = await searchParams;
-  const loc = quanTri ? (sp.nguoi ?? "") : "";
+  /*
+    Người thường chỉ được lọc về CHÍNH MÌNH — anh báo 24/12/2026 (soát tài
+    khoản nhân viên): thẻ "Việc quá hạn 1 — của anh chị" ở Tổng quan dẫn tới
+    `?tt=qua-han&nguoi=<mã mình>`, nhưng trang bỏ qua `nguoi` với người thường
+    nên mở ra 235 dòng, việc của mình chìm giữa việc chưa giao. Lọc về mình chỉ
+    THU HẸP thứ họ vốn được thấy, nên không mở thêm gì (nguyên tắc 55 vẫn giữ
+    nhờ `theoNguoi` bên dưới). Mã người khác thì vẫn bỏ qua như cũ.
+  */
+  const khoaCuaMinh = khoaCuaToi(nguoi);
+  const loc = quanTri
+    ? (sp.nguoi ?? "")
+    : khoaCuaMinh && sp.nguoi?.toLowerCase() === khoaCuaMinh.toLowerCase()
+      ? khoaCuaMinh
+      : "";
 
   /*
     Ai thấy việc của ai (anh chốt 21/09/2026).
@@ -90,7 +103,7 @@ export default async function CongViecPage({ searchParams }: Props) {
   */
   const prismaChon = getPrisma();
   /* Mã nhân viên, hoặc tên đăng nhập với học viên chưa có mã — xem `khoaNguoi`. */
-  const khoaToi = khoaCuaToi(nguoi);
+  const khoaToi = khoaCuaMinh;
   const chuaGiao: Prisma.CongViecWhereInput[] = [
     { nguoiPhuTrachMaNV: null },
     { nguoiPhuTrachMaNV: "" },
@@ -364,7 +377,17 @@ export default async function CongViecPage({ searchParams }: Props) {
       <BangDongBo quanTri={quanTri} />
       {!quanTri && (
         <p className="mt-3 text-sm text-fg-muted">
-          Đang hiện việc ghi tên anh chị và những việc chưa giao cho ai.
+          {loc ? (
+            <>
+              Đang hiện riêng việc ghi tên anh chị.{" "}
+              {/* Lối ra khỏi bộ lọc — người thường không có chip "Mọi người". */}
+              <Link href={link({ nguoi: "" })} className="text-accent underline underline-offset-2">
+                Xem cả việc chưa giao
+              </Link>
+            </>
+          ) : (
+            "Đang hiện việc ghi tên anh chị và những việc chưa giao cho ai."
+          )}
         </p>
       )}
 
