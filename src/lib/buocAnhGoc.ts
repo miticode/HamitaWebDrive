@@ -213,6 +213,25 @@ export function buocSauKhiNhanHinhIn(buoc: number | null | undefined): number | 
  *    8  "Đã nhận hình in"       →  9  "Hoàn thành"
  *   17  "Đã nhận hình in tiệc"  → 18  "Hoàn thành ngày tiệc"
  */
+/**
+ * HẠN LẤY HÌNH ĐÃ ĐƯỢC ĐÁP CHƯA — theo bước hợp đồng. Anh hỏi 25/12/2026: hợp
+ * đồng Cúc Phương - Tấn Phát đã "8. Đã nhận hình in" mà thẻ album vẫn đỏ
+ * "trễ 41 ngày". Hạn lấy hình (nguyên tắc 66) là ngày khách cần CẦM HÌNH IN;
+ * hình đã về tiệm hay đã giao rồi thì hạn ấy xong, không còn gì để trễ.
+ *
+ *    8 / 17  "Đã nhận hình in (tiệc)"  → "đã có hình in"
+ *    9 / 18  "Hoàn thành (ngày tiệc)"  → "đã giao"
+ *
+ * Bước 10–12 (chờ tiệc) KHÔNG tính: hợp đồng chỉ có tiệc vào thẳng bước 10 mà
+ * chưa in gì, coi là xong thì giấu mất một nhà trễ thật. Album chưa gắn hợp
+ * đồng thì trả null — vẫn đếm hạn như cũ, vì web không biết đã giao chưa.
+ */
+export function hanLayDaXong(buoc: number | null | undefined): string | null {
+  if (buoc === 8 || buoc === 17) return "đã có hình in";
+  if (buoc === 9 || buoc === 18) return "đã giao";
+  return null;
+}
+
 export function buocSauKhiGiaoKhach(buoc: number | null | undefined): number | null {
   if (buoc === 8) return 9;
   if (buoc === 17) return 18;

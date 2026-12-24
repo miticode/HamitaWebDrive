@@ -2,6 +2,7 @@
 
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { boDau as bo_dau, soNgayToiHan } from "@/lib/constants";
+import { hanLayDaXong } from "@/lib/buocAnhGoc";
 import { MA_ALBUM, type MaAlbum } from "@/lib/maAlbum";
 import { bienMa } from "@/lib/sacMaAlbum";
 import type { BiaMuc, Gallery, GoiMuc, ListCount, MucXong } from "@/lib/store";
@@ -122,7 +123,9 @@ const HAN_LOC: { key: HanLoc; ten: string; cham: string }[] = [
  * Một album nhiều thư mục có thể mang nhiều hạn — lấy cái gần nhất, vì đó là
  * mốc phải chạy theo. Bày mốc xa hơn ra là tự ru ngủ (cùng lẽ với trang Hậu kỳ).
  */
-function hanCua(g: Gallery, mucXong: MucXong[]): string | null {
+/* Hợp đồng đã nhận hình in / đã giao thì hạn coi như xong — không rơi vào nút "Trễ hạn". */
+function hanCua(g: Gallery, mucXong: MucXong[], buoc: number | null | undefined): string | null {
+  if (hanLayDaXong(buoc)) return null;
   const ds = mucXong
     .filter((m) => m.galleryId === g.id && m.hanLay)
     .map((m) => m.hanLay as string)
@@ -252,10 +255,10 @@ export function AlbumList({
           canSua: coCanSua(g, mucXong),
           maXong,
           maCanSua,
-          han: hanCua(g, mucXong),
+          han: hanCua(g, mucXong, buocHopDong?.[g.id]),
         };
       }),
-    [galleries, mucXong, khoaMa],
+    [galleries, mucXong, khoaMa, buocHopDong],
   );
 
   /*

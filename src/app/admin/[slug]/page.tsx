@@ -15,6 +15,7 @@ import { goiYHopDong, hopDongCuaAlbum, type HopDongGon } from "@/lib/noiAlbum";
 import { layNguoiDung, xemHopDong } from "@/lib/phienNhanVien";
 import { moiHopDongCuaAlbum } from "@/lib/albumChung";
 import { tachTrangThai } from "@/lib/hopDongChung";
+import { hanLayDaXong } from "@/lib/buocAnhGoc";
 import { getPrisma } from "@/lib/db";
 import { NutDoiTong } from "../NutDoiTong";
 import { ExportButton, NutChep } from "./ExportButton";
@@ -300,6 +301,20 @@ export default async function ResultsPage({ params }: Props) {
                     {(() => {
                       const han = hanTheoMuc.get(album);
                       if (!han) return null;
+                      /* Hình in đã về / đã giao thì thôi báo trễ — xem `hanLayDaXong`. */
+                      const xong = hanLayDaXong(
+                        hopDong?.trangThai ? tachTrangThai(hopDong.trangThai).buoc : null,
+                      );
+                      if (xong) {
+                        return (
+                          <span
+                            title={`Khách cần lấy hình ngày ${ngayVietTat(han)}`}
+                            className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-800"
+                          >
+                            cần lấy {ngayVietTat(han)} · {xong}
+                          </span>
+                        );
+                      }
                       const tre = soNgayToiHan(han) < 0;
                       return (
                         <span

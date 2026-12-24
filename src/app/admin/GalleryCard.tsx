@@ -21,7 +21,7 @@ import { MenuThe, MucMenuLink } from "./MenuThe";
 import { NutLamMoi } from "./NutLamMoi";
 import { NutGuiThongBao } from "./NutGuiThongBao";
 import { NutGuiIn } from "./NutGuiIn";
-import { GUI_IN_HIEN_O } from "@/lib/buocAnhGoc";
+import { GUI_IN_HIEN_O, hanLayDaXong } from "@/lib/buocAnhGoc";
 import { NutDaSuaXong } from "./NutDaSuaXong";
 import { XoaAlbumDialog } from "./XoaAlbumDialog";
 import { duongDanAnh } from "@/lib/anhXem";
@@ -339,7 +339,9 @@ export function GalleryCard({
                 20" van con hieu luc het ngay 20.
               */
               const han = m.hanLay;
-              const treHan = han !== null && soNgayToiHan(han) < 0;
+              /* Hình in đã về / đã giao thì hạn xong, thôi đếm trễ — xem `hanLayDaXong`. */
+              const hanXong = han !== null ? hanLayDaXong(buocHopDong) : null;
+              const treHan = han !== null && !hanXong && soNgayToiHan(han) < 0;
 
               return (
                 <span
@@ -356,7 +358,7 @@ export function GalleryCard({
                   })}${
                     han
                       ? ` · khách cần lấy hình ngày ${ngayVietTat(han)}${
-                          treHan ? " (đã quá hạn)" : ""
+                          hanXong ? ` (hợp đồng ${hanXong})` : treHan ? " (đã quá hạn)" : ""
                         }`
                       : ""
                   }`}
@@ -391,7 +393,7 @@ export function GalleryCard({
                   */}
                   {han !== null && (
                     <span className="shrink-0 border-l border-white/30 pl-1.5 tabular-nums">
-                      {chuConLai(han)}
+                      {hanXong ?? chuConLai(han)}
                     </span>
                   )}
                 </span>

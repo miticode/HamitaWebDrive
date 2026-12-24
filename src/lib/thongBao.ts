@@ -1,6 +1,7 @@
 import { getPrisma } from "@/lib/db";
 import { laMucHoanThien, ngayStudio, ngayVietTat, soNgayToiHan } from "@/lib/constants";
 import { goiCuaMucTheoTen, tinhTienIn } from "@/lib/anhIn";
+import { hanLayDaXong } from "@/lib/buocAnhGoc";
 
 /**
  * Những việc STUDIO phải tự làm, gom vào một chỗ trên trang quản lý album
@@ -97,7 +98,11 @@ export async function docThongBao(): Promise<ThongBao[]> {
   const nay = Date.now();
 
   const [galleries, lists, selections, mucXong, goiMuc, guiIn, daDoc] = await Promise.all([
-    prisma.gallery.findMany({ orderBy: { createdAt: "desc" } }),
+    prisma.gallery.findMany({
+      orderBy: { createdAt: "desc" },
+      /* Bước hợp đồng — để thôi nhắc hạn lấy hình khi hình in đã về (`hanLayDaXong`). */
+      include: { hopDong: { select: { buoc: true } } },
+    }),
     prisma.selectionList.findMany(),
     prisma.selection.findMany({
       /* `albumName` là TÊN THƯ MỤC chứa tấm ảnh — cần để tính theo từng thư mục. */
@@ -338,6 +343,7 @@ export async function docThongBao(): Promise<ThongBao[]> {
     */
     for (const m of xongCuaNo) {
       if (!m.hanLay) continue;
+      if (hanLayDaXong(g.hopDong?.buoc)) continue;
       if (lanGuiIn.some((t) => t > m.xongLuc.getTime())) continue;
       const ngayHan = ngayStudio(m.hanLay);
       const n = soNgayToiHan(ngayHan);
