@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { getPrisma } from "@/lib/db";
 import { quyenAlbum } from "@/lib/quyenAlbum";
-import { layNguoiDung } from "@/lib/phienNhanVien";
+import { layNguoiDung, xemHopDong } from "@/lib/phienNhanVien";
 import { ghiNhatKy } from "@/lib/nhatKy";
 import { timHopDong, type HopDongGon } from "@/lib/noiAlbum";
 import {
@@ -28,7 +28,9 @@ import { doiBuocAlbum, type KetQuaDoiBuoc } from "@/lib/doiBuocAlbum";
 
 export async function timHopDongAction(q: string): Promise<HopDongGon[]> {
   if (!(await quyenAlbum())) return [];
-  return timHopDong(q);
+  const ds = await timHopDong(q);
+  /* Số còn nợ chỉ cho người xem được hợp đồng đầy đủ — cùng lẽ `XemChoNhanVien` (24/12/2026). */
+  return xemHopDong(await layNguoiDung()) ? ds : ds.map((h) => ({ ...h, conLai: 0 }));
 }
 
 export async function ganHopDongAction(

@@ -36,20 +36,15 @@ export function LichHomNay({
   buoi,
   tong,
   ngayMai,
-  moHopDong,
 }: {
   buoi: BuoiHomNay[];
   /** Tổng số buổi hôm nay — có thể lớn hơn `buoi.length` vì đã cắt bớt. */
   tong: number;
+  /*
+    Bấm buổi là mở hợp đồng, cho MỌI người (24/12/2026): nhân viên không xem
+    được bản đầy đủ thì trang hợp đồng tự đưa bản không tiền — `XemChoNhanVien`.
+  */
   ngayMai: number;
-  /**
-   * Người này có được mở hợp đồng không (`xemHopDong`). Nhân viên thường thì
-   * KHÔNG — anh báo 24/12/2026: tài khoản Lê Huỳnh Minh Trí bấm buổi "Hồng thơ
-   * - Đức thịnh" thì bị trang hợp đồng đá về Tổng quan, trông như web hỏng.
-   * Trang Lịch đã chặn đúng chuyện này từ trước (`moHopDong` ở `lich/page.tsx`);
-   * khối này quên làm theo.
-   */
-  moHopDong: boolean;
 }) {
   /*
     CỘT GIỜ CHỈ HIỆN KHI NGÀY ĐÓ CÓ AI KHAI GIỜ.
@@ -96,7 +91,7 @@ export function LichHomNay({
                       không được xem hợp đồng cũng về trang Lịch — ở đó có đủ
                       buổi, giờ và việc của họ.
                     */
-                    href={moHopDong && b.hopDongId ? `/quan-ly/hop-dong/${b.hopDongId}` : "/quan-ly/lich"}
+                    href={b.hopDongId ? `/quan-ly/hop-dong/${b.hopDongId}` : "/quan-ly/lich"}
                     className="flex items-start gap-3 rounded-md px-1 py-2 transition hover:bg-bg-soft"
                   >
                     {/*

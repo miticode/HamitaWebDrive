@@ -417,7 +417,6 @@ export default async function TongQuanPage() {
           }))}
           tong={dsHomNay.length}
           ngayMai={lichNgayMai}
-          moHopDong={coHopDong}
         />
         {khoaToi && (
           <ViecSapToi

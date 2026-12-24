@@ -2,7 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getPrisma } from "@/lib/db";
 import { MUI_GIO, tien } from "@/lib/constants";
-import { batBuocDangNhap, batBuocQuyen, laQuanTri, lapHopDong, xemHopDong } from "@/lib/phienNhanVien";
+import { batBuocDangNhap, laQuanTri, lapHopDong, xemHopDong } from "@/lib/phienNhanVien";
+import { XemChoNhanVien } from "./XemChoNhanVien";
 import { TEN_LOAI, laLoaiDichVu } from "@/lib/dichVuChung";
 import { ngayVN } from "@/lib/hopDongChung";
 import { buoiConSauKhiXong } from "@/lib/trangThaiBuoi";
@@ -59,12 +60,17 @@ function homNay(): string {
 
 /** Một hợp đồng: khách, tiền, từng dòng dịch vụ, từng phiếu thu. Chỉ xem — xem BangDongBo. */
 export default async function ChiTietHopDongPage({ params }: Props) {
-  // Hợp đồng dính tiền và công nợ cả tiệm: chỉ quản lý và sale (anh chốt 21/09/2026).
+  // Hợp đồng dính tiền và công nợ cả tiệm: bản đầy đủ chỉ quản lý và sale (anh chốt 21/09/2026).
   const nguoi = await batBuocDangNhap();
-  batBuocQuyen(xemHopDong(nguoi));
+  const { id } = await params;
+  /*
+    Nhân viên khác thì xem BẢN KHÔNG TIỀN (anh yêu cầu 24/12/2026) thay vì bị
+    đá về Tổng quan — xem `XemChoNhanVien`. Rẽ TRƯỚC mọi câu hỏi database của
+    bản đầy đủ, để không ô tiền nào được đọc ra cho người này.
+  */
+  if (!xemHopDong(nguoi)) return <XemChoNhanVien id={id} nguoi={nguoi} />;
   const duocSua = lapHopDong(nguoi);
   const quanTri = laQuanTri(nguoi);
-  const { id } = await params;
   const prisma = getPrisma();
 
   const [hd, bangTen, album, cacBuoc, loaiBuoi, boMa, dsLyDo, dsNhanVien, loaiPhatSinh] =

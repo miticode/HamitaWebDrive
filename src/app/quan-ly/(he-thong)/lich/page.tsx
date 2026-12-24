@@ -76,9 +76,9 @@ function doiThang(t: string, buoc: number): string {
 export default async function LichPage({ searchParams }: Props) {
   const nguoi = await batBuocDangNhap();
   /*
-    Lịch thì CẢ TIỆM xem được (anh chốt 21/09/2026), nhưng tên khách chỉ là
-    LIÊN KẾT sang hợp đồng với người được xem hợp đồng. Để link cho người khác
-    thì bấm vào bị đá về Tổng quan — trông như web hỏng.
+    Lịch thì CẢ TIỆM xem được (anh chốt 21/09/2026). Tên khách là liên kết
+    sang hợp đồng cho MỌI người từ 24/12/2026 — nhân viên mở ra bản không tiền
+    (`XemChoNhanVien`). `moHopDong` nay chỉ còn để mời "Lập hợp đồng".
   */
   const moHopDong = xemHopDong(nguoi);
   const sp = await searchParams;
@@ -575,16 +575,12 @@ export default async function LichPage({ searchParams }: Props) {
                   {l.loai ?? "—"}
                 </span>
                 {l.hopDong ? (
-                  moHopDong ? (
-                    <Link
-                      href={`/quan-ly/hop-dong/${l.hopDong.id}`}
-                      className="font-medium hover:text-accent"
-                    >
-                      {l.hopDong.tenKhach}
-                    </Link>
-                  ) : (
-                    <span className="font-medium">{l.hopDong.tenKhach}</span>
-                  )
+                  <Link
+                    href={`/quan-ly/hop-dong/${l.hopDong.id}`}
+                    className="font-medium hover:text-accent"
+                  >
+                    {l.hopDong.tenKhach}
+                  </Link>
                 ) : (
                   <span className="text-fg-faint">chưa nối hợp đồng</span>
                 )}
@@ -669,13 +665,9 @@ export default async function LichPage({ searchParams }: Props) {
             <O cot={COT.khach}>
               {l.hopDong ? (
                 <TenKhach ten={l.hopDong.tenKhach}>
-                  {moHopDong ? (
-                    <Link href={`/quan-ly/hop-dong/${l.hopDong.id}`} className="font-medium hover:text-accent">
-                      {l.hopDong.tenKhach}
-                    </Link>
-                  ) : (
-                    <span className="font-medium">{l.hopDong.tenKhach}</span>
-                  )}
+                  <Link href={`/quan-ly/hop-dong/${l.hopDong.id}`} className="font-medium hover:text-accent">
+                    {l.hopDong.tenKhach}
+                  </Link>
                   {l.ghiChu && <span className="block text-xs text-fg-muted">{l.ghiChu}</span>}
                 </TenKhach>
               ) : (

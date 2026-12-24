@@ -341,13 +341,9 @@ export function LuoiLich({
                         {l.tuThem ? (
                           <span className="font-medium">{l.tieuDe ?? "Việc của tiệm"}</span>
                         ) : l.hopDongId && l.tenKhach ? (
-                          moHopDong ? (
-                            <Link href={`/quan-ly/hop-dong/${l.hopDongId}`} className="font-medium hover:text-accent">
-                              {l.tenKhach}
-                            </Link>
-                          ) : (
-                            <span className="font-medium">{l.tenKhach}</span>
-                          )
+                          <Link href={`/quan-ly/hop-dong/${l.hopDongId}`} className="font-medium hover:text-accent">
+                            {l.tenKhach}
+                          </Link>
                         ) : (
                           <span className="text-fg-muted">Không gắn hợp đồng</span>
                         )}

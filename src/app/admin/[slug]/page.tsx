@@ -11,7 +11,8 @@ import {
 } from "@/lib/store";
 import { maSoFile } from "@/lib/anhIn";
 import { chuConLai, lucGon, ngayVietTat, soNgayToiHan } from "@/lib/constants";
-import { goiYHopDong, hopDongCuaAlbum } from "@/lib/noiAlbum";
+import { goiYHopDong, hopDongCuaAlbum, type HopDongGon } from "@/lib/noiAlbum";
+import { layNguoiDung, xemHopDong } from "@/lib/phienNhanVien";
 import { moiHopDongCuaAlbum } from "@/lib/albumChung";
 import { tachTrangThai } from "@/lib/hopDongChung";
 import { getPrisma } from "@/lib/db";
@@ -89,7 +90,16 @@ export default async function ResultsPage({ params }: Props) {
     Chỉ đi tìm gợi ý khi CHƯA gắn hợp đồng: việc đó quét cả bảng hợp đồng để so
     tên, không có lý do làm lại mỗi lần mở một album đã gắn rồi.
   */
-  const goiY = hopDong ? [] : await goiYHopDong(gallery.clientName ?? gallery.title);
+  const goiYDu = hopDong ? [] : await goiYHopDong(gallery.clientName ?? gallery.title);
+  /*
+    SỐ CÒN NỢ CHỈ CHO NGƯỜI XEM ĐƯỢC HỢP ĐỒNG ĐẦY ĐỦ — anh yêu cầu 24/12/2026
+    (nhân viên được xem gói, không được biết tiền). Xoá ở máy chủ chứ không
+    chỉ giấu ở `GanHopDong`, để con số không nằm trong dữ liệu gửi xuống máy.
+  */
+  const xemTien = xemHopDong(await layNguoiDung());
+  const boTien = (h: HopDongGon): HopDongGon => (xemTien ? h : { ...h, conLai: 0 });
+  const goiY = goiYDu.map(boTien);
+  const hopDongHien = hopDong ? boTien(hopDong) : null;
 
   /*
     Mọi hợp đồng dùng chung album, trừ cái đã hiện ở khối gắn ngay trên.
@@ -148,7 +158,7 @@ export default async function ResultsPage({ params }: Props) {
         )}
       </div>
 
-      <GanHopDong galleryId={gallery.id} dangGan={hopDong} goiY={goiY} />
+      <GanHopDong galleryId={gallery.id} dangGan={hopDongHien} goiY={goiY} />
 
       {/*
         CÁC HỢP ĐỒNG KHÁC DÙNG CHUNG ALBUM NÀY — anh chốt 27/11/2026.
