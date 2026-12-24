@@ -132,14 +132,34 @@ export default async function AdminPage() {
     hiện chỉ có năm dòng.
   */
   const buocHopDong: Record<string, number> = {};
+  /* Ngày buổi chụp CUỐI của hợp đồng (thường là ngày tiệc) — để biết thư mục
+     nào thuộc phần chụp đã xong khi hợp đồng sang nhánh tiệc (`hanLayDaXong`). */
+  const ngayCuoiHopDong: Record<string, string> = {};
   if (!onJsonStore) {
     const nho = await getPrisma()
       .gallery.findMany({
         where: { hopDongId: { not: null }, hopDong: { buoc: { not: null } } },
-        select: { id: true, hopDong: { select: { buoc: true } } },
+        select: {
+          id: true,
+          hopDong: {
+            select: {
+              buoc: true,
+              lich: {
+                where: { matBenAppSheet: null, ngay: { not: null } },
+                select: { ngay: true },
+                orderBy: { ngay: "desc" },
+                take: 1,
+              },
+            },
+          },
+        },
       })
       .catch(() => []);
-    for (const g of nho) if (g.hopDong?.buoc != null) buocHopDong[g.id] = g.hopDong.buoc;
+    for (const g of nho) {
+      if (g.hopDong?.buoc != null) buocHopDong[g.id] = g.hopDong.buoc;
+      const ngay = g.hopDong?.lich[0]?.ngay;
+      if (ngay) ngayCuoiHopDong[g.id] = ngay;
+    }
   }
 
   const baoTinLuc: Record<string, string> = {};
@@ -318,6 +338,7 @@ export default async function AdminPage() {
               soMayChoTin={soMayChoTin}
               baoTinLuc={baoTinLuc}
               buocHopDong={buocHopDong}
+              ngayCuoiHopDong={ngayCuoiHopDong}
               duocXoa={duocXoa}
               thongBao={<ThongBao tin={tinThongBao} />}
               heThong={

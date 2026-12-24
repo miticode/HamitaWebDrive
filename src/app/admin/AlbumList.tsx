@@ -124,10 +124,14 @@ const HAN_LOC: { key: HanLoc; ten: string; cham: string }[] = [
  * mốc phải chạy theo. Bày mốc xa hơn ra là tự ru ngủ (cùng lẽ với trang Hậu kỳ).
  */
 /* Hợp đồng đã nhận hình in / đã giao thì hạn coi như xong — không rơi vào nút "Trễ hạn". */
-function hanCua(g: Gallery, mucXong: MucXong[], buoc: number | null | undefined): string | null {
-  if (hanLayDaXong(buoc)) return null;
+function hanCua(
+  g: Gallery,
+  mucXong: MucXong[],
+  buoc: number | null | undefined,
+  ngayCuoi: string | null | undefined,
+): string | null {
   const ds = mucXong
-    .filter((m) => m.galleryId === g.id && m.hanLay)
+    .filter((m) => m.galleryId === g.id && m.hanLay && !hanLayDaXong(buoc, m.xongLuc, ngayCuoi))
     .map((m) => m.hanLay as string)
     .sort();
   return ds[0] ?? null;
@@ -172,6 +176,7 @@ export function AlbumList({
   soMayChoTin,
   baoTinLuc,
   buocHopDong,
+  ngayCuoiHopDong,
   thongBao,
   boMa,
   duocXoa,
@@ -197,6 +202,8 @@ export function AlbumList({
    * đồng, hoặc hợp đồng chưa gõ bước. Dùng để quyết có hiện nút "Đã gửi in".
    */
   buocHopDong?: Record<string, number>;
+  /** Ngày buổi chụp cuối của hợp đồng từng album — xem `hanLayDaXong`. */
+  ngayCuoiHopDong?: Record<string, string>;
   /**
    * Bộ mã album cho hàng nút lọc, đọc từ bảng `MaAlbum` (19/11/2026).
    * Thiếu thì dùng bộ cứng — hàng lọc không bao giờ được phép rỗng.
@@ -255,10 +262,10 @@ export function AlbumList({
           canSua: coCanSua(g, mucXong),
           maXong,
           maCanSua,
-          han: hanCua(g, mucXong, buocHopDong?.[g.id]),
+          han: hanCua(g, mucXong, buocHopDong?.[g.id], ngayCuoiHopDong?.[g.id]),
         };
       }),
-    [galleries, mucXong, khoaMa, buocHopDong],
+    [galleries, mucXong, khoaMa, buocHopDong, ngayCuoiHopDong],
   );
 
   /*
@@ -735,6 +742,7 @@ export function AlbumList({
                     soMayChoTin={soMayChoTin[g.id] ?? 0}
                     baoTinLuc={baoTinLuc[g.id] ?? null}
                     buocHopDong={buocHopDong?.[g.id] ?? null}
+                    ngayCuoiHopDong={ngayCuoiHopDong?.[g.id] ?? null}
                     duocXoa={duocXoa}
                     boMa={boMa}
                   />

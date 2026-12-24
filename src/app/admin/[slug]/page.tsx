@@ -87,6 +87,18 @@ export default async function ResultsPage({ params }: Props) {
   const hanTheoMuc = new Map(
     dsXong.filter((m) => m.hanLay).map((m) => [m.tenMuc, m.hanLay as string])
   );
+  const xongLucTheoMuc = new Map(dsXong.map((m) => [m.tenMuc, m.xongLuc]));
+  /* Buổi chụp cuối của hợp đồng — cho `hanLayDaXong` ở nhánh tiệc. */
+  const ngayCuoi =
+    hopDong && hanTheoMuc.size > 0
+      ? ((
+          await getPrisma().lichChup.findFirst({
+            where: { hopDongId: hopDong.id, matBenAppSheet: null, ngay: { not: null } },
+            select: { ngay: true },
+            orderBy: { ngay: "desc" },
+          })
+        )?.ngay ?? null)
+      : null;
   /*
     Chỉ đi tìm gợi ý khi CHƯA gắn hợp đồng: việc đó quét cả bảng hợp đồng để so
     tên, không có lý do làm lại mỗi lần mở một album đã gắn rồi.
@@ -304,6 +316,8 @@ export default async function ResultsPage({ params }: Props) {
                       /* Hình in đã về / đã giao thì thôi báo trễ — xem `hanLayDaXong`. */
                       const xong = hanLayDaXong(
                         hopDong?.trangThai ? tachTrangThai(hopDong.trangThai).buoc : null,
+                        xongLucTheoMuc.get(album),
+                        ngayCuoi,
                       );
                       if (xong) {
                         return (

@@ -1,4 +1,5 @@
 import { tachTrangThai } from "@/lib/hopDongChung";
+import { ngayStudio } from "@/lib/constants";
 
 /*
   ĐỔI BƯỚC HỢP ĐỒNG KHI STUDIO GỬI ẢNH GỐC — anh yêu cầu 19/11/2026.
@@ -222,13 +223,29 @@ export function buocSauKhiNhanHinhIn(buoc: number | null | undefined): number | 
  *    8 / 17  "Đã nhận hình in (tiệc)"  → "đã có hình in"
  *    9 / 18  "Hoàn thành (ngày tiệc)"  → "đã giao"
  *
- * Bước 10–12 (chờ tiệc) KHÔNG tính: hợp đồng chỉ có tiệc vào thẳng bước 10 mà
- * chưa in gì, coi là xong thì giấu mất một nhà trễ thật. Album chưa gắn hợp
- * đồng thì trả null — vẫn đếm hạn như cũ, vì web không biết đã giao chưa.
+ * BƯỚC 10–16 (nhánh tiệc) — anh hỏi tiếp 25/12/2026: Trung Trực - Kim Nguyên
+ * đang ở bước 13 mà thư mục "file gốc HC" (ảnh cổng prewedding) vẫn đỏ "trễ
+ * 12 ngày". Hợp đồng đã sang nhánh tiệc tức nhánh chụp đã xong, nhưng KHÔNG
+ * được coi cả bước 10–16 là xong: thư mục ảnh TIỆC đang chờ in nằm đúng ở đó.
+ *
+ * Phân hai loại bằng THỜI ĐIỂM: ảnh tiệc chỉ có SAU ngày tiệc, nên thư mục
+ * khách báo xong TRƯỚC buổi chụp cuối của hợp đồng (ngày tiệc) chắc chắn là
+ * ảnh phần chụp trước đó → "đã giao". Báo xong từ ngày tiệc trở đi thì vẫn
+ * đếm hạn như cũ. Thiếu một trong hai mốc thì không đoán.
+ *
+ * Album chưa gắn hợp đồng thì trả null — vẫn đếm hạn như cũ, vì web không
+ * biết đã giao chưa.
  */
-export function hanLayDaXong(buoc: number | null | undefined): string | null {
+export function hanLayDaXong(
+  buoc: number | null | undefined,
+  xongLuc?: string | Date | null,
+  ngayBuoiCuoi?: string | null,
+): string | null {
   if (buoc === 8 || buoc === 17) return "đã có hình in";
   if (buoc === 9 || buoc === 18) return "đã giao";
+  if (buoc != null && buoc >= 10 && buoc <= 16 && xongLuc && ngayBuoiCuoi) {
+    if (ngayStudio(new Date(xongLuc)) < ngayBuoiCuoi) return "đã giao";
+  }
   return null;
 }
 
