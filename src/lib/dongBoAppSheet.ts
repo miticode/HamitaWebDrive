@@ -988,6 +988,7 @@ export async function dongBoAppSheet(
   if (kq.dichVuThem) so["dịch vụ mới"] = kq.dichVuThem;
   if (viecTuSinh.them) so["đầu việc web tự sinh"] = viecTuSinh.them;
   if (viecTuSinh.don) so["đầu việc web tự dọn"] = viecTuSinh.don;
+  if (viecTuSinh.trung.length) so["đầu việc web trùng người, bỏ"] = viecTuSinh.trung.length;
   if (tienCongLai.length) so["hợp đồng cộng lại tiền"] = tienCongLai.length;
   const CHU = {
     khachHang: "khách",
@@ -1020,7 +1021,13 @@ export async function dongBoAppSheet(
       hanhDong: "dong-bo-appsheet",
       doiTuong: "HopDong",
       // Số trước/sau của từng hợp đồng cộng lại tiền — để tra ngược được.
-      chiTiet: { so, che, ...(tienCongLai.length ? { tienCongLai } : {}) },
+      chiTiet: {
+        so,
+        che,
+        ...(tienCongLai.length ? { tienCongLai } : {}),
+        /* Từng việc trùng đã bỏ — để tra ngược ai mất dòng nào (24/12/2026). */
+        ...(viecTuSinh.trung.length ? { viecTrungDaBo: viecTuSinh.trung } : {}),
+      },
     });
   }
   return kq;

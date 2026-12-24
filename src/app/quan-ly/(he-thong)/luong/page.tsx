@@ -164,6 +164,10 @@ export default async function LuongPage({ searchParams }: Props) {
           <>
             <NutTinhLuong nam={nam} thang={thang} daCo={!!kyLuong} />
             {!!kyLuong && <NutChotKy nam={nam} thang={thang} daChot={daChot} />}
+            {/* Xem lại từng việc trước khi chốt — anh yêu cầu 24/12/2026, xem `soatLuong.ts`. */}
+            <Link href={`/quan-ly/luong/soat?ky=${nam}-${String(thang).padStart(2, "0")}`} className="btn">
+              Soát việc trong tháng
+            </Link>
           </>
         )}
       </div>

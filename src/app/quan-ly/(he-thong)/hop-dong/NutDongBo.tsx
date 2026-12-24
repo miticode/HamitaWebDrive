@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 
 type So = { them: number; sua: number; choSua: number; giuWeb: number; trungWeb: number; mat: number };
-type SoSinhViec = { hopDong: number; them: number; don: number; giu: number };
+type SoSinhViec = { hopDong: number; them: number; don: number; giu: number; trung?: unknown[] };
 type KetQua = { bang: Record<string, So>; viecTuSinh: SoSinhViec; tienCongLai?: unknown[]; giay: number };
 
 const TEN: Record<string, string> = {
@@ -80,6 +80,7 @@ export function NutDongBo() {
       const phan = [`thêm ${cong(kq, "them")} dòng`];
       if (che === "them-sua") phan.push(`cập nhật ${cong(kq, "sua")} dòng`);
       if (kq.viecTuSinh.them) phan.push(`sinh ${kq.viecTuSinh.them} đầu việc`);
+      if (kq.viecTuSinh.trung?.length) phan.push(`bỏ ${kq.viecTuSinh.trung.length} việc web trùng người với AppSheet`);
       if (kq.tienCongLai?.length) phan.push(`cộng lại tiền ${kq.tienCongLai.length} hợp đồng`);
       const giu = cong(kq, "giuWeb");
       setBao(`Xong: ${phan.join(", ")}.${giu ? ` Giữ nguyên ${giu} dòng web đã sửa.` : ""}`);
@@ -148,11 +149,12 @@ export function NutDongBo() {
                 <li>
                   Dòng <b className="text-fg">web đã sửa</b> thì không cách nào bị đè, dù chọn cách ghi nào.
                 </li>
-                {v && (v.them > 0 || v.don > 0) && (
+                {v && (v.them > 0 || v.don > 0 || !!v.trung?.length) && (
                   <li>
                     Đầu việc: web sinh {v.them} việc cho {v.hopDong} hợp đồng (những dòng dịch vụ chưa có việc)
                     {v.don > 0 && <>, dọn {v.don} việc web tự sinh <b className="text-fg">chưa ai đụng</b> vì bên AppSheet đã có việc thật</>}
-                    {v.giu > 0 && <> — {v.giu} việc đã giao hoặc phát sinh thì giữ</>}.
+                    {v.giu > 0 && <> — {v.giu} việc đã giao hoặc phát sinh thì giữ</>}
+                    {!!v.trung?.length && <>; bỏ {v.trung.length} việc web mà <b className="text-fg">chính người đó</b> đã giữ việc AppSheet cùng dòng (tránh trả công hai lần)</>}.
                   </li>
                 )}
               </ul>

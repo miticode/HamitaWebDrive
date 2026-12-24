@@ -7,6 +7,7 @@ import { phangBuoi } from "@/lib/dichVuChung";
 import { boDau, homNayStudio, MUI_GIO } from "@/lib/constants";
 import { layNguoiDung, lapHopDong } from "@/lib/phienNhanVien";
 import { ghiNhatKy } from "@/lib/nhatKy";
+import { chupTien, soSanhTien } from "@/lib/anhTienHopDong";
 import { docCacBuoc } from "@/lib/buocHopDong";
 import { demLuotDung } from "@/lib/dichVuHayDung";
 import {
@@ -220,6 +221,22 @@ export async function lapHopDongAction(
     chiTiet: {
       ten: `${kq.maHD} — ${du.tenKhach}`,
       nguoiLap: maNguoiLap(nguoi),
+      /*
+        Tiền lúc lập — 24/12/2026, cùng lẽ với "sửa hợp đồng" (`anhTienHopDong.ts`):
+        tổng khách trả và tổng tiền công người lập đặt cho đầu việc, để lần sửa
+        sau so lại được với con số ban đầu.
+      */
+      so: await (async () => {
+        const [h, cong] = await Promise.all([
+          getPrisma().hopDong.findUnique({ where: { id: kq.id }, select: { tongTien: true, khuyenMai: true } }),
+          getPrisma().congViec.aggregate({ where: { hopDongId: kq.id }, _sum: { thanhTien: true } }),
+        ]);
+        return {
+          "tổng tiền": h?.tongTien ?? 0,
+          ...(h?.khuyenMai ? { "khuyến mãi": h.khuyenMai } : {}),
+          "tiền công đầu việc": cong._sum.thanhTien ?? 0,
+        };
+      })(),
       ...(goTuLich ? { tuViecLich: goTuLich } : {}),
     },
   });
@@ -391,15 +408,18 @@ export async function suaHopDongAction(
   const nguoi = await nguoiDuocLap();
   if (!nguoi) return { loi: "Tài khoản này chưa được sửa hợp đồng, hoặc phiên đăng nhập đã hết." };
 
+  /* Chụp tiền trước và sau để nhật ký ghi đúng con số đã đổi — xem `anhTienHopDong.ts`. */
+  const truoc = await chupTien(id);
   const kq = await suaHopDong(id, du, nguoi);
   if ("loi" in kq) return kq;
+  const doi = soSanhTien(truoc, await chupTien(id));
 
   await ghiNhatKy({
     nguoi: { id: nguoi.id || null, ten: nguoi.ten },
     hanhDong: "sua-hop-dong",
     doiTuong: "HopDong",
     doiTuongId: id,
-    chiTiet: { ten: du.tenKhach, soDong: du.dong.length },
+    chiTiet: { ten: du.tenKhach, soDong: du.dong.length, ...(Object.keys(doi).length ? { doi } : {}) },
   });
   revalidatePath("/quan-ly/hop-dong");
   revalidatePath(`/quan-ly/hop-dong/${id}`);
