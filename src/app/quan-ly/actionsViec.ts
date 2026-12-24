@@ -8,6 +8,7 @@ import { khoaCuaToi } from "@/lib/hopDongMayChu";
 import { MUI_GIO } from "@/lib/constants";
 import { TRANG_THAI_VIEC } from "@/lib/hopDongChung";
 import { capNhatTrangThaiBuoi } from "@/lib/trangThaiBuoi";
+import { henGuiNhanVien, ngayTin } from "@/lib/pushNhanVien";
 
 /**
  * Giao đầu việc cho người, và đổi trạng thái việc — anh chốt 23/09/2026.
@@ -88,7 +89,14 @@ export async function giaoViecAction(
   const prisma = getPrisma();
   const viec = await prisma.congViec.findUnique({
     where: { id },
-    select: { nguoiPhuTrachMaNV: true, trangThai: true, loai: true },
+    select: {
+      nguoiPhuTrachMaNV: true,
+      trangThai: true,
+      loai: true,
+      /* Hai ô dưới chỉ để viết thông báo đẩy cho người được giao. */
+      thoiHan: true,
+      hopDong: { select: { tenKhach: true } },
+    },
   });
   if (!viec) return { loi: "Đầu việc này không còn." };
   const khoaToi = khoaCuaToi(nguoi);
@@ -162,6 +170,25 @@ export async function giaoViecAction(
     doiTuongId: id,
     chiTiet: { viec: viec.loai ?? "", giaoCho: ma || "(gỡ người)" },
   });
+
+  /*
+    BÁO LÊN ĐIỆN THOẠI NGƯỜI ĐƯỢC GIAO — anh yêu cầu 24/12/2026.
+
+    Chỉ báo khi có người MỚI nhận việc từ tay NGƯỜI KHÁC: tự nhận việc về mình
+    thì không báo cho chính mình; giao lại cho đúng người đang giữ việc (bấm
+    lại ô chọn) cũng không báo lần nữa.
+  */
+  const k = ma.toLowerCase();
+  if (ma && k !== (khoaToi ?? "").toLowerCase() && k !== (viec.nguoiPhuTrachMaNV ?? "").toLowerCase()) {
+    const han = ngayTin(viec.thoiHan);
+    henGuiNhanVien(ma, {
+      tieuDe: `${nguoi.ten} giao việc cho anh chị`,
+      loi: [viec.loai?.trim() || "Đầu việc", viec.hopDong?.tenKhach?.trim()].filter(Boolean).join(" · ") +
+        (han ? ` — hạn ${han}` : ""),
+      duongDan: `/quan-ly/cong-viec?viec=1&nguoi=${encodeURIComponent(ma)}`,
+    });
+  }
+
   revalidatePath("/quan-ly/cong-viec");
   return { ok: true };
 }

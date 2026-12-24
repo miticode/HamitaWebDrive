@@ -14,6 +14,7 @@ import { khoaCuaToi } from "@/lib/hopDongMayChu";
 import { docMauTheoBuoi, mauTheoBuoi } from "@/lib/loaiBuoi";
 import { LichHomNay } from "./LichHomNay";
 import { NhacViec } from "./NhacViec";
+import { NutThongBaoNV } from "./NutThongBaoNV";
 import { ViecSapToi } from "./ViecSapToi";
 import { congNgay, docNhacCuaToi } from "@/lib/nhacNhanVien";
 import { tienTheoNgay } from "@/lib/luong";
@@ -386,6 +387,8 @@ export default async function TongQuanPage() {
       </section>
 
       <NhacViec nhac={nhac} />
+      {/* Mời bật thông báo đẩy — tự ẩn khi máy đã bật hoặc bấm "Để sau". */}
+      {nguoi.id && <NutThongBaoNV kieu="gon" />}
 
       {/*
         HAI CỘT TỪ 1024px — trái là lịch hôm nay, phải là các con số.

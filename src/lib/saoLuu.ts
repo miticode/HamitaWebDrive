@@ -90,6 +90,14 @@ export const BANG_THEM_2412 = [
   "ChiTieu",
   "TaiLieu",
   "SuCo",
+  /*
+    Thêm cùng ngày, sau khi đợt trên đã xong: máy nhận thông báo của nhân viên.
+    Trỏ tới NhanVien (đã phục hồi trước ở danh sách trên). Hai khoá p256dh/auth
+    là khoá của TRÌNH DUYỆT để mã hoá tin, không phải mật khẩu — giống hệt
+    PushSub của khách vốn vẫn được sao lưu (nguyên tắc 26 chỉ cấm phiếu Google
+    và mật khẩu nhân viên).
+  */
+  "PushNhanVien",
 ] as const;
 
 /** Bảng cố ý không sao lưu, kèm lý do. */

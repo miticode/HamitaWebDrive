@@ -80,6 +80,7 @@ const COT_NGAY: Record<string, string[]> = {
   chiTieu: ["taoLuc", "matBenAppSheet"],
   taiLieu: ["taoLuc", "matBenAppSheet"],
   suCo: ["taoLuc", "xongLuc", "matBenAppSheet"],
+  pushNhanVien: ["taoLuc"],
 };
 
 function doiNgay<T extends Record<string, unknown>>(bang: string, dong: T): T {

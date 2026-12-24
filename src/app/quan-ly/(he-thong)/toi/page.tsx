@@ -3,6 +3,7 @@ import { batBuocDangNhap } from "@/lib/phienNhanVien";
 import { TEN_VAI_TRO, laVaiTro } from "@/lib/nhanVienChung";
 import { FormDoiMatKhau } from "../../FormDoiMatKhau";
 import { AnhDaiDien } from "./AnhDaiDien";
+import { NutThongBaoNV } from "../NutThongBaoNV";
 
 export const dynamic = "force-dynamic";
 
@@ -66,6 +67,12 @@ export default async function ToiPage() {
           </div>
         ))}
       </dl>
+
+      {/* Thông báo đẩy — bật / gửi thử / tắt trên máy đang dùng (24/12/2026). */}
+      <h2 className="eyebrow mt-10">Thông báo trên máy này</h2>
+      <div className="mt-3 rounded-md border border-line bg-bg-raised p-5">
+        <NutThongBaoNV kieu="day" />
+      </div>
 
       <h2 className="eyebrow mt-10">Đổi mật khẩu</h2>
       <div className="mt-3 rounded-md border border-line bg-bg-raised p-5">

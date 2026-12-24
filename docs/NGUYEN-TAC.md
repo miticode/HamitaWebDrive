@@ -231,6 +231,15 @@ chỉ mời cài khi có service worker biết xử lý fetch), và để nhận
 lúc web đã đóng. Thêm cache vào đây là phá nguyên tắc 4 — khách mở app sẽ thấy
 bộ ảnh của hôm qua mà không hiểu vì sao. Ảnh đã có CDN lo phần nhanh rồi.
 
+Trang nhân viên có service worker RIÊNG `public/sw-nv.js`, phạm vi `/quan-ly`
+(24/12/2026, thông báo đẩy khi được giao việc / đơn được duyệt). Cùng luật
+không cache. Tách tệp để sửa phía nhân viên không bao giờ đụng máy khách.
+Phạm vi viết KHÔNG có gạch chéo cuối — `/quan-ly/` không bao được trang Tổng
+quan `/quan-ly`. Phiếu nhận tin ở bảng `PushNhanVien` (gắn người, không gắn
+album); id người luôn lấy từ phiên đăng nhập, không nhận từ máy khách. Gửi
+bằng `henGuiNhanVien` (chạy trong `after()`, nuốt lỗi) — nút giao việc không
+chờ Apple/Google trả lời. Chỉ báo khi người MỚI nhận việc từ tay người khác.
+
 **22. Biểu tượng app là LOGO STUDIO, không phải ảnh của khách.**
 Tệp tĩnh dựng sẵn trong `public/icon-app-*.png`. Hai điều bắt buộc: nền phải
 đặc (logo gốc trong suốt, iOS lấp khoảng trong suốt bằng màu đen), và bản

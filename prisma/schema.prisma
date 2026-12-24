@@ -548,6 +548,7 @@ model NhanVien {
 
   phien PhienDangNhap[]
   anh   AnhNhanVien?
+  push  PushNhanVien[]
 }
 
 /// Anh dai dien nhan vien tu tai len o trang "Tai khoan cua toi".
@@ -559,6 +560,23 @@ model NhanVien {
 /// Anh da nen san o trinh duyet truoc khi gui len (320x320, JPEG) nen chi con
 /// vai chuc KB. Khong dung Google Drive: quyen hien tai chi doc, bat them
 /// quyen ghi la phai xin lai ca tai khoan Google cua studio.
+/// Máy nhận thông báo đẩy của NHÂN VIÊN (anh yêu cầu 24/12/2026) — báo khi
+/// được giao việc, khi đơn từ được duyệt. Tách khỏi `PushSub` của khách: phiếu
+/// bên đó gắn với album, xoá album là mất; phiếu ở đây gắn với người, một người
+/// có thể bật cả điện thoại lẫn máy tính. Nghỉ việc / xoá nhân viên thì xoá theo.
+model PushNhanVien {
+  id         String   @id @default(cuid())
+  nhanVienId String
+  endpoint   String   @unique
+  p256dh     String
+  auth       String
+  taoLuc     DateTime @default(now())
+
+  nhanVien NhanVien @relation(fields: [nhanVienId], references: [id], onDelete: Cascade)
+
+  @@index([nhanVienId])
+}
+
 model AnhNhanVien {
   nhanVienId String   @id
   /// Du lieu anh. Kieu luon la image/jpeg (canvas o trinh duyet xuat ra vay).

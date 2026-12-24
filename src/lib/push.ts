@@ -39,7 +39,7 @@ export function pushDaBat(): boolean {
   );
 }
 
-function chuanBi(): boolean {
+export function chuanBi(): boolean {
   if (!pushDaBat()) return false;
   webpush.setVapidDetails(
     // Địa chỉ liên hệ, để dịch vụ đẩy tin biết tìm ai khi có sự cố.
@@ -68,7 +68,7 @@ function chuanBi(): boolean {
  * Mọi lỗi khác (mất mạng, dịch vụ quá tải, 429, 5xx) đều coi là nhất thời và
  * giữ phiếu lại để lần sau gửi tiếp.
  */
-function phieuChet(err: unknown): boolean {
+export function phieuChet(err: unknown): boolean {
   const ma = (err as { statusCode?: number }).statusCode;
   if (ma === 404 || ma === 410) return true;
 

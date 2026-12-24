@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { getPrisma } from "@/lib/db";
 import { homNayStudio } from "@/lib/constants";
 import { ghiNhatKy } from "@/lib/nhatKy";
+import { henGuiNhanVien, ngayTin } from "@/lib/pushNhanVien";
 import { laQuanTri, layNguoiDung } from "@/lib/phienNhanVien";
 import {
   DON_DA_DUYET,
@@ -114,7 +115,10 @@ export async function duyetDonAction(
   if (!nguoi) return { loi: "Chỉ quản lý mới duyệt được đơn." };
 
   const prisma = getPrisma();
-  const d = await prisma.donTu.findUnique({ where: { id }, select: { trangThai: true } });
+  const d = await prisma.donTu.findUnique({
+    where: { id },
+    select: { trangThai: true, maNV: true, loaiDon: true, ngayYeuCau: true },
+  });
   if (!d) return { loi: "Đơn này không còn." };
   if (d.trangThai !== DON_DANG_TAO) return { loi: "Đơn này đã được xử lý rồi." };
 
@@ -133,6 +137,15 @@ export async function duyetDonAction(
     hanhDong: dongY ? "duyet-don-tu" : "tu-choi-don-tu",
     doiTuong: "DonTu",
     doiTuongId: id,
+  });
+
+  /* Báo người làm đơn — anh yêu cầu 24/12/2026. Kèm lời quản lý ghi, nếu có. */
+  const ngay = ngayTin(d.ngayYeuCau);
+  const loi = ghiChu.trim();
+  henGuiNhanVien(d.maNV, {
+    tieuDe: `Đơn ${(d.loaiDon ?? "từ").toLowerCase()} ${dongY ? "đã được duyệt" : "không được duyệt"}`,
+    loi: [ngay ? `Ngày ${ngay}` : null, loi || null].filter(Boolean).join(" — ") || `${nguoi.ten} vừa xét đơn của anh chị.`,
+    duongDan: "/quan-ly/don-tu",
   });
   revalidatePath("/quan-ly/don-tu");
   return { ok: true };

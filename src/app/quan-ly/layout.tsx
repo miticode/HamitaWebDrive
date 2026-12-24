@@ -13,6 +13,13 @@ import { cookies } from "next/headers";
 export const metadata: Metadata = {
   title: "Quản lý studio — Hamita",
   robots: { index: false, follow: false },
+  /*
+    Cài được ra màn hình chính — điều kiện để iPhone nhận thông báo đẩy
+    (24/12/2026). Xem `manifest.webmanifest/route.ts`.
+  */
+  manifest: "/quan-ly/manifest.webmanifest",
+  icons: { apple: [{ url: "/icon-app-192.png", sizes: "192x192" }] },
+  appleWebApp: { capable: true, title: "Hamita NV", statusBarStyle: "default" },
 };
 
 export default async function QuanLyLayout({ children }: { children: React.ReactNode }) {

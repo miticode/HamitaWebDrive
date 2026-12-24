@@ -99,6 +99,9 @@ export type HanhDong =
   | "khach-bat-thong-bao"
   | "khach-tat-thong-bao"
   | "khach-chuyen-thong-bao"
+  /* Nhân viên bật / tắt thông báo đẩy trên máy mình (24/12/2026). */
+  | "nv-bat-thong-bao"
+  | "nv-tat-thong-bao"
   /*
     Đổi bước hợp đồng từ TRANG ALBUM (anh yêu cầu 19/11/2026) — bấm "Gửi
     thông báo" hoặc "Đã gửi file gốc" là hợp đồng nhảy sang bước đã gửi ảnh
@@ -237,6 +240,8 @@ export const CHU_HANH_DONG: Record<HanhDong, string> = {
   "khach-bat-thong-bao": "Khách bật thông báo",
   "khach-tat-thong-bao": "Khách tắt thông báo",
   "khach-chuyen-thong-bao": "Máy khách chuyển sang nhận tin album khác",
+  "nv-bat-thong-bao": "Bật thông báo trên máy",
+  "nv-tat-thong-bao": "Tắt thông báo trên máy",
   "doi-buoc-anh-goc": "Đổi bước: đã gửi ảnh gốc",
   "doi-buoc-hoan-thien": "Đổi bước: đã gửi ảnh hoàn thiện",
   "doi-buoc-giao-vay": "Đổi bước: đã giao váy mọi buổi",
