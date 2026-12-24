@@ -315,6 +315,7 @@ export default async function TongQuanPage() {
           }))}
           tong={dsHomNay.length}
           ngayMai={lichNgayMai}
+          moHopDong={coHopDong}
         />
 
         <div className="grid content-start gap-8">
