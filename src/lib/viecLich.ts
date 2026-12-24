@@ -85,3 +85,86 @@ export function buoiCungTenGoi<L extends { id: string; ngay: string | null; loai
   const trungHan = cungTen.filter((l) => l.ngay && l.ngay === thoiHan);
   return trungHan.length ? trungHan : cungTen;
 }
+
+/** Ô một đầu việc cần có để xếp nó vào buổi — xem `xepViecVaoBuoi`. */
+export type ViecDeXep = {
+  hopDongId: string | null;
+  lichChupId: string | null;
+  loai: string | null;
+  thoiHan: string | null;
+  maAppSheet: string | null;
+  chiTiet: {
+    dichVu: { _count: { buoi: number }; buoi: { loaiBuoi: { ten: string } }[] } | null;
+  } | null;
+};
+
+/**
+ * XẾP ĐẦU VIỆC VÀO BUỔI — tách khỏi trang Lịch ngày 24/12/2026.
+ *
+ * Trước đó luật này chỉ sống trong `lich/page.tsx`, còn phần tự nâng trạng
+ * thái buổi (`trangThaiBuoi.ts`) chỉ đếm việc gắn thẳng `lichChupId`. Việc chép
+ * từ AppSheet không có cột ấy, nên anh báo 24/12: buổi Hồng thơ - Đức thịnh,
+ * cả bốn thợ đã bấm "Đã làm" trên lịch mà buổi vẫn "Chưa làm" — trang Lịch xếp
+ * được việc vào buổi, phần nâng trạng thái thì không thấy việc nào.
+ *
+ * Nay cả hai cùng gọi hàm này: lịch hiện việc gì ở buổi nào thì trạng thái
+ * buổi cũng đếm đúng những việc ấy. Lý do của từng nhánh vẫn nằm ở chú thích
+ * "HAI ĐƯỜNG GẮN VIỆC VÀO BUỔI" trong `lich/page.tsx`.
+ *
+ * `lichCuaHD` phải có MỌI buổi của từng hợp đồng (kể cả ngoài tháng đang xem),
+ * vì phép xếp theo hạn và theo tên cần biết hết. Trả về hàm tra: đưa một buổi,
+ * nhận các việc hiện ở buổi đó.
+ */
+export function xepViecVaoBuoi<V extends ViecDeXep, R>(
+  viec: V[],
+  lichCuaHD: Map<string, { id: string; ngay: string | null; loai: string | null }[]>,
+  gon: (v: V) => R,
+): (l: { id: string; hopDongId: string | null; ngay: string | null }) => R[] {
+  /** Hợp đồng đã khai buổi cho việc — đường 1. */
+  const hdCoBuoi = new Set(viec.filter((v) => v.lichChupId && v.hopDongId).map((v) => v.hopDongId as string));
+  const ngayCuaHD = new Map<string, Set<string>>();
+  for (const [hd, ds] of lichCuaHD) ngayCuaHD.set(hd, new Set(ds.map((l) => l.ngay).filter((x): x is string => !!x)));
+
+  /** Đường 1: việc gắn thẳng vào một dòng lịch (hoặc cùng tên buổi với gói). */
+  const theoBuoi = new Map<string, R[]>();
+  /** Đường 2, hạn trùng ngày một buổi: khoá "hợp đồng|ngày". */
+  const theoNgay = new Map<string, R[]>();
+  /** Đường 2 còn lại: việc chỉ biết hợp đồng, hiện ở mọi buổi của hợp đồng đó. */
+  const theoHopDong = new Map<string, R[]>();
+  const them = (m: Map<string, R[]>, k: string, v: V) => m.set(k, [...(m.get(k) ?? []), gon(v)]);
+
+  for (const v of viec) {
+    if (!v.hopDongId) continue;
+    if (v.lichChupId) {
+      them(theoBuoi, v.lichChupId, v);
+      continue;
+    }
+    if (laViecHauKy(v.loai)) continue;
+    const tuAppSheet = !!v.maAppSheet;
+    const goiChuaKhaiBuoi = v.chiTiet?.dichVu?._count.buoi === 0;
+    /* Hợp đồng đã khai buổi: việc web không buổi là hậu kỳ, cố ý để ngoài lịch. */
+    const anTheoLuatCu = hdCoBuoi.has(v.hopDongId) && !tuAppSheet;
+    if (anTheoLuatCu && !goiChuaKhaiBuoi) continue;
+    const cungTen = buoiCungTenGoi(
+      (v.chiTiet?.dichVu?.buoi ?? []).map((b) => b.loaiBuoi.ten),
+      v.thoiHan,
+      lichCuaHD.get(v.hopDongId) ?? [],
+    );
+    if (cungTen.length) {
+      for (const l of cungTen) them(theoBuoi, l.id, v);
+      continue;
+    }
+    if (v.thoiHan && ngayCuaHD.get(v.hopDongId)?.has(v.thoiHan)) {
+      them(theoNgay, `${v.hopDongId}|${v.thoiHan}`, v);
+      continue;
+    }
+    if (anTheoLuatCu) continue;
+    them(theoHopDong, v.hopDongId, v);
+  }
+
+  return (l) => [
+    ...(theoBuoi.get(l.id) ?? []),
+    ...(l.hopDongId && l.ngay ? (theoNgay.get(`${l.hopDongId}|${l.ngay}`) ?? []) : []),
+    ...(l.hopDongId ? (theoHopDong.get(l.hopDongId) ?? []) : []),
+  ];
+}

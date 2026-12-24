@@ -4,7 +4,7 @@ import { getPrisma } from "@/lib/db";
 import { MUI_GIO } from "@/lib/constants";
 import { batBuocDangNhap, laQuanTri, xemHopDong } from "@/lib/phienNhanVien";
 import { BUOC_XONG, ngayVN } from "@/lib/hopDongChung";
-import { buoiCungTenGoi, laViecHauKy } from "@/lib/viecLich";
+import { xepViecVaoBuoi } from "@/lib/viecLich";
 import { khoaCuaToi, khoaNguoi } from "@/lib/hopDongMayChu";
 import { LOP_NHOM, nhomCuaBuoi, type BuoiLich, type ViecBuoi } from "@/lib/lichChung";
 import { docMauTheoBuoi, mauTheoBuoi } from "@/lib/loaiBuoi";
@@ -318,10 +318,6 @@ export default async function LichPage({ searchParams }: Props) {
     ghiChu: v.ghiChu,
   });
 
-  /** Hợp đồng đã khai buổi cho việc — thuộc đường 1, xem chú thích trên. */
-  const hdCoBuoi = new Set(
-    viecTho.filter((v) => v.lichChupId && v.hopDongId).map((v) => v.hopDongId as string),
-  );
 
   /*
     ĐƯỜNG 2 XẾP THEO HẠN CỦA VIỆC — anh báo 23/12/2026.
@@ -365,7 +361,6 @@ export default async function LichPage({ searchParams }: Props) {
     cùng tên (gói hai ngày) thì lấy dòng trùng hạn, không có dòng nào trùng thì
     hiện ở cả mấy dòng cùng tên. Không dòng nào cùng tên mới xét đến hạn.
   */
-  const ngayCuaHD = new Map<string, Set<string>>();
   const lichCuaHD = new Map<string, { id: string; ngay: string | null; loai: string | null }[]>();
   if (hopDongIds.length) {
     for (const l of await prisma.lichChup.findMany({
@@ -377,48 +372,11 @@ export default async function LichPage({ searchParams }: Props) {
         ...(lichCuaHD.get(l.hopDongId) ?? []),
         { id: l.id, ngay: l.ngay, loai: l.loai },
       ]);
-      if (!l.ngay) continue;
-      ngayCuaHD.set(l.hopDongId, (ngayCuaHD.get(l.hopDongId) ?? new Set()).add(l.ngay));
     }
   }
 
-  /** Đường 1: việc gắn thẳng vào một dòng lịch. */
-  const viecTheoBuoi = new Map<string, ViecBuoi[]>();
-  /** Đường 2, hạn trùng ngày một buổi: khoá "hợp đồng|ngày". */
-  const viecTheoNgay = new Map<string, ViecBuoi[]>();
-  /** Đường 2 còn lại: việc chỉ biết hợp đồng, hiện ở mọi buổi của hợp đồng đó. */
-  const viecTheoHopDong = new Map<string, ViecBuoi[]>();
-  for (const v of viecTho) {
-    if (!v.hopDongId) continue;
-    if (v.lichChupId) {
-      viecTheoBuoi.set(v.lichChupId, [...(viecTheoBuoi.get(v.lichChupId) ?? []), gon(v)]);
-      continue;
-    }
-    if (laViecHauKy(v.loai)) continue;
-    const tuAppSheet = !!v.maAppSheet;
-    const goiChuaKhaiBuoi = v.chiTiet?.dichVu?._count.buoi === 0;
-    /* Hợp đồng đã khai buổi: việc web không buổi là hậu kỳ, cố ý để ngoài lịch. */
-    const anTheoLuatCu = hdCoBuoi.has(v.hopDongId) && !tuAppSheet;
-    if (anTheoLuatCu && !goiChuaKhaiBuoi) continue;
-    const cungTen = buoiCungTenGoi(
-      (v.chiTiet?.dichVu?.buoi ?? []).map((b) => b.loaiBuoi.ten),
-      v.thoiHan,
-      lichCuaHD.get(v.hopDongId) ?? [],
-    );
-    if (cungTen.length) {
-      for (const l of cungTen) {
-        viecTheoBuoi.set(l.id, [...(viecTheoBuoi.get(l.id) ?? []), gon(v)]);
-      }
-      continue;
-    }
-    if (v.thoiHan && ngayCuaHD.get(v.hopDongId)?.has(v.thoiHan)) {
-      const k = `${v.hopDongId}|${v.thoiHan}`;
-      viecTheoNgay.set(k, [...(viecTheoNgay.get(k) ?? []), gon(v)]);
-      continue;
-    }
-    if (anTheoLuatCu) continue;
-    viecTheoHopDong.set(v.hopDongId, [...(viecTheoHopDong.get(v.hopDongId) ?? []), gon(v)]);
-  }
+  /* Hai đường + hai ngoại lệ ở trên: luật nằm trong `xepViecVaoBuoi` (24/12/2026), dùng chung với `trangThaiBuoi.ts`. */
+  const viecCuaBuoi = xepViecVaoBuoi(viecTho, lichCuaHD, gon);
 
   const [nam, thangSo] = thang.split("-").map(Number);
 
@@ -443,11 +401,7 @@ export default async function LichPage({ searchParams }: Props) {
     hopDongId: l.hopDong?.id ?? null,
     tenKhach: l.hopDong?.tenKhach ?? null,
     soDienThoai: l.hopDong?.khachHang?.soDienThoai ?? null,
-    viec: [
-      ...(viecTheoBuoi.get(l.id) ?? []),
-      ...(l.hopDong?.id && l.ngay ? (viecTheoNgay.get(`${l.hopDong.id}|${l.ngay}`) ?? []) : []),
-      ...(l.hopDong?.id ? (viecTheoHopDong.get(l.hopDong.id) ?? []) : []),
-    ],
+    viec: viecCuaBuoi({ id: l.id, hopDongId: l.hopDong?.id ?? null, ngay: l.ngay }),
   }));
 
   const link = (thay: Record<string, string>) => {

@@ -5,6 +5,7 @@ import { tenBuocTheoSo } from "@/lib/buocAnhGoc";
 import { nhanhCuaBuoc, nhanhCuaBuoi } from "@/lib/nhanhBuoi";
 import { ghiNhatKy } from "@/lib/nhatKy";
 import type { NguoiDung } from "@/lib/phienNhanVien";
+import { xepViecVaoBuoi } from "@/lib/viecLich";
 
 /*
   BUỔI CHỤP TỰ NHẢY TRẠNG THÁI THEO ĐẦU VIỆC — anh báo 25/11/2026:
@@ -66,31 +67,96 @@ export function trangThaiTuViec(
 }
 
 /**
- * Tính lại trạng thái một buổi sau khi đầu việc của nó đổi. Trả về trạng thái
- * mới nếu có ghi, null nếu để yên.
+ * Tính lại trạng thái các buổi chứa một đầu việc, ngay sau khi việc ấy đổi
+ * trạng thái. Trả về trạng thái mới của buổi cuối cùng được nâng, null nếu
+ * không buổi nào đổi.
  *
- * CHỈ ĐẾM VIỆC GẮN THẲNG VÀO BUỔI. Việc hậu kỳ (Photoshop, Xưởng in…) không
- * gắn buổi nào — xem `buoiThu` trong bảng đầu việc của dịch vụ — nên buổi chụp
+ * NHẬN ID ĐẦU VIỆC, KHÔNG NHẬN ID BUỔI — sửa 24/12/2026. Bản trước nhận
+ * `lichChupId` và chỉ đếm việc gắn thẳng vào buổi. Việc chép từ AppSheet không
+ * có cột ấy (5.310 dòng), nên với các nhà AppSheet phép nâng không bao giờ chạy:
+ * anh báo buổi Hồng thơ - Đức thịnh 24/12, bốn thợ đã "Đã làm" mà buổi vẫn
+ * "Chưa làm". Nay xếp việc vào buổi bằng ĐÚNG luật của trang Lịch
+ * (`xepViecVaoBuoi`) — lịch hiện việc nào ở buổi nào thì đếm đúng việc ấy.
+ *
+ * Việc hậu kỳ (Photoshop, Xưởng in…) không hiện ở buổi nào, nên buổi chụp
  * không phải chờ xưởng in xong mới được coi là chụp xong.
+ *
+ * BUỔI CHƯA TỚI NGÀY thì chỉ nâng khi việc gắn THẲNG vào nó. Việc AppSheet
+ * không rõ buổi có thể hiện ở mọi buổi của hợp đồng (gói hai ngày) — bấm xong
+ * việc của ngày nhà gái không được kéo buổi nhà trai ngày mai sang "Hoàn thành".
  */
 export async function capNhatTrangThaiBuoi(
-  lichChupId: string,
+  viecId: string,
   nguoi: Pick<NguoiDung, "id" | "ten"> | null = null,
 ): Promise<string | null> {
   const prisma = getPrisma();
-  const buoi = await prisma.lichChup.findUnique({
-    where: { id: lichChupId },
-    select: { hopDongId: true, trangThai: true, congViec: { select: { trangThai: true } } },
-  });
-  if (!buoi) return null;
+  const viec = await prisma.congViec.findUnique({ where: { id: viecId }, select: { hopDongId: true, lichChupId: true } });
+  if (!viec?.hopDongId) {
+    if (!viec?.lichChupId) return null;
+    /* Việc gắn buổi mà không gắn hợp đồng — hiếm; đếm việc gắn thẳng như bản cũ. */
+    const buoi = await prisma.lichChup.findUnique({
+      where: { id: viec.lichChupId },
+      select: { trangThai: true, congViec: { where: { matBenAppSheet: null }, select: { trangThai: true } } },
+    });
+    const moi = buoi ? trangThaiTuViec(buoi.congViec, buoi.trangThai) : null;
+    if (moi) await prisma.lichChup.update({ where: { id: viec.lichChupId }, data: { trangThai: moi } });
+    return moi;
+  }
+  return nangBuoiCuaHopDong(viec.hopDongId, nguoi, viecId);
+}
 
-  const moi = trangThaiTuViec(buoi.congViec, buoi.trangThai);
-  if (!moi) return null;
+/**
+ * Nâng trạng thái các buổi của MỘT hợp đồng theo đầu việc đang hiện ở từng
+ * buổi. `chiViec` có thì chỉ xét những buổi chứa việc đó (đường bấm nút);
+ * không có thì xét mọi buổi (đường chạy bù cho dữ liệu cũ).
+ */
+export async function nangBuoiCuaHopDong(
+  hopDongId: string,
+  nguoi: Pick<NguoiDung, "id" | "ten"> | null = null,
+  chiViec?: string,
+): Promise<string | null> {
+  const prisma = getPrisma();
+  const [dsViec, dsLich] = await Promise.all([
+    prisma.congViec.findMany({
+      where: { hopDongId, matBenAppSheet: null },
+      select: {
+        id: true,
+        hopDongId: true,
+        lichChupId: true,
+        loai: true,
+        thoiHan: true,
+        maAppSheet: true,
+        trangThai: true,
+        chiTiet: {
+          select: {
+            dichVu: { select: { _count: { select: { buoi: true } }, buoi: { select: { loaiBuoi: { select: { ten: true } } } } } },
+          },
+        },
+      },
+    }),
+    prisma.lichChup.findMany({
+      where: { hopDongId },
+      select: { id: true, ngay: true, loai: true, trangThai: true, tuThem: true, matBenAppSheet: true },
+    }),
+  ]);
+  const viecCuaBuoi = xepViecVaoBuoi(dsViec, new Map([[hopDongId, dsLich]]), (v) => v);
+  const homNay = homNayStudio();
 
-  await prisma.lichChup.update({ where: { id: lichChupId }, data: { trangThai: moi } });
+  let ketQua: string | null = null;
+  for (const l of dsLich) {
+    if (l.tuThem || l.matBenAppSheet) continue;
+    const viec = viecCuaBuoi({ id: l.id, hopDongId, ngay: l.ngay });
+    if (chiViec && !viec.some((v) => v.id === chiViec)) continue;
+    const gan = viec.some((v) => v.lichChupId === l.id);
+    if (!gan && (!l.ngay || l.ngay > homNay)) continue;
+    const moi = trangThaiTuViec(viec, l.trangThai);
+    if (!moi) continue;
+    await prisma.lichChup.update({ where: { id: l.id }, data: { trangThai: moi } });
+    ketQua = moi;
+  }
   /* Buổi vừa xong thì hợp đồng có thể sang chặng Chụp — xem hàm dưới. */
-  if (moi === XONG && buoi.hopDongId) await capNhatBuocDaChup(buoi.hopDongId, nguoi);
-  return moi;
+  if (ketQua === XONG) await capNhatBuocDaChup(hopDongId, nguoi);
+  return ketQua;
 }
 
 /**
