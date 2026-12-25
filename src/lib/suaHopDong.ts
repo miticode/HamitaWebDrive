@@ -370,6 +370,33 @@ export async function xoaHopDong(
   if (!hd) return { loi: "Hợp đồng này không còn." };
   if (maGoLai.trim() !== hd.maHD) return { loi: "Mã gõ lại chưa khớp với mã hợp đồng." };
 
+  /*
+    KHÔNG XOÁ HỢP ĐỒNG ĐÃ CÓ TIỀN HAY CÔNG THẬT — anh chốt 25/12/2026 sau đợt
+    rà soát hợp đồng. Xoá hợp đồng kéo theo phiếu thu (tiền trong sổ) và đầu
+    việc "Đã làm" (lương sản phẩm của thợ), mà cả hai đều không lấy lại được.
+
+    Phiếu thu 0đ không tính — nó không mang đồng nào. Phiếu thu thì quản lý xoá
+    từng phiếu được (có nhật ký riêng), xoá hết rồi mới xoá hợp đồng. Việc đã
+    làm thì không có đường tắt: đó là công người ta đã bỏ ra.
+  */
+  const [soPhieu, tienPhieu, viecDaLam] = await Promise.all([
+    prisma.phieuThu.count({ where: { hopDongId: id, matBenAppSheet: null, soTien: { gt: 0 } } }),
+    prisma.phieuThu.aggregate({ where: { hopDongId: id, matBenAppSheet: null, soTien: { gt: 0 } }, _sum: { soTien: true } }),
+    prisma.congViec.count({ where: { hopDongId: id, matBenAppSheet: null, trangThai: "Đã làm" } }),
+  ]);
+  if (soPhieu || viecDaLam) {
+    const vuong = [
+      soPhieu ? `${soPhieu} phiếu thu (${(tienPhieu._sum.soTien ?? 0).toLocaleString("vi-VN")}đ)` : "",
+      viecDaLam ? `${viecDaLam} đầu việc đã làm` : "",
+    ].filter(Boolean);
+    return {
+      loi:
+        `Không xoá được: hợp đồng đã có ${vuong.join(" và ")}. Xoá là mất tiền trong sổ` +
+        (viecDaLam ? " và lương của thợ." : ".") +
+        (soPhieu && !viecDaLam ? " Muốn xoá thì xoá từng phiếu thu trước." : ""),
+    };
+  }
+
   await prisma.$transaction(async (tx) => {
     await tx.congViec.deleteMany({ where: { hopDongId: id } });
     await tx.lichChup.deleteMany({ where: { hopDongId: id } });

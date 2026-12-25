@@ -351,8 +351,9 @@ export function NutXoaHopDong({ id, maHD, tenKhach }: { id: string; maHD: string
               Xoá hợp đồng của “{tenKhach || maHD}”?
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-fg-muted">
-              Xoá luôn các dòng dịch vụ, <b className="text-fg">phiếu thu</b>, lịch chụp và đầu việc của
-              hợp đồng này. Không lấy lại được.
+              Xoá luôn các dòng dịch vụ, lịch chụp và đầu việc chưa làm của hợp đồng này. Không lấy lại
+              được. Hợp đồng đã có <b className="text-fg">phiếu thu</b> hoặc đầu việc đã làm thì không
+              xoá được.
             </p>
 
             <p className="mt-3 text-xs text-fg-faint tabular-nums">{maHD}</p>
