@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getPrisma } from "@/lib/db";
-import { MUI_GIO, tien } from "@/lib/constants";
+import { MUI_GIO, boDau, tien } from "@/lib/constants";
 import { batBuocDangNhap, laQuanTri, lapHopDong, xemHopDong } from "@/lib/phienNhanVien";
 import { XemChoNhanVien } from "./XemChoNhanVien";
 import { TEN_LOAI, laLoaiDichVu } from "@/lib/dichVuChung";
@@ -173,17 +173,32 @@ export default async function ChiTietHopDongPage({ params }: Props) {
   const goiTheoKieu = new Map<KieuGoi | null, number | null>();
   /* Photoshop trọn bộ ngày cưới đối chiếu với ảnh khách thả tim ở thư mục ngày cưới — không với gói in. */
   let anhNgayCuoi: number | null = null;
-  if (quanTri) {
-    const kieuCo = [
-      ...new Set(hd.congViec.filter((v) => laViecHauKy(v.loai)).map((v) => kieuGoiDichVu(v.chiTiet?.dichVu))),
-    ];
-    const [kq, ngay] = await Promise.all([
-      Promise.all(kieuCo.map((k) => anhTheoHopDong([hd.id], k))),
-      kieuCo.includes(null) ? anhTheoHopDong([hd.id], "NGAY") : Promise.resolve(null),
-    ]);
-    kieuCo.forEach((k, i) => goiTheoKieu.set(k, kq[i].get(hd.id)?.soAnhGoi ?? null));
-    anhNgayCuoi = ngay?.get(hd.id)?.anhChon ?? null;
-  }
+  const kieuCo = quanTri
+    ? [...new Set(hd.congViec.filter((v) => laViecHauKy(v.loai)).map((v) => kieuGoiDichVu(v.chiTiet?.dichVu)))]
+    : [];
+  const kieuRieng = kieuCo.filter((k): k is KieuGoi => k !== null);
+  const [anhCaHopDong, kqKieu, ngay] = await Promise.all([
+    /* Cả hợp đồng: cho dòng nhắc thu thêm khách (ai xem hợp đồng cũng cần) và gói của việc không thuộc phần nào. */
+    anhTheoHopDong([hd.id]).then((m) => m.get(hd.id) ?? null),
+    Promise.all(kieuRieng.map((k) => anhTheoHopDong([hd.id], k))),
+    kieuCo.includes(null) ? anhTheoHopDong([hd.id], "NGAY") : Promise.resolve(null),
+  ]);
+  goiTheoKieu.set(null, anhCaHopDong?.soAnhGoi ?? null);
+  kieuRieng.forEach((k, i) => goiTheoKieu.set(k, kqKieu[i].get(hd.id)?.soAnhGoi ?? null));
+  anhNgayCuoi = ngay?.get(hd.id)?.anhChon ?? null;
+
+  /*
+    NHẮC SALE THU TIỀN ẢNH VƯỢT GÓI — anh chốt 25/12/2026 ("1 tấm ảnh phát
+    sinh sẽ thu 15.000 của khách"), chọn CHỈ NHẮC chứ không tự cộng vào hợp
+    đồng: sale vẫn thêm dòng "Hình lụa" như trước (đo 25/12: 19/110 hợp đồng
+    gói album có dòng ấy, giá 10.000–15.000đ), web tự cộng thì có ngày thu
+    khách hai lần. Kèm số tấm Hình lụa đang có trên hợp đồng để sale tự so.
+  */
+  const vuotGoiKhach = anhCaHopDong?.vuotGoi ?? 0;
+  const thuThemKhach = anhCaHopDong?.thuThem ?? 0;
+  const tamHinhLua = hd.chiTiet
+    .filter((d) => boDau(d.tenDV ?? "").includes("hinh lua"))
+    .reduce((s, d) => s + d.soLuong, 0);
 
   /*
     DÒNG PHÁT SINH HIỆN LUÔN TRONG BẢNG DỊCH VỤ — anh yêu cầu 02/12/2026
@@ -520,6 +535,25 @@ export default async function ChiTietHopDongPage({ params }: Props) {
             ) : (
               "Nhờ quản lý hoặc sale chuyển bước giúp."
             )}
+          </p>
+        )}
+        {vuotGoiKhach > 0 && (
+          <p
+            className={`mt-2 rounded-md border px-4 py-2.5 text-sm ${
+              tamHinhLua > 0 ? "border-line bg-bg-raised text-fg-muted" : "border-amber-300 bg-amber-50 text-amber-900"
+            }`}
+          >
+            Khách thả tim vượt gói <b className="tabular-nums">{vuotGoiKhach} tấm</b> — thu thêm{" "}
+            <b className="tabular-nums">{tien(thuThemKhach)}đ</b>
+            {" ("}
+            {anhCaHopDong!.theoMuc
+              .filter((m) => m.goi != null && m.so > m.goi)
+              .map((m) => `${m.tenMuc} ${m.so}/gói ${m.goi}`)
+              .join(" · ")}
+            ).{" "}
+            {tamHinhLua > 0
+              ? `Hợp đồng đang có ${tamHinhLua} tấm Hình lụa — so lại xem đã đủ chưa.`
+              : "Hợp đồng chưa có dòng thu ảnh thêm — sale thêm dòng Hình lụa giúp."}
           </p>
         )}
         {album.length === 0 ? (

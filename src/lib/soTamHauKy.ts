@@ -1,5 +1,6 @@
 import { getPrisma } from "@/lib/db";
 import { laMucHoanThien } from "@/lib/constants";
+import { goiCuaMucTheoTen, tinhTienIn } from "@/lib/anhIn";
 import { kieuMucAnh, type KieuMuc } from "@/lib/tienTheoTam";
 
 export { DON_GIA_THEO_TAM_TOI_DA, laViecTheoTam } from "@/lib/tienTheoTam";
@@ -10,9 +11,17 @@ export type AnhCuaHopDong = {
   /** Số ảnh khách thả tim — mỗi ảnh đếm một lần dù nhiều máy cùng chọn. */
   anhChon: number;
   /** Tách theo thư mục, để người làm biết việc mình ứng với thư mục nào. */
-  theoMuc: { tenMuc: string; so: number }[];
+  theoMuc: { tenMuc: string; so: number; goi?: number | null }[];
   /** Số ảnh in có sẵn trong gói (cộng các thư mục có gói riêng). null = album không đặt gói. */
   soAnhGoi: number | null;
+  /**
+   * Tấm khách thả tim VƯỢT GÓI và tiền phải thu thêm khách — mỗi thư mục so
+   * với gói của chính nó, giá theo cài đặt album (`giaAnhThem`, 15.000đ). Cùng
+   * phép tính với tờ đơn giao in và thông báo "khách đã báo xong", để ba chỗ
+   * không nói ba con số. null = không thư mục nào có gói để so.
+   */
+  vuotGoi: number | null;
+  thuThem: number | null;
 };
 
 /**
@@ -58,7 +67,7 @@ export async function anhTheoHopDong(
     }),
     prisma.gallery.findMany({
       where: { id: { in: galleryIds } },
-      select: { id: true, soAnhTrongGoi: true, goiMuc: { select: { tenMuc: true, soAnh: true } } },
+      select: { id: true, soAnhTrongGoi: true, giaAnhThem: true, goiMuc: { select: { tenMuc: true, soAnh: true } } },
     }),
     /* Thư mục của album chính đã gán cho hợp đồng khác — kể cả hợp đồng ngoài danh sách. */
     prisma.albumHopDong.findMany({
@@ -102,8 +111,10 @@ export async function anhTheoHopDong(
           (goiTheoAlbum.get(p.galleryId)?.goiMuc ?? []).some((m) => kieuMucAnh(m.tenMuc) === kieu),
       );
     const lui = !coDungKieu;
-    const theoMuc: { tenMuc: string; so: number }[] = [];
+    const theoMuc: { tenMuc: string; so: number; goi?: number | null }[] = [];
     let soAnhGoi: number | null = null;
+    let vuotGoi: number | null = null;
+    let thuThem: number | null = null;
     for (const p of ds) {
       const muc = anh.get(p.galleryId) ?? new Map<string, Set<string>>();
       const demTu = theoMuc.length;
@@ -117,7 +128,17 @@ export async function anhTheoHopDong(
           thợ nhận tiền 10 tấm hai lần.
         */
         if (laMucHoanThien(ten)) continue;
-        theoMuc.push({ tenMuc: ten, so: tap.size });
+        const ga = goiTheoAlbum.get(p.galleryId);
+        /* Album chung: gói chung có thể của hợp đồng khác — chỉ tin gói riêng của thư mục. */
+        const goiMuc = ga ? goiCuaMucTheoTen(ga.goiMuc, ten, p.chi ? null : ga.soAnhTrongGoi) : null;
+        theoMuc.push({ tenMuc: ten, so: tap.size, goi: goiMuc });
+        if (ga) {
+          const t = tinhTienIn(tap.size, goiMuc, ga.giaAnhThem);
+          if (t.vuotGoi !== null) {
+            vuotGoi = (vuotGoi ?? 0) + t.vuotGoi;
+            thuThem = (thuThem ?? 0) + (t.thanhTien ?? 0);
+          }
+        }
       }
       const g = goiTheoAlbum.get(p.galleryId);
       if (g) {
@@ -151,7 +172,7 @@ export async function anhTheoHopDong(
     theoMuc.sort((a, b) => b.so - a.so);
     /* Đếm theo phần mà không ra thư mục nào: coi như chưa nối album phần ấy — người làm phải gõ. */
     if (kieu && !theoMuc.length && soAnhGoi === null) continue;
-    ra.set(hd, { coAlbum: true, anhChon: theoMuc.reduce((s, m) => s + m.so, 0), theoMuc, soAnhGoi });
+    ra.set(hd, { coAlbum: true, anhChon: theoMuc.reduce((s, m) => s + m.so, 0), theoMuc, soAnhGoi, vuotGoi, thuThem });
   }
   return ra;
 }
