@@ -22,6 +22,7 @@ import { KhoiLich } from "./KhoiLich";
 import { KhoiViec } from "./KhoiViec";
 import { DaiTienDo } from "./DaiTienDo";
 import { NutKhauCuoi } from "./NutKhauCuoi";
+import { ODoiTrangThai } from "./ODoiTrangThai";
 import { KhoiTien } from "./KhoiTien";
 import { TieuDeKhoi } from "./TieuDeKhoi";
 import { buoiCungTenGoi, laViecHauKy } from "@/lib/viecLich";
@@ -437,6 +438,10 @@ export default async function ChiTietHopDongPage({ params }: Props) {
         */}
         {duocSua && (
           <NutKhauCuoi hopDongId={hd.id} buoc={hd.buoc} guiFile={!!anhCaHopDong?.coChinh && tamHinhLua === 0} />
+        )}
+        {/* Quản lý + sale tự chọn trạng thái (25/12/2026) — chặn thật ở `doiTrangThaiAction`. */}
+        {duocSua && (
+          <ODoiTrangThai hopDongId={hd.id} hienTai={hd.trangThai} cacBuoc={cacBuoc.map((b) => b.ten)} />
         )}
 
         {/*

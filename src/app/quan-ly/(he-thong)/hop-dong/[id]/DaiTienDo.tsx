@@ -10,7 +10,7 @@ import { CHANG, changCuaBuoc, daXong } from "@/lib/changHopDong";
   Năm chặng gióng hai nhánh (chụp và tiệc) về cùng một thước — xem
   `src/lib/changHopDong.ts`.
 
-  KHÔNG phải nút bấm. Đổi bước vẫn làm ở nút "Sửa hợp đồng" như cũ: dải này
+  KHÔNG phải nút bấm. Đổi bước làm ở ô "Đổi trạng thái" ngay dưới (25/12/2026): dải này
   chỉ để NHÌN. Biến nó thành chỗ bấm thì một cú chạm nhầm trên điện thoại là
   nhảy trạng thái của cả một nhà, mà trạng thái còn kéo theo album và đầu việc.
 */
@@ -72,7 +72,7 @@ export function DaiTienDo({
       <p className="mt-3 text-sm leading-relaxed">
         {dangO === null ? (
           <span className="text-fg-muted">
-            Hợp đồng này chưa gõ bước nào — bấm “Sửa hợp đồng” để chọn.
+            Hợp đồng này chưa gõ bước nào — chọn ở ô “Đổi trạng thái” bên dưới.
           </span>
         ) : xong ? (
           <span className="text-emerald-700">Đã xong · {tenBuoc}</span>

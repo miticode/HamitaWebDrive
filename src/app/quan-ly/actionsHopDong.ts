@@ -27,6 +27,7 @@ import {
   LY_DO_TRONG_NGAY,
   laNgayThat,
   ngayVN,
+  tachTrangThai,
   type DuLieuHopDongMoi,
   type DuLieuPhieuThu,
   type DuLieuSuaHopDong,
@@ -796,6 +797,54 @@ export async function duLieuFormHopDongAction(): Promise<{ loi: string } | DuLie
     laQuanLy: nguoi.laQuanLy,
     tenNguoiLap: nguoi.ten,
   };
+}
+
+/**
+ * ĐỔI TRẠNG THÁI hợp đồng ngay ở trang chi tiết — anh yêu cầu 25/12/2026 cho
+ * quản lý và sale tự đổi, khỏi mở cả form "Sửa hợp đồng" chỉ để chọn một ô.
+ *
+ * Quyền y như sửa hợp đồng (`nguoiDuocLap`: quản lý + sale), kiểm ở máy chủ
+ * (nguyên tắc 3). Tên bước phải có trong bảng BuocHopDong — số bước lấy từ
+ * chính tên, như form sửa đang làm, để dải tiến độ và các nút tự động đọc
+ * đúng một con số.
+ */
+export async function doiTrangThaiAction(
+  hopDongId: string,
+  trangThai: string,
+): Promise<{ loi: string } | { ok: true; den: string }> {
+  const nguoi = await nguoiDuocLap();
+  if (!nguoi) return { loi: "Tài khoản này chưa được sửa hợp đồng, hoặc phiên đăng nhập đã hết." };
+
+  const ten = trangThai.trim();
+  if (!(await docCacBuoc()).includes(ten)) return { loi: "Trạng thái không có trong bảng bước." };
+
+  const prisma = getPrisma();
+  const hd = await prisma.hopDong.findUnique({
+    where: { id: hopDongId },
+    select: { maHD: true, tenKhach: true, trangThai: true },
+  });
+  if (!hd) return { loi: "Hợp đồng này không còn." };
+  if (hd.trangThai === ten) return { ok: true, den: ten };
+
+  await prisma.hopDong.update({
+    where: { id: hopDongId },
+    data: { trangThai: ten, buoc: tachTrangThai(ten).buoc },
+  });
+
+  await ghiNhatKy({
+    nguoi: { id: nguoi.id || null, ten: nguoi.ten },
+    hanhDong: "doi-trang-thai",
+    doiTuong: "HopDong",
+    doiTuongId: hopDongId,
+    chiTiet: {
+      ten: `${hd.tenKhach} (${hd.maHD})`,
+      doi: { "trạng thái": { truoc: hd.trangThai ?? "chưa gõ bước", sau: ten } },
+    },
+  });
+
+  revalidatePath(`/quan-ly/hop-dong/${hopDongId}`);
+  revalidatePath("/quan-ly/hop-dong");
+  return { ok: true, den: ten };
 }
 
 /* ── Hai khâu cuối: nhận hình in, giao khách (anh yêu cầu 27/11/2026) ─── */

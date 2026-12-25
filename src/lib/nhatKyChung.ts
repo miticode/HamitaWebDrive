@@ -170,6 +170,12 @@ export type HanhDong =
   */
   | "doi-buoc-da-chup"
   /*
+    QUAN LY / SALE tu chon trang thai o trang chi tiet hop dong (anh yeu cau
+    25/12/2026). Ghi rieng khoi "sua-hop-dong" vi day la doi BUOC bang tay —
+    doc nhat ky can tach duoc buoc do nguoi chon hay do web tu nhay.
+  */
+  | "doi-trang-thai"
+  /*
     Media dan link Drive da gui cho xuong in roi chuyen buoc (anh yeu cau
     19/11/2026). Ghi rieng vi day la viec CO TRACH NHIEM: hinh in sai thi phai
     truy duoc ai da gui cai gi.
@@ -265,5 +271,6 @@ export const CHU_HANH_DONG: Record<HanhDong, string> = {
   "doi-buoc-giao-khach": "Đổi bước: đã giao hình cho khách",
   "doi-buoc-khach-chon": "Đổi bước: khách đã chọn xong",
   "doi-buoc-da-chup": "Đổi bước: đã chụp xong",
+  "doi-trang-thai": "Đổi trạng thái hợp đồng (chọn tay)",
   "gui-in": "Gửi in cho xưởng",
 };
