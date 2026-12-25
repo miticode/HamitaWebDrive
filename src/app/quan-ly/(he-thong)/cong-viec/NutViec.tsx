@@ -109,7 +109,23 @@ export function NutViec({
           title={viSao}
           aria-label="Người làm"
           onChange={(e) => chay(() => giaoViecAction(id, e.target.value))}
-          className="input btn-gon w-auto min-w-28"
+          /*
+            ĐÃ CÓ NGƯỜI THÌ TÔ MÀU TÊN — anh yêu cầu 25/12/2026, ở lịch chụp:
+            "những việc đã có người nhận hoặc đã được giao thì làm nổi bật tên".
+            Một buổi năm sáu việc, ô "— chưa giao —" và ô có tên nhìn y nhau;
+            tô màu thì liếc là biết buổi nào còn thiếu người.
+
+            Màu là SẮC "nhân sự" (xanh ngọc, `_ui/sac.ts`, nguyên tắc 70) — nói
+            "đây là một người". KHÔNG dùng xanh lá: ô trạng thái bên cạnh đã
+            dùng xanh lá cho "Đã làm", tô trùng thì việc có người và việc đã
+            xong nhìn như nhau. Bản tông tối tự có qua `[data-sac]`.
+          */
+          data-sac={nguoiPhuTrachMaNV ? "nhan-su" : undefined}
+          className={`input btn-gon w-auto min-w-28 ${
+            nguoiPhuTrachMaNV
+              ? "border-[var(--sac-vien)] bg-[var(--sac-nhat)] font-semibold text-[var(--sac)]"
+              : ""
+          }`}
         >
           <option value="">— chưa giao —</option>
           {dsNguoi.map((n) => (
