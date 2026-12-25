@@ -73,6 +73,27 @@ export function ThanhBen({
       <div className="flex items-center gap-2.5 px-4 pt-4 pb-3 md:px-5 md:pt-5 md:pb-4">
         <Logo size="sm" huyHieu />
         <span className="font-display text-lg font-medium">{tieuDe}</span>
+        {/*
+          NÚT ALBUM ẢNH NGAY CẠNH TÊN TRANG — chỉ trên điện thoại (anh yêu cầu
+          25/12/2026). Ở đó "Quản lý album ảnh" là mục CUỐI của hàng cuộn
+          ngang, phải vuốt qua hơn chục mục mới bấm được, mà nhân viên Media
+          vào album nhiều lần mỗi ngày. Máy tính không cần: cột trái thấy hết.
+
+          Chỉ hiện khi menu có mục /admin — cùng điều kiện quyền với mục đó
+          (xem layout.tsx), không bày nút dẫn tới cửa khoá.
+        */}
+        {menu.some((m) => m.href === "/admin") && (
+          <Link
+            href="/admin"
+            data-sac={sacCuaDuong("/admin")}
+            className="ml-auto flex shrink-0 items-center gap-1.5 rounded-md border border-line bg-bg-raised px-3 py-2 text-sm font-medium text-fg md:hidden"
+          >
+            <span className="flex text-[var(--sac)]">
+              <BieuTuong href="/admin" />
+            </span>
+            Album ảnh
+          </Link>
+        )}
       </div>
 
       <nav className="flex gap-1 overflow-x-auto px-3 pb-3 md:block md:flex-1 md:overflow-y-auto md:pb-2">
