@@ -35,6 +35,8 @@ export type ViecHopDong = {
   lichChupId: string | null;
   /** null = người đang xem không được biết (chỉ quản lý thấy tiền công). */
   tienCong: number | null;
+  /** Chữ tiền công đã định dạng ("12 tấm × 2.000đ = 24.000đ") — `chuTienCong`. Có thì thay con số trần. */
+  chuTien?: string | null;
   nguoiPhuTrachMaNV: string | null;
   tenNguoiLam: string | null;
   trangThai: string | null;
@@ -208,7 +210,7 @@ function Khoi({
                 </span>
               )}
               {v.tienCong !== null && (
-                <span className="text-xs text-fg-muted tabular-nums">{tien(v.tienCong)}đ</span>
+                <span className="text-xs text-fg-muted tabular-nums">{v.chuTien ?? `${tien(v.tienCong)}đ`}</span>
               )}
               {v.laPhatSinh && v.thuKhach !== null && v.thuKhach > 0 && (
                 <span className="text-xs text-emerald-700 tabular-nums">
@@ -255,7 +257,7 @@ function Khoi({
                     phát sinh
                   </span>
                   {c.tienCong !== null && (
-                    <span className="text-xs text-fg-muted tabular-nums">{tien(c.tienCong)}đ</span>
+                    <span className="text-xs text-fg-muted tabular-nums">{c.chuTien ?? `${tien(c.tienCong)}đ`}</span>
                   )}
                   {c.thuKhach !== null && c.thuKhach > 0 && (
                     <span className="text-xs text-emerald-700 tabular-nums">

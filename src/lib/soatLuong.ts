@@ -1,4 +1,5 @@
 import { getPrisma } from "@/lib/db";
+import { anhTheoHopDong, laViecTheoTam } from "@/lib/soTamHauKy";
 import { tenTheoMaNV, tenNV } from "@/lib/hopDongMayChu";
 
 /*
@@ -55,6 +56,7 @@ export async function soatViecThang(nam: number, thang: number): Promise<NguoiSo
         chiTietId: true,
         loai: true,
         soLuong: true,
+        donGia: true,
         thanhTien: true,
         thoiHan: true,
         ngayHoanThanh: true,
@@ -136,6 +138,9 @@ export async function soatViecThang(nam: number, thang: number): Promise<NguoiSo
     dongAS.set(k, [...(dongAS.get(k) ?? []), `${a.loai ?? "việc"} (${tenNV(bang, a.nguoiPhuTrachMaNV) ?? "chưa giao"})`]);
   }
 
+  /* Ảnh khách chọn của các hợp đồng có việc theo tấm — chỉ đọc khi cần. */
+  const anhCua = await anhTheoHopDong(viec.filter(laViecTheoTam).map((v) => v.hopDongId ?? ""));
+
   const theoNguoi = new Map<string, NguoiSoat>();
   for (const v of viec) {
     const ma = (v.nguoiPhuTrachMaNV ?? "").trim().toLowerCase();
@@ -187,6 +192,41 @@ export async function soatViecThang(nam: number, thang: number): Promise<NguoiSo
         chu: `Việc tồn từ ${v.thoiHan.slice(5, 7)}/${v.thoiHan.slice(0, 4)}`,
         giaiThich: "Hạn của việc đã qua từ hai tháng trước, tháng này mới bấm xong.",
       });
+    }
+
+    /*
+      SỐ TẤM PHOTOSHOP — anh chốt 25/12/2026. Số tấm do người làm gõ lúc tick
+      xong, và nó nhân thẳng ra tiền, nên đối chiếu với ảnh khách thả tim
+      (đếm lại lúc soát, không tin số ghi lúc tick). Nhiều hơn ảnh khách chọn,
+      hoặc không có album để đối chiếu, thì cần xem.
+
+      Chỉ việc BẤM XONG TRÊN WEB: việc xong bên AppSheet mang số tấm AppSheet
+      ghi, web không có gì mới để soát.
+    */
+    if (laViecTheoTam(v) && xongBoi.has(v.id)) {
+      const a = v.hopDongId ? anhCua.get(v.hopDongId) : undefined;
+      const sl = v.soLuong;
+      if (!a || a.anhChon === 0) {
+        dau.push({
+          kieu: "canh-bao",
+          chu: `${sl} tấm · tự gõ`,
+          giaiThich: a
+            ? "Album của hợp đồng chưa có ảnh nào được thả tim — số tấm do người làm tự gõ."
+            : "Hợp đồng chưa nối album nên web không đếm được ảnh khách chọn — số tấm do người làm tự gõ.",
+        });
+      } else if (sl > a.anhChon) {
+        dau.push({
+          kieu: "canh-bao",
+          chu: `${sl} tấm > khách chọn ${a.anhChon}`,
+          giaiThich: `Ghi ${sl} tấm mà khách chỉ thả tim ${a.anhChon} ảnh ở thư mục file gốc. Xem có làm thêm ảnh nào ngoài danh sách không.`,
+        });
+      } else {
+        dau.push({
+          kieu: "trung-tinh",
+          chu: `${sl}/${a.anhChon} tấm`,
+          giaiThich: `Ghi ${sl} tấm, khách thả tim ${a.anhChon} ảnh.`,
+        });
+      }
     }
 
     const trung = v.chiTietId && !v.bamAppSheet && !v.laPhatSinh ? dongAS.get(v.chiTietId) : undefined;

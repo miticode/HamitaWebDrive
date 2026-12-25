@@ -3,7 +3,8 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { TRANG_THAI_VIEC } from "@/lib/hopDongChung";
-import { doiTrangThaiViecAction, giaoViecAction } from "../../actionsViec";
+import { doiTrangThaiViecAction, giaoViecAction, type CanSoTam } from "../../actionsViec";
+import { tien } from "@/lib/constants";
 
 /*
   Ô trạng thái TÔ THEO GIÁ TRỊ — 18/12/2026 (nguyên tắc 70). Cùng ba nghĩa của
@@ -58,8 +59,11 @@ export function NutViec({
   const router = useRouter();
   const [dangChay, start] = useTransition();
   const [loi, setLoi] = useState<string | null>(null);
+  /* Việc hậu kỳ theo tấm vừa chọn "Đã làm": máy chủ hỏi số tấm — xem `CanSoTam`. */
+  const [hoiTam, setHoiTam] = useState<CanSoTam | null>(null);
+  const [soTam, setSoTam] = useState("");
 
-  const chay = (viec: () => Promise<{ loi: string } | { ok: true }>) =>
+  const chay = (viec: () => Promise<{ loi: string } | { ok: true } | { canSoTam: CanSoTam }>) =>
     start(async () => {
       setLoi(null);
       const kq = await viec();
@@ -67,8 +71,16 @@ export function NutViec({
         setLoi(kq.loi);
         return;
       }
+      if ("canSoTam" in kq) {
+        setHoiTam(kq.canSoTam);
+        setSoTam(kq.canSoTam.anhChon > 0 ? String(kq.canSoTam.anhChon) : "");
+        return;
+      }
+      setHoiTam(null);
       router.refresh();
     });
+  const tamSo = Number(soTam);
+  const tamHopLe = Number.isInteger(tamSo) && tamSo >= 1 && tamSo <= 5000;
 
   const dsNguoi = quanTri ? nhanVien : nhanVien.filter((n) => n.maNV === maToi);
   /*
@@ -182,6 +194,68 @@ export function NutViec({
           ))}
         </select>
       </div>
+      {/*
+        HỎI SỐ TẤM — anh chốt 25/12/2026, xem `laViecTheoTam`. Điền sẵn số ảnh
+        khách thả tim ở thư mục file gốc; tách theo thư mục để người làm bớt
+        phần không phải của việc mình (một hợp đồng có hai việc Photoshop thì
+        mỗi việc một phần, đừng cùng lấy cả tổng).
+      */}
+      {hoiTam && (
+        <div data-sac="nhan-su" className="grid max-w-md gap-2 rounded-md border border-[var(--sac-vien)] bg-[var(--sac-nhat)] p-3 text-sm">
+          <p className="text-xs leading-relaxed text-fg-muted">
+            {hoiTam.coAlbum ? (
+              hoiTam.anhChon > 0 ? (
+                <>
+                  Khách thả tim <b className="text-fg">{hoiTam.anhChon} ảnh</b>
+                  {hoiTam.theoMuc.length > 1 && (
+                    <> ({hoiTam.theoMuc.map((m) => `${m.tenMuc} ${m.so}`).join(" · ")})</>
+                  )}
+                  . Sửa lại nếu việc này chỉ làm một phần.
+                </>
+              ) : (
+                "Album của hợp đồng chưa có ảnh nào được thả tim — gõ số tấm đã chỉnh."
+              )
+            ) : (
+              "Hợp đồng chưa nối album nên web không đếm được — gõ số tấm đã chỉnh."
+            )}
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="flex items-center gap-1.5">
+              <span>Số tấm</span>
+              <input
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={5000}
+                value={soTam}
+                autoFocus
+                onChange={(e) => setSoTam(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && tamHopLe) chay(() => doiTrangThaiViecAction(id, "Đã làm", tamSo));
+                  if (e.key === "Escape") setHoiTam(null);
+                }}
+                className="input btn-gon w-24 tabular-nums"
+              />
+            </label>
+            <span className="text-xs text-fg-muted tabular-nums">
+              × {tien(hoiTam.donGia)}đ = <b className="text-fg">{tamHopLe ? tien(tamSo * hoiTam.donGia) : "—"}đ</b>
+            </span>
+          </div>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              disabled={!tamHopLe || dangChay}
+              onClick={() => chay(() => doiTrangThaiViecAction(id, "Đã làm", tamSo))}
+              className="btn-primary btn-gon"
+            >
+              {dangChay ? "Đang ghi…" : "Xác nhận đã làm"}
+            </button>
+            <button type="button" onClick={() => setHoiTam(null)} className="btn btn-gon">
+              Huỷ
+            </button>
+          </div>
+        </div>
+      )}
       {loi && <span className="text-xs text-red-700">{loi}</span>}
     </div>
   );

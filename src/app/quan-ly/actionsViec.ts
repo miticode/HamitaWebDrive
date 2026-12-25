@@ -8,6 +8,7 @@ import { khoaCuaToi } from "@/lib/hopDongMayChu";
 import { MUI_GIO } from "@/lib/constants";
 import { TRANG_THAI_VIEC } from "@/lib/hopDongChung";
 import { capNhatTrangThaiBuoi } from "@/lib/trangThaiBuoi";
+import { anhTheoHopDong, laViecTheoTam } from "@/lib/soTamHauKy";
 import { henGuiNhanVien, ngayTin } from "@/lib/pushNhanVien";
 
 /**
@@ -193,10 +194,21 @@ export async function giaoViecAction(
   return { ok: true };
 }
 
+/** Máy chủ cần số tấm trước khi ghi "Đã làm" — xem `laViecTheoTam`. */
+export type CanSoTam = {
+  donGia: number;
+  coAlbum: boolean;
+  /** Ảnh khách thả tim ở các thư mục file gốc của hợp đồng — số điền sẵn. */
+  anhChon: number;
+  theoMuc: { tenMuc: string; so: number }[];
+};
+
 export async function doiTrangThaiViecAction(
   id: string,
   trangThai: string,
-): Promise<{ loi: string } | { ok: true }> {
+  /** Số tấm đã chỉnh — chỉ dùng cho việc hậu kỳ tính theo tấm, khi chuyển sang "Đã làm". */
+  soTam?: number,
+): Promise<{ loi: string } | { ok: true } | { canSoTam: CanSoTam }> {
   const nguoi = await nguoiDangDung();
   if (!nguoi) return { loi: "Phiên đăng nhập đã hết, anh chị đăng nhập lại giúp em." };
   if (!(TRANG_THAI_VIEC as readonly string[]).includes(trangThai)) {
@@ -206,7 +218,17 @@ export async function doiTrangThaiViecAction(
   const prisma = getPrisma();
   const viec = await prisma.congViec.findUnique({
     where: { id },
-    select: { nguoiPhuTrachMaNV: true, loai: true, ngayHoanThanh: true, trangThai: true, lichChupId: true },
+    select: {
+      nguoiPhuTrachMaNV: true,
+      loai: true,
+      ngayHoanThanh: true,
+      trangThai: true,
+      lichChupId: true,
+      hopDongId: true,
+      donGia: true,
+      soLuong: true,
+      thanhTien: true,
+    },
   });
   if (!viec) return { loi: "Đầu việc này không còn." };
   const quanTri = laQuanTri(nguoi);
@@ -234,6 +256,35 @@ export async function doiTrangThaiViecAction(
     if (quanTri) return { loi: "Việc này chưa có người làm — chọn người ở ô bên trái trước." };
     nhanVe = khoaCuaToi(nguoi);
     if (!nhanVe) return { loi: "Tài khoản này chưa có mã nhân viên nên chưa nhận việc được — nhờ quản lý giao giúp." };
+  }
+
+  /*
+    VIỆC HẬU KỲ THEO TẤM: "ĐÃ LÀM" PHẢI KÈM SỐ TẤM — anh chốt 25/12/2026.
+
+    Không có số tấm thì thành tiền là một tấm (3.000đ) và lương tính đúng
+    chừng đó. Lần bấm đầu chưa có số → trả gợi ý (ảnh khách thả tim) về để ô
+    trạng thái hỏi; lần sau mang số tấm lên mới ghi. Chặn ở MÁY CHỦ, không chỉ
+    ở ô bấm: ai gọi thẳng action mà không có số tấm thì cũng không ghi được.
+  */
+  let tam: number | null = null;
+  let anhChon: number | null = null;
+  if (trangThai === "Đã làm" && laViecTheoTam(viec)) {
+    const anh = viec.hopDongId ? (await anhTheoHopDong([viec.hopDongId])).get(viec.hopDongId) : undefined;
+    if (soTam === undefined) {
+      return {
+        canSoTam: {
+          donGia: viec.donGia,
+          coAlbum: !!anh,
+          anhChon: anh?.anhChon ?? 0,
+          theoMuc: anh?.theoMuc ?? [],
+        },
+      };
+    }
+    if (!Number.isInteger(soTam) || soTam < 1 || soTam > 5000) {
+      return { loi: "Số tấm phải là số nguyên từ 1 tới 5.000." };
+    }
+    tam = soTam;
+    anhChon = anh ? anh.anhChon : null;
   }
 
   /*
@@ -266,6 +317,7 @@ export async function doiTrangThaiViecAction(
         để lại ngày cũ trên một việc đang làm dở là con số nói dối.
       */
       ngayHoanThanh: ngayXong,
+      ...(tam !== null ? { soLuong: tam, thanhTien: tam * viec.donGia } : {}),
     },
   });
   if (daGhi.count === 0) return { loi: "Vừa có người khác nhận việc này trước — tải lại trang để xem." };
@@ -289,6 +341,17 @@ export async function doiTrangThaiViecAction(
       trangThai,
       ...(nhanVe ? { tuNhan: nhanVe } : {}),
       ...(buoiMoi ? { buoiChup: buoiMoi } : {}),
+      /*
+        Số tấm là thứ quyết định tiền — ghi kèm số ảnh khách chọn lúc ấy để
+        trang Soát việc so được (null = hợp đồng chưa nối album, tự gõ).
+      */
+      ...(tam !== null
+        ? {
+            soTam: tam,
+            anhKhachChon: anhChon ?? "chưa nối album",
+            doi: { "tiền công": { truoc: viec.thanhTien, sau: tam * viec.donGia } },
+          }
+        : {}),
     },
   });
   revalidatePath("/quan-ly/cong-viec");

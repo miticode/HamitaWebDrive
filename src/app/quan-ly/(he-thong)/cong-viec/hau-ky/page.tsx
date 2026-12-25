@@ -16,6 +16,7 @@ import { locHauKy } from "@/lib/nhomViec";
 import { NutViec } from "../NutViec";
 import { OTimTuDong } from "@/components/OTimTuDong";
 import { TenViec } from "../../_ui/TenViec";
+import { anhTheoHopDong } from "@/lib/soTamHauKy";
 import {
   BUOC_HAU_KY,
   CHO_LAU,
@@ -153,6 +154,12 @@ export default async function HangChoHauKyPage({ searchParams }: Props) {
   );
 
   /* Dựng sẵn mọi thứ cần vẽ, để phần JSX bên dưới chỉ còn việc bày ra. */
+  /*
+    GÓI ẢNH VÀ ẢNH KHÁCH CHỌN của từng nhà — anh yêu cầu 25/12/2026 ("việc
+    hậu kỳ phải có kết nối với gói ảnh"). Không có tiền: chỉ số tấm, đúng thứ
+    Media cần biết để làm, và là số điền sẵn khi tick Photoshop theo tấm.
+  */
+  const anhCua = await anhTheoHopDong(ds.map((h) => h.id));
   const hang = ds.map((h) => {
     const moc = mocDaQua(h.lich.map((l) => l.ngay), nay);
 
@@ -438,6 +445,26 @@ export default async function HangChoHauKyPage({ searchParams }: Props) {
                       <dt className="w-14 shrink-0 text-fg-faint">Album</dt>
                       <dd className={h.album.length === 0 ? "text-amber-800" : ""}>
                         {h.album.length === 0 ? "chưa dựng" : `${h.album.length} album`}
+                        {(() => {
+                          const a = anhCua.get(h.id);
+                          if (!a) return null;
+                          return (
+                            <span className="text-fg-muted tabular-nums">
+                              {a.soAnhGoi !== null && <> · gói {a.soAnhGoi} ảnh</>}
+                              {" · "}
+                              {a.anhChon > 0 ? (
+                                <span
+                                  className={a.soAnhGoi !== null && a.anhChon > a.soAnhGoi ? "font-medium text-fg" : ""}
+                                  title={a.theoMuc.map((m) => `${m.tenMuc}: ${m.so}`).join("\n")}
+                                >
+                                  khách chọn {a.anhChon}
+                                </span>
+                              ) : (
+                                "khách chưa chọn ảnh"
+                              )}
+                            </span>
+                          );
+                        })()}
                       </dd>
                     </div>
                     {/* Tiền chỉ cho người được xem hợp đồng — xem chú thích đầu tệp. */}

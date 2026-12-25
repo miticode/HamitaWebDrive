@@ -26,6 +26,8 @@ import { KhoiTien } from "./KhoiTien";
 import { TieuDeKhoi } from "./TieuDeKhoi";
 import { buoiCungTenGoi, laViecHauKy } from "@/lib/viecLich";
 import { BieuTuong } from "../../BieuTuong";
+import { anhTheoHopDong } from "@/lib/soTamHauKy";
+import { chuTienCong } from "@/lib/tienTheoTam";
 import { Bang, Hang, O, type CotBang } from "../../_ui/Bang";
 
 export const dynamic = "force-dynamic";
@@ -151,6 +153,8 @@ export default async function ChiTietHopDongPage({ params }: Props) {
     }),
   ]);
   if (!hd) notFound();
+  /* Gói ảnh của album — để quy tiền Photoshop trọn bộ ra mỗi tấm (chỉ quản lý thấy tiền). */
+  const soAnhGoi = quanTri ? ((await anhTheoHopDong([hd.id])).get(hd.id)?.soAnhGoi ?? null) : null;
 
   /*
     DÒNG PHÁT SINH HIỆN LUÔN TRONG BẢNG DỊCH VỤ — anh yêu cầu 02/12/2026
@@ -735,6 +739,8 @@ export default async function ChiTietHopDongPage({ params }: Props) {
               lichChupId: buoiHienCua(v),
               /* Tiền công chỉ quản lý — studio chốt 15/09, xem lich/page.tsx. */
               tienCong: quanTri ? Math.round(v.donGia * v.soLuong) : null,
+              /* Theo tấm / trọn bộ — anh chốt 25/12/2026, xem `chuTienCong`. */
+              chuTien: quanTri ? chuTienCong(v, soAnhGoi) : null,
               nguoiPhuTrachMaNV: v.nguoiPhuTrachMaNV,
               tenNguoiLam: v.nguoiPhuTrachMaNV
                 ? (bangTen.get(v.nguoiPhuTrachMaNV.toLowerCase()) ?? null)
