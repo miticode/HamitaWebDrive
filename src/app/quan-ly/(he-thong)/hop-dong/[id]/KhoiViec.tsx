@@ -2,6 +2,7 @@ import { tien } from "@/lib/constants";
 import { ngayVN } from "@/lib/hopDongChung";
 import { NutViec, type NhanVienGon } from "../../cong-viec/NutViec";
 import { NutPhatSinh, NutXoaPhatSinh, type LoaiPhatSinh } from "./NutPhatSinh";
+import { TenViec } from "../../_ui/TenViec";
 
 /*
   ĐẦU VIỆC CỦA MỘT HỢP ĐỒNG — anh yêu cầu 20/11/2026.
@@ -195,7 +196,7 @@ function Khoi({
         <div className="divide-y divide-line">
           {hangChinh.map((v) => (
             <div key={v.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5">
-              <span className="min-w-28 text-sm font-medium">{v.loai ?? "—"}</span>
+              <TenViec ten={v.loai ?? "—"} coNguoi={!!v.nguoiPhuTrachMaNV} lop="min-w-28 text-sm" />
               {/*
                 Nhãn PHÁT SINH đứng ngay cạnh tên: đọc bảng này người ta cần phân
                 biệt ngay việc trong gói với việc đẻ thêm, vì hai thứ đó khác nhau
@@ -249,7 +250,7 @@ function Khoi({
                   key={c.id}
                   className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 border-l-2 border-accent/30 pl-3 ml-1 text-sm"
                 >
-                  <span className="font-medium">{c.loai ?? "—"}</span>
+                  <TenViec ten={c.loai ?? "—"} coNguoi={!!c.nguoiPhuTrachMaNV} />
                   <span className="chip-phat-sinh">
                     phát sinh
                   </span>

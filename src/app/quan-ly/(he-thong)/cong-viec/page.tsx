@@ -15,6 +15,7 @@ import { ChipLoc, HangLoc, NganLoc, ThanhLoc } from "../_ui/ThanhLoc";
 import { BieuTuongTrang } from "../_ui/BieuTuongTrang";
 import { TenKhach } from "../_ui/TenKhach";
 import { OTimTuDong } from "@/components/OTimTuDong";
+import { TenViec } from "../_ui/TenViec";
 
 export const dynamic = "force-dynamic";
 
@@ -516,7 +517,7 @@ export default async function CongViecPage({ searchParams }: Props) {
                 {treHan && <span className="ml-1.5 text-[11px] md:ml-0 md:block">quá hạn</span>}
               </O>
               <O cot={COT.viec}>
-                <span className="font-medium">{v.loai ?? "—"}</span>
+                <TenViec ten={v.loai ?? "—"} coNguoi={!!v.nguoiPhuTrachMaNV} />
                 {v.ghiChu && <span className="block text-xs text-fg-muted">{v.ghiChu}</span>}
               </O>
               <O cot={COT.khach}>

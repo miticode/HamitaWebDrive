@@ -15,6 +15,7 @@ import { khoaCuaToi, khoaNguoi, tenNV, tenTheoMaNV } from "@/lib/hopDongMayChu";
 import { locHauKy } from "@/lib/nhomViec";
 import { NutViec } from "../NutViec";
 import { OTimTuDong } from "@/components/OTimTuDong";
+import { TenViec } from "../../_ui/TenViec";
 import {
   BUOC_HAU_KY,
   CHO_LAU,
@@ -403,11 +404,11 @@ export default async function HangChoHauKyPage({ searchParams }: Props) {
                                     chưa giao edit clip, tô cả cụm thì hai
                                     cảnh ấy nhìn như một.
                                   */}
-                                  <span
-                                    className={v.nguoiPhuTrachMaNV?.trim() ? "" : "text-amber-800"}
-                                  >
-                                    {v.loai ?? "(chưa đặt tên)"}
-                                  </span>
+                                  <TenViec
+                                    ten={v.loai ?? "(chưa đặt tên)"}
+                                    coNguoi={!!v.nguoiPhuTrachMaNV?.trim()}
+                                    lopChuaCo="text-amber-800"
+                                  />
                                   {v.trangThai === "Đã làm" && (
                                     <span className="shrink-0 text-[11px] text-fg-faint">xong</span>
                                   )}

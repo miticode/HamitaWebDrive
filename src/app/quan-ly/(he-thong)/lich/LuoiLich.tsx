@@ -19,6 +19,7 @@ import {
   type LoaiPhatSinh,
 } from "../hop-dong/[id]/NutPhatSinh";
 import { tien } from "@/lib/constants";
+import { TenViec } from "../_ui/TenViec";
 
 const THU = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
 
@@ -410,7 +411,7 @@ export function LuoiLich({
                               key={v.id}
                               className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-line pt-1.5 first:border-0 first:pt-0"
                             >
-                              <span className="min-w-28 text-sm font-medium">{v.loai ?? "—"}</span>
+                              <TenViec ten={v.loai ?? "—"} coNguoi={!!v.nguoiPhuTrachMaNV} lop="min-w-28 text-sm" />
                               {v.laPhatSinh && <ChuPhatSinh />}
                               {v.tienCong !== null && (
                                 <span className="text-xs text-fg-muted tabular-nums">
@@ -470,7 +471,7 @@ export function LuoiLich({
                                   key={c.id}
                                   className="ml-1 flex w-full flex-wrap items-center gap-x-3 gap-y-1 border-l-2 border-accent/30 pl-3"
                                 >
-                                  <span className="text-sm font-medium">{c.loai ?? "—"}</span>
+                                  <TenViec ten={c.loai ?? "—"} coNguoi={!!c.nguoiPhuTrachMaNV} lop="text-sm" />
                                   <ChuPhatSinh />
                                   {c.tienCong !== null && (
                                     <span className="text-xs text-fg-muted tabular-nums">
