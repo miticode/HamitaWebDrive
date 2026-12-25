@@ -69,6 +69,7 @@ export const setChoTai: Store["setChoTai"] = (id, choTai) =>
   store.setChoTai(id, choTai);
 export const setGoiAnh: Store["setGoiAnh"] = (id, so, gia) =>
   store.setGoiAnh(id, so, gia);
+export const setAnhTang: Store["setAnhTang"] = (id, so, lyDo) => store.setAnhTang(id, so, lyDo);
 export const setExpiry: Store["setExpiry"] = (id, expiresAt) =>
   store.setExpiry(id, expiresAt);
 export const ghiLuotXem: Store["ghiLuotXem"] = (id) => store.ghiLuotXem(id);

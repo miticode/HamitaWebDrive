@@ -7,6 +7,7 @@ import { ChoTai } from "./ChoTai";
 import { LoiNhan } from "./LoiNhan";
 import { ThoiHan } from "./ThoiHan";
 import { GoiAnh } from "./GoiAnh";
+import { TangThem } from "./TangThem";
 
 /**
  * Năm cài đặt của một album — mã chọn ảnh, cho tải ảnh, lời nhắn, hạn giữ
@@ -37,6 +38,8 @@ export function CaiDatDialog({
   soAnhTrongGoi,
   giaAnhThem,
   goiMuc,
+  anhTang,
+  lyDoTang,
   onDong,
 }: {
   galleryId: string;
@@ -50,6 +53,8 @@ export function CaiDatDialog({
   soAnhTrongGoi: number | null;
   giaAnhThem: number;
   goiMuc: GoiMuc[];
+  anhTang: number;
+  lyDoTang: string | null;
   onDong: () => void;
 }) {
   /*
@@ -121,6 +126,7 @@ export function CaiDatDialog({
             giaAnhThem={giaAnhThem}
             goiMuc={goiMuc}
           />
+          <TangThem galleryId={galleryId} anhTang={anhTang} lyDoTang={lyDoTang} />
         </div>
 
         <div className="border-t border-line px-5 py-3 text-right">

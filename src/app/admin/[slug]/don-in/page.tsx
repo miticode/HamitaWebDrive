@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { quyenAlbum } from "@/lib/quyenAlbum";
 import { STUDIO_NAME, tien } from "@/lib/constants";
-import { goiCuaMucTheoTen, maSoFile, tinhTienIn } from "@/lib/anhIn";
+import { goiCuaMucTheoTen, maSoFile, tinhVuotAlbum, type NhomVuot } from "@/lib/anhIn";
 import {
   getGalleryBySlug,
   getGoiMuc,
@@ -113,46 +113,40 @@ export default async function DonInPage({ params }: Props) {
     Ghép theo TÊN thư mục vì `Selection.albumName` chỉ lưu tên — xem chú thích
     ở goiCuaMucTheoTen để biết điểm yếu của cách ghép này.
   */
-  const theoMuc = nhom.map(([thuMuc, ds]) => {
-    const goi = goiCuaMucTheoTen(goiMuc, thuMuc, gallery.soAnhTrongGoi);
-    return {
-      thuMuc,
-      ds,
-      goi,
-      tinh: tinhTienIn(ds.length, goi, gallery.giaAnhThem),
-    };
-  });
+  const theoMuc = nhom.map(([thuMuc, ds]) => ({
+    thuMuc,
+    ds,
+    goi: goiCuaMucTheoTen(goiMuc, thuMuc, gallery.soAnhTrongGoi),
+  }));
 
   /*
-    Chỉ bày bảng tách theo thư mục khi album THẬT SỰ có gói riêng. Album một
-    gói duy nhất (phần lớn) giữ nguyên tờ đơn cũ — thêm một bảng nữa cho cùng
-    một con số chỉ làm người cầm tờ giấy phải đọc hai lần để yên tâm là chúng
-    khớp nhau.
+    TIỀN PHÁT SINH — `tinhVuotAlbum`, một phép tính chung với thông báo "khách
+    đã báo xong" và dòng nhắc sale ở trang hợp đồng (anh chốt 25/12/2026):
+
+    · thư mục không có gói riêng dùng CHUNG gói của album;
+    · thư mục có gói riêng bù qua lại TRONG CÙNG LOẠI — nhà gái 97 + nhà trai
+      103 với hai gói 100 là vừa đủ, không vượt;
+    · ảnh studio tặng thêm trừ vào tổng số tấm vượt;
+    · thư mục ảnh đã chỉnh không tính tiền (khách duyệt lại ảnh đã tính).
+
+    Album chưa đặt gói nào thì null — đơn không tự nghĩ ra một con số tiền nào
+    (xem đầu tệp anhIn.ts).
   */
+  const tinh = tinhVuotAlbum(
+    theoMuc.map((m) => ({ tenMuc: m.thuMuc, soTam: m.ds.length })),
+    goiMuc,
+    gallery.soAnhTrongGoi,
+    gallery.giaAnhThem,
+    gallery.anhTang ?? 0,
+  );
   const coGoiRieng = goiMuc.length > 0;
-
-  /*
-    Tổng của cả đơn.
-
-    Chỉ cộng những thư mục CÓ tính tiền. Album chưa đặt gói nào thì
-    `thanhTien` là null ở mọi thư mục và tổng cũng là null — giữ đúng luật cũ:
-    không đặt gói thì đơn không tự nghĩ ra một con số tiền nào (xem anhIn.ts).
-  */
-  const coTinhTien = theoMuc.some((m) => m.tinh.thanhTien !== null);
-  const tinh = coGoiRieng
-    ? {
-        soTam: anhIn.length,
-        trongGoi: coTinhTien
-          ? theoMuc.reduce((t, m) => t + (m.tinh.trongGoi ?? 0), 0)
-          : null,
-        vuotGoi: coTinhTien
-          ? theoMuc.reduce((t, m) => t + (m.tinh.vuotGoi ?? 0), 0)
-          : null,
-        thanhTien: coTinhTien
-          ? theoMuc.reduce((t, m) => t + (m.tinh.thanhTien ?? 0), 0)
-          : null,
-      }
-    : tinhTienIn(anhIn.length, gallery.soAnhTrongGoi, gallery.giaAnhThem);
+  /* Tên một nhóm gói cho người đọc: nhóm nhiều thư mục thì kèm tên các thư mục. */
+  const tenNhom = (n: NhomVuot) =>
+    n.muc.length > 1 ? `${n.ten} (${n.muc.join(" + ")})` : n.ten === "gói chung" ? n.muc[0] : n.ten;
+  const dongNhom = (n: NhomVuot) =>
+    n.goi === 0
+      ? `${n.soTam} tấm · gói chỉ lấy file · in ${n.vuot} tấm`
+      : `${n.soTam}/${n.goi} tấm${n.vuot > 0 ? ` · vượt ${n.vuot}` : ""}`;
 
   /* Bản chữ để dán vào Zalo — cùng nội dung với tờ in, chỉ bỏ phần trình bày. */
   const banChu = [
@@ -160,45 +154,16 @@ export default async function DonInPage({ params }: Props) {
     `${STUDIO_NAME} · ${ngay}`,
     "",
     `Tổng số tấm in: ${anhIn.length}`,
-    /*
-      Goi 0 tam ("chi lay file") thi bo dong "Trong goi: 0/0" — no khong noi
-      duoc gi ma con lam nguoi doc tuong studio quen dien so. Noi thang la goi
-      khong kem tam in nao, roi liet ke tien nhu thuong.
-    */
-    ...(tinh.thanhTien === null
+    /* Gói 0 tấm ("chỉ lấy file") nói thẳng bản chất thay vì "0/0" — xem `dongNhom`. */
+    ...(tinh === null
       ? []
-      : coGoiRieng
-        ? /*
-            Co goi rieng thi CHIA TUNG DONG cho tung thu muc roi moi cong tong.
-
-            Ban chu nay studio dan thang cho khach qua Zalo. Chi dua con so tong
-            thi khach hoi lai ngay "sao lai ra tung ay" — ma cau tra loi that su
-            la "vi moi dot mot goi khac nhau", thu khong the doan ra tu mot dong
-            duy nhat.
-          */
-          [
-            ...theoMuc.flatMap((m) =>
-              m.tinh.thanhTien === null
-                ? [`${m.thuMuc}: ${m.ds.length} tấm — album chưa đặt gói`]
-                : [
-                    `${m.thuMuc}: ${m.ds.length} tấm` +
-                      (m.goi === 0
-                        ? " — gói chỉ lấy file"
-                        : ` — trong gói ${m.tinh.trongGoi}/${m.goi}`) +
-                      `, vượt ${m.tinh.vuotGoi} tấm = ${tien(m.tinh.thanhTien)}đ`,
-                  ],
-            ),
-            `Cộng: khách trả thêm ${tien(tinh.thanhTien)}đ`,
-          ]
-        : gallery.soAnhTrongGoi === 0
-          ? [
-              "Gói chỉ lấy file — không kèm tấm in nào",
-              `In thêm: ${tinh.vuotGoi} tấm × ${tien(gallery.giaAnhThem)}đ = ${tien(tinh.thanhTien)}đ`,
-            ]
-          : [
-              `Trong gói: ${tinh.trongGoi}/${gallery.soAnhTrongGoi}`,
-              `Vượt gói: ${tinh.vuotGoi} tấm × ${tien(gallery.giaAnhThem)}đ = ${tien(tinh.thanhTien)}đ`,
-            ]),
+      : [
+          ...tinh.nhom.map((n) => `${tenNhom(n)}: ${dongNhom(n)}`),
+          ...(tinh.tangDung > 0
+            ? [`Hamita tặng: −${tinh.tangDung} tấm${gallery.lyDoTang ? ` (${gallery.lyDoTang})` : ""}`]
+            : []),
+          `Tính tiền: ${tinh.vuot} tấm × ${tien(gallery.giaAnhThem)}đ = ${tien(tinh.thanhTien)}đ`,
+        ]),
     "",
     ...nhom.flatMap(([thuMuc, ds]) => [
       `--- ${thuMuc} (${ds.length} tấm) ---`,
@@ -247,80 +212,40 @@ export default async function DonInPage({ params }: Props) {
                 <dd className="font-medium tabular-nums">{anhIn.length} tấm</dd>
               </div>
 
-              {tinh.thanhTien === null ? (
+              {tinh === null ? (
                 <div className="px-4 py-2.5 text-xs text-fg-muted">
                   Album này chưa đặt số ảnh trong gói, nên đơn không tính tiền
                   phát sinh. Đặt ở trang quản lý, dòng “Gói ảnh”.
                 </div>
-              ) : coGoiRieng ? (
+              ) : (
                 /*
-                  Nhà chụp nhiều đợt: mỗi thư mục một dòng, rồi mới tới tổng.
-
-                  KHÔNG gộp thành một dòng "trong gói x/y" như album một gói:
-                  hai đợt chụp là hai lần mua khác nhau, mà một mẫu số chung
-                  thì không nói được đợt nào vượt bao nhiêu. Người ngồi thu
-                  tiền cần đọc ra từng đợt, không phải một con số đã trộn.
+                  Mỗi NHÓM GÓI một dòng: gói chung, hoặc các thư mục cùng loại
+                  có gói riêng (ngày cưới, album, hình cổng) — chúng bù qua lại
+                  cho nhau nên phải đọc chung một mẫu số. Người ngồi thu tiền
+                  thấy đúng con số đã so, không phải tự cộng lại.
                 */
                 <>
-                  {theoMuc.map((m) => (
-                    <div key={m.thuMuc} className="px-4 py-2.5">
-                      <div className="flex items-baseline justify-between gap-3">
-                        <dt className="min-w-0 break-words">{m.thuMuc}</dt>
-                        <dd className="shrink-0 tabular-nums">
-                          {m.tinh.thanhTien === null
-                            ? "chưa đặt gói"
-                            : `${tien(m.tinh.thanhTien)}đ`}
-                        </dd>
-                      </div>
-                      <p className="mt-0.5 text-xs text-fg-faint tabular-nums">
-                        {m.ds.length} tấm ·{" "}
-                        {m.tinh.thanhTien === null
-                          ? "không tính tiền phát sinh"
-                          : m.goi === 0
-                            ? `gói chỉ lấy file · in ${m.tinh.vuotGoi} tấm`
-                            : `trong gói ${m.tinh.trongGoi}/${m.goi} · vượt ${m.tinh.vuotGoi} tấm`}
-                      </p>
+                  {tinh.nhom.map((n) => (
+                    <div key={n.ten + n.muc.join("|")} className="flex items-baseline justify-between gap-3 px-4 py-2.5">
+                      <dt className="min-w-0 break-words text-fg-muted">{tenNhom(n)}</dt>
+                      <dd className="shrink-0 tabular-nums">{dongNhom(n)}</dd>
                     </div>
                   ))}
-                  <div className="flex items-baseline justify-between bg-bg-soft px-4 py-3">
-                    <dt className="font-medium">Khách trả thêm</dt>
-                    <dd className="font-display text-2xl tabular-nums">
-                      {tien(tinh.thanhTien)}đ
-                    </dd>
-                  </div>
-                </>
-              ) : (
-                <>
-                  {/*
-                    Gói 0 tấm thì hàng "Trong gói 0/0" không nói được gì mà còn
-                    làm người đọc tưởng studio quên điền số — thay bằng một
-                    dòng nói thẳng bản chất của gói.
-                  */}
-                  {gallery.soAnhTrongGoi === 0 ? (
-                    <div className="px-4 py-2.5 text-xs text-fg-muted">
-                      Gói chỉ lấy file — không kèm tấm in nào, mọi tấm khách thả
-                      tim đều tính tiền in.
-                    </div>
-                  ) : (
-                    <div className="flex items-baseline justify-between px-4 py-2.5">
-                      <dt className="text-fg-muted">Trong gói</dt>
-                      <dd className="tabular-nums">
-                        {tinh.trongGoi}/{gallery.soAnhTrongGoi} tấm
-                      </dd>
+                  {tinh.tangDung > 0 && (
+                    <div className="flex items-baseline justify-between gap-3 px-4 py-2.5">
+                      <dt className="min-w-0 break-words text-fg-muted">
+                        Hamita tặng{gallery.lyDoTang ? ` · ${gallery.lyDoTang}` : ""}
+                      </dt>
+                      <dd className="shrink-0 tabular-nums">−{tinh.tangDung} tấm</dd>
                     </div>
                   )}
                   <div className="flex items-baseline justify-between px-4 py-2.5">
-                    <dt className="text-fg-muted">
-                      {gallery.soAnhTrongGoi === 0 ? "In thêm" : "Vượt gói"} ·{" "}
-                      {tien(gallery.giaAnhThem)}đ mỗi tấm
-                    </dt>
-                    <dd className="tabular-nums">{tinh.vuotGoi} tấm</dd>
+                    <dt className="text-fg-muted">Tính tiền · {tien(gallery.giaAnhThem)}đ mỗi tấm</dt>
+                    <dd className="tabular-nums">{tinh.vuot} tấm</dd>
                   </div>
                   <div className="flex items-baseline justify-between bg-bg-soft px-4 py-3">
                     <dt className="font-medium">Khách trả thêm</dt>
-                    <dd className="font-display text-2xl tabular-nums">
-                      {tien(tinh.thanhTien)}đ
-                    </dd>
+                    <dd className="font-display text-2xl tabular-nums">{tien(tinh.thanhTien)}đ</dd>
                   </div>
                 </>
               )}

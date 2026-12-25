@@ -1,3 +1,6 @@
+import { laMucHoanThien } from "@/lib/constants";
+import { kieuMucAnh } from "@/lib/tienTheoTam";
+
 /**
  * Tinh tien don giao in.
  *
@@ -120,3 +123,90 @@ export function maSoFile(tenFile: string): string {
   return khongDuoi.replace(/^[^\d]+/, "") || khongDuoi;
 }
 
+
+/*
+  TÍNH VƯỢT GÓI CỦA MỘT ALBUM — MỘT PHÉP TÍNH CHO MỌI CHỖ. Anh chốt 25/12/2026.
+
+  Trước đó ba chỗ tính ba kiểu: đơn giao in cộng mọi thư mục so với một gói khi
+  album chỉ có gói chung, nhưng tách từng thư mục khi có gói riêng; thông báo
+  "khách đã báo xong" và dòng nhắc sale thì cho MỖI thư mục một gói chung đầy
+  đủ. Cùng một nhà ra ba con số.
+
+  Luật bây giờ:
+
+  · Thư mục KHÔNG có gói riêng dùng CHUNG gói của album — một gói cho tất cả,
+    đúng nghĩa chú thích model GoiMuc ("đợt sau dùng chung gói đợt đầu").
+  · Thư mục CÓ gói riêng: BÙ QUA LẠI TRONG CÙNG LOẠI (anh chốt). Gói nhà gái
+    100 + nhà trai 100, khách chọn 97 + 103 → 200/200, không vượt. Loại đọc
+    theo tên thư mục (`kieuMucAnh`): ngày cưới (nhà trai, nhà gái, đính hôn…)
+    bù cho nhau, album với album, hình cổng với hình cổng. Thư mục chưa rõ
+    loại thì đứng riêng — có thể là một lần mua khác.
+  · Studio TẶNG THÊM (`Gallery.anhTang`) trừ vào tổng số tấm vượt của cả album.
+  · Thư mục ẢNH ĐÃ CHỈNH không tính tiền: tim ở đó là khách duyệt lại ảnh đã
+    tính ở thư mục file gốc (nguyên tắc 49, 65).
+*/
+export type NhomVuot = {
+  /** "gói chung", "ngày cưới", "album", "hình cổng" hoặc tên thư mục. */
+  ten: string;
+  muc: string[];
+  soTam: number;
+  goi: number;
+  vuot: number;
+};
+export type VuotAlbum = {
+  nhom: NhomVuot[];
+  /** Tổng tấm vượt trước khi trừ phần tặng. */
+  vuotTruocTang: number;
+  /** Phần tặng đã dùng (không quá số vượt). */
+  tangDung: number;
+  vuot: number;
+  thanhTien: number;
+};
+
+const TEN_NHOM = { AB: "album", HC: "hình cổng", NGAY: "ngày cưới" } as const;
+
+/**
+ * @param muc   Số tấm khách thả tim theo TÊN thư mục (đếm không trùng).
+ * @param goiChung `Gallery.soAnhTrongGoi` — null với album chung đang tính cho
+ *                 một hợp đồng (gói chung ấy có thể của hợp đồng khác).
+ * @returns null khi không thư mục nào có gói để so — không tự nghĩ ra tiền.
+ */
+export function tinhVuotAlbum(
+  muc: { tenMuc: string; soTam: number }[],
+  goiMuc: { tenMuc: string; soAnh: number }[],
+  goiChung: number | null,
+  giaAnhThem: number,
+  anhTang: number,
+): VuotAlbum | null {
+  const nhom = new Map<string, NhomVuot>();
+  for (const m of muc) {
+    if (laMucHoanThien(m.tenMuc)) continue;
+    const rieng = goiMuc.find((g) => g.tenMuc === m.tenMuc);
+    let khoa: string;
+    let ten: string;
+    let goi: number;
+    if (rieng) {
+      const kieu = kieuMucAnh(m.tenMuc);
+      khoa = kieu ? `kieu:${kieu}` : `muc:${m.tenMuc}`;
+      ten = kieu ? TEN_NHOM[kieu] : m.tenMuc;
+      goi = rieng.soAnh;
+    } else {
+      if (goiChung === null) continue;
+      khoa = "chung";
+      ten = "gói chung";
+      goi = 0;
+    }
+    const n = nhom.get(khoa) ?? { ten, muc: [], soTam: 0, goi: khoa === "chung" ? goiChung! : 0, vuot: 0 };
+    n.muc.push(m.tenMuc);
+    n.soTam += m.soTam;
+    if (khoa !== "chung") n.goi += goi;
+    nhom.set(khoa, n);
+  }
+  if (!nhom.size) return null;
+  const ds = [...nhom.values()];
+  for (const n of ds) n.vuot = Math.max(0, n.soTam - n.goi);
+  const vuotTruocTang = ds.reduce((s, n) => s + n.vuot, 0);
+  const tangDung = Math.min(Math.max(0, anhTang), vuotTruocTang);
+  const vuot = vuotTruocTang - tangDung;
+  return { nhom: ds, vuotTruocTang, tangDung, vuot, thanhTien: vuot * giaAnhThem };
+}

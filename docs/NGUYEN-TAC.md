@@ -1343,6 +1343,16 @@ thư mục đó không được chọn tấm nào. Và **không bao giờ cộng
 một con số** — khách sẽ thả tim theo con số đó rồi tới lúc nhận đơn mới biết
 mình vượt gói ở đợt này và còn thiếu ở đợt kia.
 
+**Tiền vượt gói — MỘT phép tính `tinhVuotAlbum` (anhIn.ts) cho đơn giao in,
+thông báo "khách đã báo xong" và dòng nhắc sale ở trang hợp đồng** (anh chốt
+25/12/2026). Thư mục không gói riêng dùng CHUNG gói album (một gói cho tất cả);
+thư mục có gói riêng **bù qua lại trong cùng loại** (nhà trai/nhà gái/đính hôn
+với nhau, album với album, hình cổng với hình cổng — theo `kieuMucAnh`); ảnh
+**studio tặng** (`Gallery.anhTang`, kèm lý do, khách thấy) trừ vào tổng vượt;
+thư mục ảnh đã chỉnh không tính tiền. Trước đó ba chỗ tính ba kiểu, cùng một
+nhà ra ba con số. Lời nói với khách vẫn giữ luật trên: liệt kê từng thư mục,
+không cộng gói thành một số.
+
 **51. Phần quản lý studio (`/quan-ly`) đăng nhập bằng TÊN + MẬT KHẨU, không phải Google.**
 Studio chốt 15/09/2026, bỏ phương án đăng nhập Google cho đơn giản. Đây là phần
 thay dần app AppSheet mua lại (kế hoạch G0–G5, xem `BAN-GIAO.md`).

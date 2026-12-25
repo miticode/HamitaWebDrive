@@ -29,6 +29,7 @@ import {
   setChoTai,
   setMucXong,
   setGoiAnh,
+  setAnhTang,
   setGoiMuc,
   setCover,
   setExpiry,
@@ -530,6 +531,36 @@ export async function setGoiAnhAction(
   await ghiViecAlbum("sua-album", galleryId, { doi: "gói ảnh", soAnhTrongGoi: so });
   revalidatePath("/admin");
   // So nay hien o trang khach xem nen phai lam moi ca duong do.
+  revalidatePath("/", "layout");
+  return {};
+}
+
+/**
+ * Anh STUDIO TANG THEM cho ca album — anh chot 25/12/2026.
+ *
+ * Goi goc giu nguyen, tang ghi rieng kem ly do: sau nay nhin vao con biet goi
+ * khach mua bao nhieu, studio tang bao nhieu, vi sao. Sua thang so goi thi mat
+ * ca ba thu do. Tru vao so tam vuot goi tinh tien khach, khach thay o trang
+ * chon anh (anh chot cho khach thay, de ho chon du ma khong lo bi tinh tien).
+ */
+export async function setAnhTangAction(
+  galleryId: string,
+  soAnh: string,
+  lyDo: string,
+): Promise<{ error?: string }> {
+  if (!(await quyenAlbum())) return { error: "Chưa đăng nhập." };
+  const soSach = soAnh.trim();
+  const so = soSach ? Number(soSach) : 0;
+  if (!Number.isInteger(so) || so < 0 || so > 1000) {
+    return { error: "Số ảnh tặng phải là số nguyên từ 0 tới 1.000." };
+  }
+  const ly = lyDo.trim();
+  if (so > 0 && !ly) return { error: "Ghi lý do tặng giúp em — sau này còn biết vì sao." };
+  if (ly.length > 200) return { error: "Lý do dài quá 200 chữ, rút gọn giúp em." };
+
+  await setAnhTang(galleryId, so, so > 0 ? ly : null);
+  await ghiViecAlbum("sua-album", galleryId, { doi: "tặng thêm ảnh", anhTang: so, ...(so > 0 ? { lyDo: ly } : {}) });
+  revalidatePath("/admin");
   revalidatePath("/", "layout");
   return {};
 }

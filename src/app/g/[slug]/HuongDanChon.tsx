@@ -21,10 +21,16 @@ export function HuongDanChon({
   soAnhTrongGoi,
   giaAnhThem,
   daTungChon,
+  anhTang = 0,
 }: {
   /** null = album này không tính theo gói, bỏ hẳn đoạn giá cả. */
   soAnhTrongGoi: number | null;
   giaAnhThem: number;
+  /**
+   * Ảnh studio tặng thêm cho cả album — anh chốt 25/12/2026 cho khách thấy,
+   * để khách chọn đủ phần được tặng mà không lo bị tính tiền.
+   */
+  anhTang?: number;
   /**
    * Khách đã chọn tấm nào trong album này chưa.
    *
@@ -269,6 +275,15 @@ export function HuongDanChon({
                     </strong>
                     .
                   </>,
+                  ...(anhTang > 0
+                    ? [
+                        <>
+                          Hamita tặng thêm anh chị{" "}
+                          <strong className="font-semibold text-accent">{anhTang} tấm</strong> (tính chung cả album),
+                          chọn thêm trong số đó không phát sinh phí.
+                        </>,
+                      ]
+                    : []),
                   <>
                     Ghi chú vào ảnh: ảnh cổng, ảnh bàn, ảnh bìa của gói
                     album.

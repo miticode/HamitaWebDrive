@@ -203,6 +203,7 @@ export function AlbumView({
           soAnhTrongGoi={soAnhTrongGoi}
           giaAnhThem={gallery.giaAnhThem}
           daTungChon={daTungChon}
+          anhTang={gallery.anhTang ?? 0}
         />
 
         <PhotoGrid photos={photos} album={album.name} />
@@ -234,6 +235,7 @@ export function AlbumView({
         giaAnhThem={gallery.giaAnhThem}
         choTaiAnh={gallery.allowDownload}
         hanGiuAnh={ngayGon(gallery.expiresAt)}
+        anhTang={gallery.anhTang ?? 0}
       />
     </SelectionProvider>
   );

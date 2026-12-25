@@ -23,6 +23,9 @@ export type Gallery = {
   soAnhTrongGoi: number | null;
   /** Gia moi tam vuot goi (dong), da gom chinh sua lan in. */
   giaAnhThem: number;
+  /** Anh studio tang them, tru vao tam vuot goi — xem schema.prisma. */
+  anhTang: number;
+  lyDoTang: string | null;
   /** So lan khach mo trang bia. Xem chu thich o schema.prisma. */
   luotXem: number;
   /** Lan mo dau tien / gan nhat (ISO). null = chua ai mo. */
@@ -266,6 +269,9 @@ export type Store = {
     soAnhTrongGoi: number | null,
     giaAnhThem: number
   ): Promise<void>;
+
+  /** Anh studio tang them cho ca album (0 = khong tang) va ly do. */
+  setAnhTang(galleryId: string, anhTang: number, lyDoTang: string | null): Promise<void>;
 
   setExpiry(galleryId: string, expiresAt: string | null): Promise<void>;
 

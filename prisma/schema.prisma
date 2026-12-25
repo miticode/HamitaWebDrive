@@ -157,6 +157,16 @@ model Gallery {
   /// Chi co y nghia khi soAnhTrongGoi co gia tri.
   giaAnhThem Int @default(15000)
 
+  /// Anh STUDIO TANG THEM cho nha nay — anh chot 25/12/2026: "trong goi da co
+  /// dinh nhung sau gap su co hoac li do khac thi se tang them anh". Tru vao so
+  /// tam vuot goi tinh tien KHACH (don giao in, thong bao, nhac sale), khach
+  /// thay "Hamita tang them N tam" o trang chon anh. Tinh cho CA ALBUM, khong
+  /// theo thu muc. Goi goc giu nguyen de con tra lai duoc goi bao nhieu, tang
+  /// bao nhieu, vi sao. KHONG doi tien cong tho: tam tang van phai chinh.
+  anhTang  Int     @default(0)
+  /// Vi sao tang — bat buoc khi anhTang > 0, de sau nay con biet.
+  lyDoTang String?
+
   /// Hop dong cua nha khach nay (dot 2b, 16/09/2026) — nhan vien tu gan o
   /// trang album. AppSheet khong biet gi ve album nen day la du lieu CUA WEB:
   /// bo dong bo dem khong bao gio dung toi cot nay.

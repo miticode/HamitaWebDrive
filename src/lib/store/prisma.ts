@@ -51,6 +51,8 @@ type GalleryRow = {
   accessCode: string | null;
   soAnhTrongGoi: number | null;
   giaAnhThem: number;
+  anhTang: number;
+  lyDoTang: string | null;
 };
 
 function toGallery(row: GalleryRow): Gallery {
@@ -354,6 +356,10 @@ export const prismaStore: Store = {
       where: { id: galleryId },
       data: { soAnhTrongGoi, giaAnhThem },
     });
+  },
+
+  async setAnhTang(galleryId: string, anhTang: number, lyDoTang: string | null) {
+    await getPrisma().gallery.update({ where: { id: galleryId }, data: { anhTang, lyDoTang } });
   },
 
   async setExpiry(galleryId: string, expiresAt: string | null) {

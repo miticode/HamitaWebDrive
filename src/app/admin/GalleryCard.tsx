@@ -695,6 +695,8 @@ export function GalleryCard({
           soAnhTrongGoi={gallery.soAnhTrongGoi}
           giaAnhThem={gallery.giaAnhThem}
           goiMuc={goiMuc}
+          anhTang={gallery.anhTang ?? 0}
+          lyDoTang={gallery.lyDoTang ?? null}
           onDong={() => setMoCaiDat(false)}
         />
       )}

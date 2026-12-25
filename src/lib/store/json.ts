@@ -132,6 +132,8 @@ export const jsonStore: Store = {
         khuGioiThieu: "cuoi",
         soAnhTrongGoi: null,
         giaAnhThem: GIA_ANH_THEM_MAC_DINH,
+        anhTang: 0,
+        lyDoTang: null,
         driveFolderId: input.driveFolderId,
         allowDownload: input.allowDownload,
         createdAt: new Date().toISOString(),
@@ -320,6 +322,17 @@ export const jsonStore: Store = {
       if (!g) return;
       g.soAnhTrongGoi = soAnhTrongGoi;
       g.giaAnhThem = giaAnhThem;
+      await writeToDisk(db);
+    });
+  },
+
+  setAnhTang(galleryId: string, anhTang: number, lyDoTang: string | null) {
+    return withLock(async () => {
+      const db = await readFromDisk();
+      const g = db.galleries.find((x) => x.id === galleryId);
+      if (!g) return;
+      g.anhTang = anhTang;
+      g.lyDoTang = lyDoTang;
       await writeToDisk(db);
     });
   },

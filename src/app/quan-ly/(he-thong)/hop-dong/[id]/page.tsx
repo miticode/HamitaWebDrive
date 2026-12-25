@@ -546,10 +546,12 @@ export default async function ChiTietHopDongPage({ params }: Props) {
             Khách thả tim vượt gói <b className="tabular-nums">{vuotGoiKhach} tấm</b> — thu thêm{" "}
             <b className="tabular-nums">{tien(thuThemKhach)}đ</b>
             {" ("}
-            {anhCaHopDong!.theoMuc
-              .filter((m) => m.goi != null && m.so > m.goi)
-              .map((m) => `${m.tenMuc} ${m.so}/gói ${m.goi}`)
-              .join(" · ")}
+            {[
+              ...anhCaHopDong!.nhomVuot
+                .filter((n) => n.vuot > 0)
+                .map((n) => `${n.ten === "gói chung" || n.muc.length === 1 ? n.muc.join(", ") : n.ten} ${n.soTam}/gói ${n.goi}`),
+              ...(anhCaHopDong!.tangDung > 0 ? [`đã trừ ${anhCaHopDong!.tangDung} tấm tặng`] : []),
+            ].join(" · ")}
             ).{" "}
             {tamHinhLua > 0
               ? `Hợp đồng đang có ${tamHinhLua} tấm Hình lụa — so lại xem đã đủ chưa.`

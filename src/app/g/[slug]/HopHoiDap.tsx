@@ -27,6 +27,7 @@ export function HopHoiDap({
   choTaiAnh,
   hanGiuAnh,
   goiTungMuc,
+  anhTang = 0,
 }: {
   soAnhTrongGoi: number | null;
   giaAnhThem: number;
@@ -35,6 +36,8 @@ export function HopHoiDap({
   hanGiuAnh: string | null;
   /** Các thư mục có gói riêng — chỉ truyền ở trang bìa, xem danhSachHoiDap. */
   goiTungMuc?: { tenMuc: string; soAnh: number }[];
+  /** Ảnh studio tặng thêm cho cả album. */
+  anhTang?: number;
 }) {
   const [mo, setMo] = useState(false);
   /** Câu đang mở. null = chưa mở câu nào, đang xem danh sách. */
@@ -46,6 +49,7 @@ export function HopHoiDap({
     choTaiAnh,
     hanGiuAnh,
     goiTungMuc,
+    anhTang,
   });
 
   /*

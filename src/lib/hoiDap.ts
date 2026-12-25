@@ -74,6 +74,8 @@ export function danhSachHoiDap(album: {
    * dụng, liệt kê cả nhà chỉ làm khách phải tự dò lại xem mình đang ở đâu.
    */
   goiTungMuc?: { tenMuc: string; soAnh: number }[];
+  /** Ảnh studio tặng thêm cho cả album (anh chốt 25/12/2026 cho khách thấy). */
+  anhTang?: number;
 }): CauHoi[] {
   const ds: CauHoi[] = [];
 
@@ -132,6 +134,13 @@ export function danhSachHoiDap(album: {
         `Gói của anh chị cần thả tim ${album.soAnhTrongGoi} tấm ạ.\n\n` +
         `Lỡ thương thêm tấm nào ngoài gói thì cứ chọn thoải mái — chi phí phát sinh thêm trên mỗi tấm ảnh là ${tien(album.giaAnhThem)}đ, đã bao gồm cả chỉnh sửa và in ạ.`,
     });
+  }
+
+  /* Tặng thêm nói ngay trong câu "được chọn bao nhiêu tấm" — đó là lúc khách cần biết. */
+  const tang = album.anhTang ?? 0;
+  const cauGoi = ds.find((c) => c.hoi === "Anh chị được chọn bao nhiêu tấm ạ?");
+  if (tang > 0 && cauGoi && (goiTungMuc.length > 0 || album.soAnhTrongGoi !== null)) {
+    cauGoi.dap += `\n\nNgoài gói, Hamita tặng thêm anh chị ${tang} tấm (tính chung cả album) — chọn thêm trong số đó không phát sinh phí ạ.`;
   }
 
   ds.push({

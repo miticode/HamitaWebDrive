@@ -1,6 +1,6 @@
 import { getPrisma } from "@/lib/db";
 import { laMucHoanThien, ngayStudio, ngayVietTat, soNgayToiHan } from "@/lib/constants";
-import { goiCuaMucTheoTen, tinhTienIn } from "@/lib/anhIn";
+import { tinhVuotAlbum } from "@/lib/anhIn";
 import { hanLayDaXong } from "@/lib/buocAnhGoc";
 
 /**
@@ -220,7 +220,7 @@ export async function docThongBao(): Promise<ThongBao[]> {
         - Thư mục ẢNH ĐÃ CHỈNH: khách DUYỆT ("Đã ok") → gửi in, không chọn gì nữa.
 
         Số tấm, số vượt gói và tiền chỉ tính trên thư mục ĐÃ BÁO XONG, mỗi thư
-        mục theo gói của chính nó (`goiCuaMucTheoTen`, cùng cách tờ đơn giao in).
+        mục theo `tinhVuotAlbum` — bù trong cùng loại, trừ ảnh tặng, như tờ đơn giao in.
 
         SỐ THƯ MỤC XONG nằm trong id: báo xong thêm thư mục nữa thì hiện lại.
       */
@@ -231,21 +231,13 @@ export async function docThongBao(): Promise<ThongBao[]> {
       const conMuc = xongHet ? "" : ` Còn ${g.albumCount - xongCuaNo.length} thư mục khách chưa báo.`;
 
       if (mucGoc.length > 0) {
-        let soTam = 0;
-        let vuot = 0;
-        let thuThem = 0;
-        let coGoi = false;
-        for (const m of mucGoc) {
-          const n = timTheoMuc.get(m.tenMuc)?.size ?? 0;
-          const goi = goiCuaMucTheoTen(goiCuaNo, m.tenMuc, g.soAnhTrongGoi);
-          const t = tinhTienIn(n, goi, g.giaAnhThem);
-          soTam += n;
-          if (t.vuotGoi !== null) {
-            coGoi = true;
-            vuot += t.vuotGoi;
-            thuThem += t.thanhTien ?? 0;
-          }
-        }
+        const demMuc = mucGoc.map((m) => ({ tenMuc: m.tenMuc, soTam: timTheoMuc.get(m.tenMuc)?.size ?? 0 }));
+        const soTam = demMuc.reduce((t, m) => t + m.soTam, 0);
+        /* Bù trong cùng loại, trừ ảnh tặng — cùng phép tính với đơn giao in (`tinhVuotAlbum`). */
+        const tinh = tinhVuotAlbum(demMuc, goiCuaNo, g.soAnhTrongGoi, g.giaAnhThem, g.anhTang ?? 0);
+        const coGoi = tinh !== null;
+        const vuot = tinh?.vuot ?? 0;
+        const thuThem = tinh?.thanhTien ?? 0;
         /*
           Hẹn ngày lấy hình (nếu khách khai) nói luôn ở đây — đó là mốc phải
           chạy theo. Lấy hạn SỚM NHẤT.

@@ -399,6 +399,7 @@ export default async function GalleryPage({ params }: Props) {
         choTaiAnh={gallery.allowDownload}
         hanGiuAnh={ngayGon(gallery.expiresAt)}
         goiTungMuc={goiTungMuc}
+        anhTang={gallery.anhTang ?? 0}
       />
     </main>
   );
