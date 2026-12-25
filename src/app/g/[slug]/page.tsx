@@ -23,7 +23,7 @@ import { DauMoi, GhiNhoDaXem } from "./DauMoi";
 import { NutTaiFolder } from "./NutTaiFolder";
 import { HopHoiDap } from "./HopHoiDap";
 import { ngayGon } from "@/lib/hoiDap";
-import { goiCuaMuc } from "@/lib/anhIn";
+import { chinhCuaMuc, goiCuaMuc } from "@/lib/anhIn";
 import { duongDanAnh } from "@/lib/anhXem";
 
 export const dynamic = "force-dynamic";
@@ -211,8 +211,9 @@ export default async function GalleryPage({ params }: Props) {
           .map((a) => ({
             tenMuc: a.name,
             soAnh: goiCuaMuc(goiDaDat, a.id, gallery.soAnhTrongGoi),
+            chiChinh: chinhCuaMuc(goiDaDat, a.id, gallery.chiChinh ?? false),
           }))
-          .filter((g): g is { tenMuc: string; soAnh: number } => g.soAnh !== null);
+          .filter((g): g is { tenMuc: string; soAnh: number; chiChinh: boolean } => g.soAnh !== null);
 
   return (
     <main>
@@ -400,6 +401,7 @@ export default async function GalleryPage({ params }: Props) {
         hanGiuAnh={ngayGon(gallery.expiresAt)}
         goiTungMuc={goiTungMuc}
         anhTang={gallery.anhTang ?? 0}
+        chiChinh={gallery.chiChinh ?? false}
       />
     </main>
   );

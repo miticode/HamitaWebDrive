@@ -128,7 +128,7 @@ export async function docThongBao(): Promise<ThongBao[]> {
       select: { listId: true, driveFileId: true, createdAt: true, albumName: true },
     }),
     prisma.mucXong.findMany(),
-    prisma.goiMuc.findMany({ select: { galleryId: true, tenMuc: true, soAnh: true } }),
+    prisma.goiMuc.findMany({ select: { galleryId: true, tenMuc: true, soAnh: true, chiChinh: true } }),
     prisma.guiIn.findMany({ select: { galleryId: true, luc: true } }),
     /*
       Đọc một lượt mọi dấu đã đọc rồi lọc trong bộ nhớ. Nuốt lỗi: bảng Moc có
@@ -258,7 +258,14 @@ export async function docThongBao(): Promise<ThongBao[]> {
         const demMuc = mucGoc.map((m) => ({ tenMuc: m.tenMuc, soTam: timTheoMuc.get(m.tenMuc)?.size ?? 0 }));
         const soTam = demMuc.reduce((t, m) => t + m.soTam, 0);
         /* Bù trong cùng loại, trừ ảnh tặng — cùng phép tính với đơn giao in (`tinhVuotAlbum`). */
-        const tinh = tinhVuotAlbum(demMuc, goiCuaNo, g.soAnhTrongGoi, g.giaAnhThem, g.anhTang ?? 0);
+        const tinh = tinhVuotAlbum(demMuc, goiCuaNo, g.soAnhTrongGoi, g.giaAnhThem, g.anhTang ?? 0, g.chiChinh);
+        /*
+          GÓI CHỈ CHỈNH SỬA, KHÔNG IN (25/12/2026): tim là ảnh cần chỉnh, việc
+          tiếp theo là giao Media chỉnh rồi gửi file — không có đơn đi xưởng.
+          Album trộn cả hai kiểu thì nói cả hai.
+        */
+        const chiChinhHet = tinh ? !tinh.coIn : g.chiChinh;
+        const coChinh = tinh ? tinh.coChinh : g.chiChinh;
         const coGoi = tinh !== null;
         const vuot = tinh?.vuot ?? 0;
         const thuThem = tinh?.thanhTien ?? 0;
@@ -278,10 +285,17 @@ export async function docThongBao(): Promise<ThongBao[]> {
         if (soTam === 0) {
           phan.push("Khách báo xong mà chưa thả tim tấm nào — gọi hỏi lại xem có tấm nào cần in không.");
         } else {
-          phan.push(`Khách thả tim ${soTam} tấm in.`);
-          if (coGoi && vuot > 0) phan.push(`Vượt gói ${vuot} tấm — thu thêm ${tien(thuThem)}đ.`);
+          phan.push(chiChinhHet ? `Khách chọn ${soTam} tấm cần chỉnh.` : `Khách thả tim ${soTam} tấm in.`);
+          if (coGoi && vuot > 0)
+            phan.push(`Vượt gói ${vuot} tấm — thu thêm ${tien(thuThem)}đ${chiChinhHet ? " (phí chỉnh thêm)" : ""}.`);
           else if (coGoi) phan.push("Nằm trong gói, không phát sinh tiền.");
-          phan.push("Mở album làm đơn giao in.");
+          phan.push(
+            chiChinhHet
+              ? "Gói chỉ chỉnh sửa, không in: mở album làm đơn chỉnh sửa, giao Media chỉnh rồi gửi file cho khách."
+              : coChinh
+                ? "Mở album làm đơn — có thư mục gói chỉ chỉnh sửa, không gửi xưởng phần đó."
+                : "Mở album làm đơn giao in.",
+          );
         }
         if (han) phan.push(`Khách hẹn lấy hình ${ngayVietTat(han)}.`);
         const moiNhatGoc = Math.max(...mucGoc.map((m) => m.xongLuc.getTime()));
@@ -316,7 +330,16 @@ export async function docThongBao(): Promise<ThongBao[]> {
           loai: "duyet",
           mucDo: "gap",
           tieuDe: "Khách đã duyệt ảnh chỉnh",
-          chiTiet: `${nhayKep(mucDuyet.map((m) => m.tenMuc))} — khách bấm “Đã ok”, gửi in được rồi.${mucGoc.length === 0 ? conMuc : ""}`,
+          chiTiet: `${nhayKep(mucDuyet.map((m) => m.tenMuc))} — khách bấm “Đã ok”, ${
+            /*
+              Gói chỉ chỉnh: không có gì để in — gửi file chỉnh cho khách. Khách
+              muốn in thì sale thêm dòng in lẻ (Hình lụa) vào hợp đồng trước
+              (anh chốt 25/12/2026), rồi mới gửi xưởng như thường.
+            */
+            g.chiChinh
+              ? "gửi file chỉnh cho khách (gói không in). Khách muốn in thì sale thêm dòng Hình lụa vào hợp đồng rồi mới gửi xưởng."
+              : "gửi in được rồi."
+          }${mucGoc.length === 0 ? conMuc : ""}`,
           khi: khiNao(new Date(Math.max(...mucDuyet.map((m) => m.xongLuc.getTime()))), nay),
           ...chung,
         });

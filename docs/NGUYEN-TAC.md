@@ -1353,6 +1353,14 @@ thư mục ảnh đã chỉnh không tính tiền. Trước đó ba chỗ tính 
 nhà ra ba con số. Lời nói với khách vẫn giữ luật trên: liệt kê từng thư mục,
 không cộng gói thành một số.
 
+**Gói CHỈ CHỈNH SỬA, gửi file, không in** (`Gallery.chiChinh`, `GoiMuc.chiChinh`
+— anh yêu cầu 25/12/2026). Số trong gói là số tấm được chỉnh, tim là ảnh cần
+chỉnh, tấm vượt cùng giá ảnh thêm (15.000đ), sale thu bằng dòng "Chỉnh sửa
+file ảnh". Không bù với gói có in (khoá nhóm trong `tinhVuotAlbum`). Đơn đổi
+tên thành "Đơn chỉnh sửa", không đi xưởng. Khách muốn in thì sale thêm dòng
+Hình lụa vào hợp đồng và đi đường in như thường; không có dòng ấy thì trang
+hợp đồng ở bước 6/15 có nút "Đã gửi file chỉnh" → Hoàn thành (`buocSauKhiGuiFile`).
+
 **51. Phần quản lý studio (`/quan-ly`) đăng nhập bằng TÊN + MẬT KHẨU, không phải Google.**
 Studio chốt 15/09/2026, bỏ phương án đăng nhập Google cho đơn giản. Đây là phần
 thay dần app AppSheet mua lại (kế hoạch G0–G5, xem `BAN-GIAO.md`).

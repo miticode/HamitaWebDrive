@@ -40,6 +40,7 @@ export function CaiDatDialog({
   goiMuc,
   anhTang,
   lyDoTang,
+  chiChinh,
   onDong,
 }: {
   galleryId: string;
@@ -55,6 +56,8 @@ export function CaiDatDialog({
   goiMuc: GoiMuc[];
   anhTang: number;
   lyDoTang: string | null;
+  /** Gói chỉ chỉnh sửa, gửi file, không in (25/12/2026). */
+  chiChinh: boolean;
   onDong: () => void;
 }) {
   /*
@@ -125,6 +128,7 @@ export function CaiDatDialog({
             soAnhTrongGoi={soAnhTrongGoi}
             giaAnhThem={giaAnhThem}
             goiMuc={goiMuc}
+            chiChinh={chiChinh}
           />
           <TangThem galleryId={galleryId} anhTang={anhTang} lyDoTang={lyDoTang} />
         </div>

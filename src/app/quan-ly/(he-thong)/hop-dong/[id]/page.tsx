@@ -199,6 +199,17 @@ export default async function ChiTietHopDongPage({ params }: Props) {
   const tamHinhLua = hd.chiTiet
     .filter((d) => boDau(d.tenDV ?? "").includes("hinh lua"))
     .reduce((s, d) => s + d.soLuong, 0);
+  /*
+    GÓI CHỈ CHỈNH SỬA, KHÔNG IN (25/12/2026): tấm vượt là tấm CHỈNH thêm, sale
+    thu bằng dòng "Chỉnh sửa file ảnh" (mã pts) chứ không phải Hình lụa. Chia
+    phần vượt theo kiểu gói để nói đúng dòng cần thêm.
+  */
+  const tamChinhThem = hd.chiTiet
+    .filter((d) => boDau(d.tenDV ?? "").includes("chinh sua file"))
+    .reduce((s, d) => s + d.soLuong, 0);
+  const vuotChinh = (anhCaHopDong?.nhomVuot ?? []).filter((n) => n.chiChinh).reduce((s, n) => s + n.vuot, 0);
+  const vuotIn = (anhCaHopDong?.nhomVuot ?? []).filter((n) => !n.chiChinh).reduce((s, n) => s + n.vuot, 0);
+  const daCoDong = (vuotIn === 0 || tamHinhLua > 0) && (vuotChinh === 0 || tamChinhThem > 0);
 
   /*
     DÒNG PHÁT SINH HIỆN LUÔN TRONG BẢNG DỊCH VỤ — anh yêu cầu 02/12/2026
@@ -424,7 +435,9 @@ export default async function ChiTietHopDongPage({ params }: Props) {
           Chỉ người được sửa hợp đồng mới thấy nút. Giấu nút CHỈ để đỡ bấm
           nhầm — chặn thật nằm trong `xacNhanKhauCuoiAction` (nguyên tắc 3).
         */}
-        {duocSua && <NutKhauCuoi hopDongId={hd.id} buoc={hd.buoc} />}
+        {duocSua && (
+          <NutKhauCuoi hopDongId={hd.id} buoc={hd.buoc} guiFile={!!anhCaHopDong?.coChinh && tamHinhLua === 0} />
+        )}
 
         {/*
           NHẮC KHI HỢP ĐỒNG ĐÃ XONG MÀ LỊCH CÒN BUỔI — anh yêu cầu 27/11/2026.
@@ -540,22 +553,46 @@ export default async function ChiTietHopDongPage({ params }: Props) {
         {vuotGoiKhach > 0 && (
           <p
             className={`mt-2 rounded-md border px-4 py-2.5 text-sm ${
-              tamHinhLua > 0 ? "border-line bg-bg-raised text-fg-muted" : "border-amber-300 bg-amber-50 text-amber-900"
+              daCoDong ? "border-line bg-bg-raised text-fg-muted" : "border-amber-300 bg-amber-50 text-amber-900"
             }`}
           >
-            Khách thả tim vượt gói <b className="tabular-nums">{vuotGoiKhach} tấm</b> — thu thêm{" "}
+            {vuotIn === 0 ? "Khách chọn chỉnh vượt gói" : "Khách thả tim vượt gói"}{" "}
+            <b className="tabular-nums">{vuotGoiKhach} tấm</b> — thu thêm{" "}
             <b className="tabular-nums">{tien(thuThemKhach)}đ</b>
             {" ("}
             {[
               ...anhCaHopDong!.nhomVuot
                 .filter((n) => n.vuot > 0)
-                .map((n) => `${n.ten === "gói chung" || n.muc.length === 1 ? n.muc.join(", ") : n.ten} ${n.soTam}/gói ${n.goi}`),
+                .map(
+                  (n) =>
+                    `${n.ten === "gói chung" || n.muc.length === 1 ? n.muc.join(", ") : n.ten} ${n.soTam}/gói ${n.chiChinh ? "chỉnh " : ""}${n.goi}`,
+                ),
               ...(anhCaHopDong!.tangDung > 0 ? [`đã trừ ${anhCaHopDong!.tangDung} tấm tặng`] : []),
             ].join(" · ")}
             ).{" "}
-            {tamHinhLua > 0
-              ? `Hợp đồng đang có ${tamHinhLua} tấm Hình lụa — so lại xem đã đủ chưa.`
-              : "Hợp đồng chưa có dòng thu ảnh thêm — sale thêm dòng Hình lụa giúp."}
+            {[
+              vuotIn > 0 &&
+                (tamHinhLua > 0
+                  ? `Hợp đồng đang có ${tamHinhLua} tấm Hình lụa — so lại xem đã đủ chưa.`
+                  : "Hợp đồng chưa có dòng thu ảnh thêm — sale thêm dòng Hình lụa giúp."),
+              vuotChinh > 0 &&
+                (tamChinhThem > 0
+                  ? `Hợp đồng đang có ${tamChinhThem} tấm “Chỉnh sửa file ảnh” — so lại xem đã đủ chưa.`
+                  : "Hợp đồng chưa có dòng thu chỉnh thêm — sale thêm dòng “Chỉnh sửa file ảnh” giúp."),
+            ]
+              .filter(Boolean)
+              .join(" ")}
+          </p>
+        )}
+        {/*
+          Gói chỉ chỉnh mà hợp đồng lại có dòng Hình lụa: khách đã đặt IN LẺ
+          (anh chốt 25/12/2026 — muốn in thì sale/quản lý thêm dòng in lẻ). Tim
+          trong album là ảnh cần CHỈNH, không cho biết tấm nào in — nhắc hỏi khách.
+        */}
+        {anhCaHopDong?.coChinh && tamHinhLua > 0 && (
+          <p className="mt-2 rounded-md border border-line bg-bg-raised px-4 py-2.5 text-sm text-fg-muted">
+            Gói chỉ chỉnh sửa, gửi file — nhưng hợp đồng có <b className="tabular-nums">{tamHinhLua} tấm Hình lụa</b> (in
+            lẻ). Hỏi khách in tấm nào trước khi gửi xưởng.
           </p>
         )}
         {album.length === 0 ? (

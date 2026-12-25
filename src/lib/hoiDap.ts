@@ -73,18 +73,33 @@ export function danhSachHoiDap(album: {
    * Trong một thư mục thì KHÔNG truyền: ở đó đã biết chắc gói nào đang áp
    * dụng, liệt kê cả nhà chỉ làm khách phải tự dò lại xem mình đang ở đâu.
    */
-  goiTungMuc?: { tenMuc: string; soAnh: number }[];
+  goiTungMuc?: { tenMuc: string; soAnh: number; chiChinh?: boolean }[];
   /** Ảnh studio tặng thêm cho cả album (anh chốt 25/12/2026 cho khách thấy). */
   anhTang?: number;
+  /**
+   * Gói CHỈ CHỈNH SỬA, gửi file, không in (anh yêu cầu 25/12/2026) — lúc đó
+   * `soAnhTrongGoi` là số tấm được chỉnh và trái tim là ảnh cần chỉnh.
+   */
+  chiChinh?: boolean;
 }): CauHoi[] {
   const ds: CauHoi[] = [];
+  const chinh = album.chiChinh === true && album.soAnhTrongGoi !== null;
 
-  ds.push({
-    hoi: "Thả tim để làm gì ạ?",
-    dap:
-      "Trái tim là những tấm anh chị muốn Hamita IN RA.\n\n" +
-      "Đơn in của bên em chỉ tính những tấm thả tim thôi ạ, nên tấm nào muốn cầm về trên giấy thì anh chị nhớ bấm trái tim giúp em nhé.",
-  });
+  ds.push(
+    chinh
+      ? {
+          hoi: "Thả tim để làm gì ạ?",
+          dap:
+            "Trái tim là những tấm anh chị muốn Hamita CHỈNH SỬA.\n\n" +
+            "Gói của anh chị nhận file ảnh, không kèm ảnh in — bên em chỉnh đúng những tấm thả tim rồi gửi file cho anh chị ạ.",
+        }
+      : {
+          hoi: "Thả tim để làm gì ạ?",
+          dap:
+            "Trái tim là những tấm anh chị muốn Hamita IN RA.\n\n" +
+            "Đơn in của bên em chỉ tính những tấm thả tim thôi ạ, nên tấm nào muốn cầm về trên giấy thì anh chị nhớ bấm trái tim giúp em nhé.",
+        },
+  );
 
   /*
     Ba trạng thái của gói ảnh, không phải hai (nguyên tắc 38). Số 0 là một gói
@@ -107,13 +122,22 @@ export function danhSachHoiDap(album: {
         "Nhà mình chụp nhiều đợt nên mỗi thư mục có một gói riêng ạ:\n\n" +
         goiTungMuc
           .map((g) =>
-            g.soAnh === 0
-              ? `• ${g.tenMuc}: gói chỉ lấy file, không kèm ảnh in`
-              : `• ${g.tenMuc}: cần thả tim ${g.soAnh} tấm`,
+            g.chiChinh
+              ? `• ${g.tenMuc}: Hamita chỉnh sửa ${g.soAnh} tấm, gửi file, không kèm ảnh in`
+              : g.soAnh === 0
+                ? `• ${g.tenMuc}: gói chỉ lấy file, không kèm ảnh in`
+                : `• ${g.tenMuc}: cần thả tim ${g.soAnh} tấm`,
           )
           .join("\n") +
         "\n\nAnh chị mở thư mục nào thì ngay đầu thư mục đó có ghi rõ gói của đợt ấy ạ.\n\n" +
         `Lỡ thương thêm tấm nào ngoài gói thì cứ chọn thoải mái — chi phí phát sinh thêm trên mỗi tấm ảnh là ${tien(album.giaAnhThem)}đ, đã bao gồm cả chỉnh sửa và in ạ.`,
+    });
+  } else if (chinh) {
+    ds.push({
+      hoi: "Anh chị được chọn bao nhiêu tấm ạ?",
+      dap:
+        `Gói của anh chị nhận toàn bộ file gốc, Hamita chỉnh sửa ${album.soAnhTrongGoi} tấm và gửi file — gói không kèm ảnh in ạ. Anh chị thả tim ${album.soAnhTrongGoi} tấm muốn bên em chỉnh nhé.\n\n` +
+        `Muốn chỉnh thêm tấm nào ngoài gói thì cứ thả tim — mỗi tấm chỉnh thêm ${tien(album.giaAnhThem)}đ. Muốn in ảnh thì anh chị nhắn Hamita để bên em thêm vào hợp đồng ạ.`,
     });
   } else if (album.soAnhTrongGoi === null) {
     ds.push({

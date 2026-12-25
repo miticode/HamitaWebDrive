@@ -16,7 +16,7 @@ import {
   capNhatBuocTuDauBuoi,
   capNhatChuyenNhanh,
 } from "@/lib/trangThaiBuoi";
-import { buocSauKhiGiaoKhach, buocSauKhiNhanHinhIn, tenBuocTheoSo } from "@/lib/buocAnhGoc";
+import { buocSauKhiGiaoKhach, buocSauKhiGuiFile, buocSauKhiNhanHinhIn, tenBuocTheoSo } from "@/lib/buocAnhGoc";
 import { coGiaoAnh, taoThuMucVaAlbum } from "@/lib/thuMucHopDong";
 import { docLoaiBuoi } from "@/lib/loaiBuoi";
 import { docBaDanhMuc } from "@/lib/danhMuc";
@@ -814,7 +814,8 @@ export async function duLieuFormHopDongAction(): Promise<{ loi: string } | DuLie
  */
 export async function xacNhanKhauCuoiAction(
   hopDongId: string,
-  viec: "nhan-hinh" | "giao-khach",
+  /** "gui-file": gói chỉ chỉnh sửa, không in — khách duyệt xong, gửi file là hết (25/12/2026). */
+  viec: "nhan-hinh" | "giao-khach" | "gui-file",
 ): Promise<{ loi: string } | { ok: true; den: string }> {
   const nguoi = await nguoiDuocLap();
   if (!nguoi) return { loi: "Tài khoản này chưa được sửa hợp đồng, hoặc phiên đăng nhập đã hết." };
@@ -826,15 +827,30 @@ export async function xacNhanKhauCuoiAction(
   });
   if (!hd) return { loi: "Hợp đồng này không còn." };
 
-  const tinh = viec === "nhan-hinh" ? buocSauKhiNhanHinhIn : buocSauKhiGiaoKhach;
+  const tinh =
+    viec === "nhan-hinh" ? buocSauKhiNhanHinhIn : viec === "gui-file" ? buocSauKhiGuiFile : buocSauKhiGiaoKhach;
   const dich = tinh(hd.buoc);
   if (dich === null) {
     return {
       loi:
         viec === "nhan-hinh"
           ? "Hợp đồng không ở bước “Gửi in” nên chưa xác nhận nhận hình được."
-          : "Hợp đồng không ở bước “Đã nhận hình in” nên chưa xác nhận giao khách được.",
+          : viec === "gui-file"
+            ? "Hợp đồng không ở bước “Chờ Khách duyệt” nên chưa xác nhận gửi file được."
+            : "Hợp đồng không ở bước “Đã nhận hình in” nên chưa xác nhận giao khách được.",
     };
+  }
+  /*
+    Gửi file → Hoàn thành chỉ dành cho gói CHỈ CHỈNH SỬA: kiểm ở máy chủ
+    (nguyên tắc 3), không thì một cú gọi thẳng đẩy hợp đồng gói in sang "Hoàn
+    thành" mà bỏ qua cả khâu in.
+  */
+  if (viec === "gui-file") {
+    const goiChinh = await prisma.gallery.findFirst({
+      where: { hopDongId, OR: [{ chiChinh: true }, { goiMuc: { some: { chiChinh: true } } }] },
+      select: { id: true },
+    });
+    if (!goiChinh) return { loi: "Album của hợp đồng này không phải gói chỉ chỉnh sửa — đi đường gửi in như thường." };
   }
 
   const ten = tenBuocTheoSo(await docCacBuoc(), dich);
@@ -851,6 +867,7 @@ export async function xacNhanKhauCuoiAction(
     chiTiet: {
       ten: `${hd.tenKhach} (${hd.maHD})`,
       doi: { "trạng thái": { truoc: cu, sau: ten } },
+      ...(viec === "gui-file" ? { ghiChu: "gửi file chỉnh — gói chỉ chỉnh sửa, không in" } : {}),
     },
   });
 

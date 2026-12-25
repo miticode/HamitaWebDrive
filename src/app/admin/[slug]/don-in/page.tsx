@@ -138,22 +138,36 @@ export default async function DonInPage({ params }: Props) {
     gallery.soAnhTrongGoi,
     gallery.giaAnhThem,
     gallery.anhTang ?? 0,
+    gallery.chiChinh,
   );
   const coGoiRieng = goiMuc.length > 0;
+  /*
+    GÓI CHỈ CHỈNH SỬA, KHÔNG IN (anh yêu cầu 25/12/2026). Cả album chỉ chỉnh
+    thì tờ này là ĐƠN CHỈNH SỬA cho Media, không đi xưởng: đổi tên đơn và chữ
+    "tấm in" cho khỏi có người cầm đi in. Album trộn cả hai kiểu thì vẫn là
+    đơn giao in, nhóm chỉ chỉnh được ghi rõ "chỉ chỉnh, không in".
+  */
+  const chiChinhHet = tinh ? !tinh.coIn : gallery.chiChinh;
+  const tenDon = chiChinhHet ? "Đơn chỉnh sửa" : "Đơn giao in";
+  const chuTam = chiChinhHet ? "tấm chỉnh" : "tấm in";
   /* Tên một nhóm gói cho người đọc: nhóm nhiều thư mục thì kèm tên các thư mục. */
   const tenNhom = (n: NhomVuot) =>
     n.muc.length > 1 ? `${n.ten} (${n.muc.join(" + ")})` : n.ten === "gói chung" ? n.muc[0] : n.ten;
   const dongNhom = (n: NhomVuot) =>
-    n.goi === 0
-      ? `${n.soTam} tấm · gói chỉ lấy file · in ${n.vuot} tấm`
-      : `${n.soTam}/${n.goi} tấm${n.vuot > 0 ? ` · vượt ${n.vuot}` : ""}`;
+    (n.chiChinh && !chiChinhHet ? "chỉ chỉnh, không in · " : "") +
+    (n.goi === 0
+      ? n.chiChinh
+        ? `${n.soTam} tấm · gói không kèm tấm chỉnh nào · chỉnh thêm ${n.vuot} tấm`
+        : `${n.soTam} tấm · gói chỉ lấy file · in ${n.vuot} tấm`
+      : `${n.soTam}/${n.goi} tấm${n.vuot > 0 ? ` · vượt ${n.vuot}` : ""}`);
 
   /* Bản chữ để dán vào Zalo — cùng nội dung với tờ in, chỉ bỏ phần trình bày. */
   const banChu = [
-    `ĐƠN GIAO IN — ${tenKhach}`,
+    `${tenDon.toUpperCase()} — ${tenKhach}`,
     `${STUDIO_NAME} · ${ngay}`,
+    ...(chiChinhHet ? ["Gói chỉ chỉnh sửa, gửi file — KHÔNG gửi xưởng in."] : []),
     "",
-    `Tổng số tấm in: ${anhIn.length}`,
+    `Tổng số ${chuTam}: ${anhIn.length}`,
     /* Gói 0 tấm ("chỉ lấy file") nói thẳng bản chất thay vì "0/0" — xem `dongNhom`. */
     ...(tinh === null
       ? []
@@ -188,16 +202,22 @@ export default async function DonInPage({ params }: Props) {
       </div>
 
       <header className="mt-6 border-b border-line pb-5">
-        <p className="eyebrow">Đơn giao in</p>
+        <p className="eyebrow">{tenDon}</p>
         <h1 className="mt-2 font-display text-[1.75rem] font-medium">{tenKhach}</h1>
         <p className="mt-2 text-sm text-fg-muted">
           {STUDIO_NAME} · {ngay} · <code>{slug}</code>
         </p>
+        {chiChinhHet && (
+          <p className="mt-2 text-sm font-medium">
+            Gói chỉ chỉnh sửa, gửi file — không gửi xưởng in. Khách muốn in thì sale thêm dòng Hình lụa vào hợp đồng
+            trước.
+          </p>
+        )}
       </header>
 
       {anhIn.length === 0 ? (
         <p className="mt-10 text-sm text-fg-muted">
-          Khách chưa thả tim tấm nào, chưa có gì để in.
+          Khách chưa thả tim tấm nào, chưa có gì để {chiChinhHet ? "chỉnh" : "in"}.
         </p>
       ) : (
         <>
@@ -208,7 +228,7 @@ export default async function DonInPage({ params }: Props) {
           <section className="mt-6 rounded-md border border-line-strong">
             <dl className="divide-y divide-line text-sm">
               <div className="flex items-baseline justify-between px-4 py-2.5">
-                <dt className="text-fg-muted">Tổng số tấm in</dt>
+                <dt className="text-fg-muted">Tổng số {chuTam}</dt>
                 <dd className="font-medium tabular-nums">{anhIn.length} tấm</dd>
               </div>
 

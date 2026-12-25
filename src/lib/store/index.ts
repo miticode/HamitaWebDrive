@@ -67,8 +67,8 @@ export const setKhuGioiThieu: Store["setKhuGioiThieu"] = (id, khu) =>
 
 export const setChoTai: Store["setChoTai"] = (id, choTai) =>
   store.setChoTai(id, choTai);
-export const setGoiAnh: Store["setGoiAnh"] = (id, so, gia) =>
-  store.setGoiAnh(id, so, gia);
+export const setGoiAnh: Store["setGoiAnh"] = (id, so, gia, chiChinh) =>
+  store.setGoiAnh(id, so, gia, chiChinh);
 export const setAnhTang: Store["setAnhTang"] = (id, so, lyDo) => store.setAnhTang(id, so, lyDo);
 export const setExpiry: Store["setExpiry"] = (id, expiresAt) =>
   store.setExpiry(id, expiresAt);
@@ -93,8 +93,8 @@ export const getBiaMuc: Store["getBiaMuc"] = (id) => store.getBiaMuc(id);
 
 export const listBiaMuc: Store["listBiaMuc"] = () => store.listBiaMuc();
 
-export const setGoiMuc: Store["setGoiMuc"] = (id, albumId, tenMuc, soAnh) =>
-  store.setGoiMuc(id, albumId, tenMuc, soAnh);
+export const setGoiMuc: Store["setGoiMuc"] = (id, albumId, tenMuc, soAnh, chiChinh) =>
+  store.setGoiMuc(id, albumId, tenMuc, soAnh, chiChinh);
 
 export const getGoiMuc: Store["getGoiMuc"] = (id) => store.getGoiMuc(id);
 

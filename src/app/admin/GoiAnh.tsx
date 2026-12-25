@@ -32,6 +32,7 @@ export function GoiAnh({
   soAnhTrongGoi,
   giaAnhThem,
   goiMuc,
+  chiChinh = false,
 }: {
   galleryId: string;
   /** Mã thư mục trên Drive — để đọc danh sách thư mục con khi mở ô sửa. */
@@ -40,17 +41,24 @@ export function GoiAnh({
   /** Chỉ để hiển thị — ô này không sửa được giá. */
   giaAnhThem: number;
   /** Thư mục nào đã đặt gói riêng. Rỗng = cả album dùng chung một con số. */
-  goiMuc: { albumId: string; tenMuc: string; soAnh: number }[];
+  goiMuc: { albumId: string; tenMuc: string; soAnh: number; chiChinh?: boolean }[];
+  /**
+   * Gói CHỈ CHỈNH SỬA, gửi file, không in — anh yêu cầu 25/12/2026 ("gói chụp
+   * lấy toàn bộ file gốc chỉ chỉnh sửa bao nhiêu tấm rồi gửi file sửa chứ
+   * không in"). Con số lúc đó là số tấm được chỉnh; tấm vượt cùng giá.
+   */
+  chiChinh?: boolean;
 }) {
   const router = useRouter();
   const [mo, setMo] = useState(false);
   const [soAnh, setSoAnh] = useState(soAnhTrongGoi?.toString() ?? "");
+  const [chinh, setChinh] = useState(chiChinh);
   const [loi, setLoi] = useState<string | null>(null);
   const [dangLuu, start] = useTransition();
 
   const luu = () =>
     start(async () => {
-      const kq = await setGoiAnhAction(galleryId, soAnh);
+      const kq = await setGoiAnhAction(galleryId, soAnh, chinh);
       if (kq?.error) {
         setLoi(kq.error);
         return;
@@ -64,6 +72,7 @@ export function GoiAnh({
     setMo(false);
     setLoi(null);
     setSoAnh(soAnhTrongGoi?.toString() ?? "");
+    setChinh(chiChinh);
   };
 
   if (!mo) {
@@ -98,6 +107,10 @@ export function GoiAnh({
           */}
           {soAnhTrongGoi === null ? (
             "chưa đặt — khách không thấy khối gói ảnh"
+          ) : chiChinh ? (
+            <>
+              <b>chỉnh {soAnhTrongGoi}</b> tấm, gửi file, không in · chỉnh thêm {tien(giaAnhThem)}đ/tấm
+            </>
           ) : soAnhTrongGoi === 0 ? (
             <>
               <b>chỉ lấy file</b> · in thêm {tien(giaAnhThem)}đ/ảnh
@@ -134,7 +147,32 @@ export function GoiAnh({
 
   return (
     <div className="mt-2 border border-line-strong bg-bg-soft p-3">
-      <label className="eyebrow block">Số ảnh in có sẵn trong gói</label>
+      {/*
+        Hai kiểu gói, chọn TRƯỚC con số — vì con số mang nghĩa khác nhau: số
+        tấm in, hay số tấm được chỉnh (gửi file, không in).
+      */}
+      <div className="flex gap-1.5" role="radiogroup" aria-label="Kiểu gói">
+        {(
+          [
+            [false, "Gói có in"],
+            [true, "Chỉ chỉnh, gửi file"],
+          ] as const
+        ).map(([gt, chu]) => (
+          <button
+            key={chu}
+            type="button"
+            role="radio"
+            aria-checked={chinh === gt}
+            onClick={() => setChinh(gt)}
+            className={`rounded-md border px-2.5 py-1.5 text-xs ${
+              chinh === gt ? "border-fg bg-bg-raised font-semibold text-fg" : "border-line-strong text-fg-muted"
+            }`}
+          >
+            {chu}
+          </button>
+        ))}
+      </div>
+      <label className="eyebrow mt-3 block">{chinh ? "Số tấm được chỉnh sửa trong gói" : "Số ảnh in có sẵn trong gói"}</label>
       <OSo
         value={soAnh}
         autoFocus
@@ -143,7 +181,7 @@ export function GoiAnh({
           if (e.key === "Enter") luu();
           if (e.key === "Escape") huy();
         }}
-        placeholder="0 = chỉ lấy file · để trống = không tính theo gói"
+        placeholder={chinh ? "số tấm chỉnh · để trống = không tính theo gói" : "0 = chỉ lấy file · để trống = không tính theo gói"}
         className="input mt-1.5"
       />
 
@@ -158,6 +196,8 @@ export function GoiAnh({
       <p className="mt-2 text-xs leading-relaxed text-fg-faint">
         {soAnh.trim() === ""
           ? "Để trống thì phần hướng dẫn cho khách bỏ hẳn đoạn giá cả, chỉ nói cách chọn ảnh."
+          : chinh
+            ? `Khách sẽ đọc: "Gói của anh chị nhận toàn bộ file gốc, Hamita chỉnh sửa ${soAnh} tấm và gửi file — gói không kèm ảnh in." · "Anh chị thả tim ${soAnh} tấm muốn Hamita chỉnh." · "Mỗi tấm chỉnh thêm ${tien(giaAnhThem)}đ."`
           : soAnh.trim() === "0"
             ? `Khách sẽ đọc: "Gói của anh chị là gói chỉ lấy file ảnh, không kèm ảnh in. Tấm nào anh chị muốn Hamita in ra thì mỗi tấm ${tien(giaAnhThem)}đ ạ."`
             : `Khách sẽ đọc 3 dòng: "Gói của anh chị cần tim ${soAnh} tấm." · "Ghi chú vào ảnh: ảnh cổng, ảnh bàn, ảnh bìa của gói album." · "Chi phí phát sinh thêm trên mỗi tấm ảnh là ${tien(giaAnhThem)}đ."`}
@@ -183,6 +223,7 @@ export function GoiAnh({
         galleryId={galleryId}
         folderId={folderId}
         goiChung={soAnhTrongGoi}
+        goiChungChinh={chiChinh}
         giaAnhThem={giaAnhThem}
         goiMuc={goiMuc}
       />
@@ -206,14 +247,16 @@ function GoiTungMuc({
   galleryId,
   folderId,
   goiChung,
+  goiChungChinh,
   giaAnhThem,
   goiMuc,
 }: {
   galleryId: string;
   folderId: string;
   goiChung: number | null;
+  goiChungChinh: boolean;
   giaAnhThem: number;
-  goiMuc: { albumId: string; tenMuc: string; soAnh: number }[];
+  goiMuc: { albumId: string; tenMuc: string; soAnh: number; chiChinh?: boolean }[];
 }) {
   const router = useRouter();
   const [mucs, setMucs] = useState<Muc[] | null>(null);
@@ -245,10 +288,10 @@ function GoiTungMuc({
     };
   }, [folderId]);
 
-  const luuMuc = async (muc: Muc, giaTri: string) => {
+  const luuMuc = async (muc: Muc, giaTri: string, chinh: boolean) => {
     setDangLuu(muc.id);
     setLoiLuu(null);
-    const kq = await setGoiMucAction(galleryId, muc.id, muc.ten, giaTri);
+    const kq = await setGoiMucAction(galleryId, muc.id, muc.ten, giaTri, chinh);
     setDangLuu(null);
     if (kq?.error) {
       setLoiLuu(kq.error);
@@ -289,9 +332,10 @@ function GoiTungMuc({
             key={muc.id || "goc"}
             muc={muc}
             soDaDat={goiMuc.find((g) => g.albumId === muc.id)?.soAnh ?? null}
+            chinhDaDat={goiMuc.find((g) => g.albumId === muc.id)?.chiChinh ?? goiChungChinh}
             goiChung={goiChung}
             dangLuu={dangLuu === muc.id}
-            onLuu={(giaTri) => luuMuc(muc, giaTri)}
+            onLuu={(giaTri, chinh) => luuMuc(muc, giaTri, chinh)}
           />
         ))}
       </div>
@@ -300,7 +344,8 @@ function GoiTungMuc({
 
       <p className="mt-2.5 text-[11px] leading-relaxed text-fg-faint">
         Đơn giao in tính tiền theo đúng gói của từng thư mục, giá vượt gói vẫn
-        là {tien(giaAnhThem)}đ/ảnh cho mọi thư mục.
+        là {tien(giaAnhThem)}đ/ảnh cho mọi thư mục. Tích “chỉ chỉnh” cho thư mục
+        thuộc gói chỉnh sửa, gửi file, không in.
       </p>
     </div>
   );
@@ -310,6 +355,7 @@ function GoiTungMuc({
 function DongMuc({
   muc,
   soDaDat,
+  chinhDaDat,
   goiChung,
   dangLuu,
   onLuu,
@@ -317,12 +363,20 @@ function DongMuc({
   muc: Muc;
   /** Số đã đặt riêng cho thư mục này. null = đang theo gói chung. */
   soDaDat: number | null;
+  /** Gói riêng là gói chỉ chỉnh — chưa đặt riêng thì theo kiểu gói chung. */
+  chinhDaDat: boolean;
   goiChung: number | null;
   dangLuu: boolean;
-  onLuu: (giaTri: string) => void;
+  onLuu: (giaTri: string, chinh: boolean) => void;
 }) {
   const banDau = soDaDat === null ? "" : String(soDaDat);
   const [giaTri, setGiaTri] = useState(banDau);
+  const [chinh, setChinh] = useState(chinhDaDat);
+  const [chinhTruoc, setChinhTruoc] = useState(chinhDaDat);
+  if (chinhDaDat !== chinhTruoc) {
+    setChinhTruoc(chinhDaDat);
+    setChinh(chinhDaDat);
+  }
 
   /*
     Số ở máy chủ đổi (vừa lưu xong, hoặc mở lại thẻ) thì ô nhập phải theo.
@@ -337,7 +391,8 @@ function DongMuc({
     setGiaTri(banDau);
   }
 
-  const doi = giaTri.trim() !== banDau;
+  /* Kiểu gói chỉ có nghĩa khi thư mục đặt số riêng — để trống là theo gói chung. */
+  const doi = giaTri.trim() !== banDau || (giaTri.trim() !== "" && chinh !== chinhDaDat);
 
   return (
     <div>
@@ -362,13 +417,22 @@ function DongMuc({
           disabled={dangLuu}
           onChange={(t) => setGiaTri(t)}
           onKeyDown={(e) => {
-            if (e.key === "Enter" && doi) onLuu(giaTri);
+            if (e.key === "Enter" && doi) onLuu(giaTri, chinh);
           }}
           placeholder={
             goiChung === null ? "theo gói chung" : `theo gói chung (${goiChung})`
           }
           className="input"
         />
+        <label className="flex shrink-0 items-center gap-1 text-[11px] text-fg-muted">
+          <input
+            type="checkbox"
+            checked={chinh}
+            disabled={dangLuu || giaTri.trim() === ""}
+            onChange={(e) => setChinh(e.target.checked)}
+          />
+          chỉ chỉnh
+        </label>
         {/*
           Nút chỉ hiện khi con số đã đổi. Lúc chưa đổi thì bấm nó không làm gì —
           một nút không làm gì đứng cạnh ô nhập chỉ khiến người ta bấm thử rồi
@@ -377,7 +441,7 @@ function DongMuc({
         {doi && (
           <button
             type="button"
-            onClick={() => onLuu(giaTri)}
+            onClick={() => onLuu(giaTri, chinh)}
             disabled={dangLuu}
             className="btn shrink-0"
           >

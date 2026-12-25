@@ -53,6 +53,7 @@ type GalleryRow = {
   giaAnhThem: number;
   anhTang: number;
   lyDoTang: string | null;
+  chiChinh: boolean;
 };
 
 function toGallery(row: GalleryRow): Gallery {
@@ -148,12 +149,14 @@ function toGoiMuc(row: {
   albumId: string;
   tenMuc: string;
   soAnh: number;
+  chiChinh: boolean;
 }): GoiMuc {
   return {
     galleryId: row.galleryId,
     albumId: row.albumId,
     tenMuc: row.tenMuc,
     soAnh: row.soAnh,
+    chiChinh: row.chiChinh,
   };
 }
 
@@ -350,11 +353,12 @@ export const prismaStore: Store = {
   async setGoiAnh(
     galleryId: string,
     soAnhTrongGoi: number | null,
-    giaAnhThem: number
+    giaAnhThem: number,
+    chiChinh: boolean
   ) {
     await getPrisma().gallery.update({
       where: { id: galleryId },
-      data: { soAnhTrongGoi, giaAnhThem },
+      data: { soAnhTrongGoi, giaAnhThem, chiChinh },
     });
   },
 
@@ -496,7 +500,8 @@ export const prismaStore: Store = {
     galleryId: string,
     albumId: string,
     tenMuc: string,
-    soAnh: number | null
+    soAnh: number | null,
+    chiChinh: boolean
   ) {
     const prisma = getPrisma();
 
@@ -511,9 +516,9 @@ export const prismaStore: Store = {
 
     await prisma.goiMuc.upsert({
       where: { galleryId_albumId: { galleryId, albumId } },
-      create: { galleryId, albumId, tenMuc, soAnh },
+      create: { galleryId, albumId, tenMuc, soAnh, chiChinh },
       // Cap nhat luon ten neu thu muc da doi ten tren Drive.
-      update: { tenMuc, soAnh },
+      update: { tenMuc, soAnh, chiChinh },
     });
   },
 

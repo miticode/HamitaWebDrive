@@ -133,6 +133,7 @@ export const jsonStore: Store = {
         soAnhTrongGoi: null,
         giaAnhThem: GIA_ANH_THEM_MAC_DINH,
         anhTang: 0,
+        chiChinh: false,
         lyDoTang: null,
         driveFolderId: input.driveFolderId,
         allowDownload: input.allowDownload,
@@ -315,13 +316,14 @@ export const jsonStore: Store = {
     });
   },
 
-  setGoiAnh(galleryId: string, soAnhTrongGoi: number | null, giaAnhThem: number) {
+  setGoiAnh(galleryId: string, soAnhTrongGoi: number | null, giaAnhThem: number, chiChinh: boolean) {
     return withLock(async () => {
       const db = await readFromDisk();
       const g = db.galleries.find((x) => x.id === galleryId);
       if (!g) return;
       g.soAnhTrongGoi = soAnhTrongGoi;
       g.giaAnhThem = giaAnhThem;
+      g.chiChinh = chiChinh;
       await writeToDisk(db);
     });
   },
@@ -461,7 +463,8 @@ export const jsonStore: Store = {
     galleryId: string,
     albumId: string,
     tenMuc: string,
-    soAnh: number | null
+    soAnh: number | null,
+    chiChinh: boolean
   ) {
     return withLock(async () => {
       const db = await readFromDisk();
@@ -477,7 +480,7 @@ export const jsonStore: Store = {
       db.goiMuc =
         soAnh === null
           ? conLai
-          : [...conLai, { galleryId, albumId, tenMuc, soAnh }];
+          : [...conLai, { galleryId, albumId, tenMuc, soAnh, chiChinh }];
       await writeToDisk(db);
     });
   },

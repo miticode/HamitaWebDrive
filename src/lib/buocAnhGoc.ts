@@ -194,6 +194,24 @@ export function buocSauKhiGuiIn(buoc: number | null | undefined): number | null 
  */
 export const GUI_IN_HIEN_O = [6, 15] as const;
 
+/**
+ * Bước đích khi ĐÃ GỬI FILE CHỈNH cho khách — gói CHỈ CHỈNH SỬA, KHÔNG IN
+ * (anh yêu cầu 25/12/2026). Gói này không có khâu in nên khách duyệt xong là
+ * hết việc:
+ *
+ *    6  "Chờ Khách duyệt"  →  9  "Hoàn thành"
+ *   15  "Chờ Khách duyệt"  → 18  "Hoàn thành ngày tiệc"
+ *
+ * Khách muốn in thì sale thêm dòng in lẻ (Hình lụa) vào hợp đồng, và hợp đồng
+ * đi đường in như thường qua nút "Đã gửi in" — trang hợp đồng chỉ hiện nút gửi
+ * file khi hợp đồng KHÔNG có dòng Hình lụa nào.
+ */
+export function buocSauKhiGuiFile(buoc: number | null | undefined): number | null {
+  if (buoc === 6) return 9;
+  if (buoc === 15) return 18;
+  return null;
+}
+
 /* ── Hai khâu cuối: nhận hình in, giao khách (anh yêu cầu 27/11/2026) ─── */
 
 /**

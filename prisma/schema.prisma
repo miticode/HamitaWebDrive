@@ -166,6 +166,12 @@ model Gallery {
   anhTang  Int     @default(0)
   /// Vi sao tang — bat buoc khi anhTang > 0, de sau nay con biet.
   lyDoTang String?
+  /// GOI CHI CHINH SUA, KHONG IN — anh yeu cau 25/12/2026: "goi chup lay toan
+  /// bo file goc chi chinh sua bao nhieu tam roi gui file sua chu khong in".
+  /// true thi soAnhTrongGoi la SO TAM DUOC CHINH (khong phai so tam in), tim
+  /// la anh can chinh, tam vuot van tinh giaAnhThem (anh chot 15.000d). Khach
+  /// muon in thi sale them dong in le (Hinh lua) vao hop dong.
+  chiChinh Boolean @default(false)
 
   /// Hop dong cua nha khach nay (dot 2b, 16/09/2026) — nhan vien tu gan o
   /// trang album. AppSheet khong biet gi ve album nen day la du lieu CUA WEB:
@@ -422,6 +428,9 @@ model GoiMuc {
   tenMuc    String
   /// So anh in co san trong goi cua rieng thu muc nay. 0 = goi chi lay file.
   soAnh     Int
+  /// Goi rieng cua thu muc nay la goi CHI CHINH SUA, khong in — xem
+  /// Gallery.chiChinh. soAnh luc do la so tam duoc chinh.
+  chiChinh  Boolean @default(false)
 
   gallery Gallery @relation(fields: [galleryId], references: [id], onDelete: Cascade)
 

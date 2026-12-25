@@ -26,6 +26,7 @@ export function AlbumView({
   slug,
   gallery,
   soAnhTrongGoi,
+  chiChinh = false,
   lists,
   album,
   backHref,
@@ -47,6 +48,8 @@ export function AlbumView({
    * thu muc co the mang mot goi khac nhau.
    */
   soAnhTrongGoi: number | null;
+  /** Gói áp cho thư mục này là gói chỉ chỉnh sửa, không in (`chinhCuaMuc`). */
+  chiChinh?: boolean;
   lists: SelectionList[];
   album: Album;
   backHref: string | null;
@@ -204,6 +207,7 @@ export function AlbumView({
           giaAnhThem={gallery.giaAnhThem}
           daTungChon={daTungChon}
           anhTang={gallery.anhTang ?? 0}
+          chiChinh={chiChinh}
         />
 
         <PhotoGrid photos={photos} album={album.name} />
@@ -236,6 +240,7 @@ export function AlbumView({
         choTaiAnh={gallery.allowDownload}
         hanGiuAnh={ngayGon(gallery.expiresAt)}
         anhTang={gallery.anhTang ?? 0}
+        chiChinh={chiChinh}
       />
     </SelectionProvider>
   );

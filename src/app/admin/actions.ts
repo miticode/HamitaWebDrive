@@ -507,6 +507,11 @@ export async function setChoTaiAction(
 export async function setGoiAnhAction(
   galleryId: string,
   soAnh: string,
+  /**
+   * Gói CHỈ CHỈNH SỬA, gửi file, không in (anh yêu cầu 25/12/2026). Số ảnh
+   * lúc đó là số tấm được chỉnh; tấm vượt vẫn tính giá ảnh thêm.
+   */
+  chiChinh = false,
 ): Promise<{ error?: string }> {
   if (!(await quyenAlbum())) return { error: "Chưa đăng nhập." };
 
@@ -527,8 +532,14 @@ export async function setGoiAnhAction(
     }
   }
 
-  await setGoiAnh(galleryId, so, GIA_ANH_THEM_MAC_DINH);
-  await ghiViecAlbum("sua-album", galleryId, { doi: "gói ảnh", soAnhTrongGoi: so });
+  /* Để trống (không tính theo gói) thì không có "kiểu gói" nào để giữ. */
+  const chinh = so !== null && chiChinh;
+  await setGoiAnh(galleryId, so, GIA_ANH_THEM_MAC_DINH, chinh);
+  await ghiViecAlbum("sua-album", galleryId, {
+    doi: "gói ảnh",
+    soAnhTrongGoi: so,
+    ...(chinh ? { kieuGoi: "chỉ chỉnh sửa, gửi file, không in" } : {}),
+  });
   revalidatePath("/admin");
   // So nay hien o trang khach xem nen phai lam moi ca duong do.
   revalidatePath("/", "layout");
@@ -584,6 +595,8 @@ export async function setGoiMucAction(
   albumId: string,
   tenMuc: string,
   soAnh: string,
+  /** Gói riêng của thư mục là gói chỉ chỉnh sửa, không in — xem setGoiAnhAction. */
+  chiChinh = false,
 ): Promise<{ error?: string }> {
   if (!(await quyenAlbum())) return { error: "Chưa đăng nhập." };
   if (!tenMuc.trim()) return { error: "Thiếu tên thư mục." };
@@ -597,7 +610,7 @@ export async function setGoiMucAction(
     }
   }
 
-  await setGoiMuc(galleryId, albumId, tenMuc.trim(), so);
+  await setGoiMuc(galleryId, albumId, tenMuc.trim(), so, so !== null && chiChinh);
   revalidatePath("/admin");
   revalidatePath("/", "layout");
   return {};

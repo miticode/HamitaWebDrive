@@ -25,6 +25,8 @@ export type AnhCuaHopDong = {
   /** Từng nhóm gói đã so (để nói con số đến từ đâu) và phần tặng đã trừ. */
   nhomVuot: NhomVuot[];
   tangDung: number;
+  /** Có thư mục thuộc gói CHỈ CHỈNH SỬA, không in (25/12/2026). */
+  coChinh: boolean;
 };
 
 /**
@@ -75,7 +77,8 @@ export async function anhTheoHopDong(
         soAnhTrongGoi: true,
         giaAnhThem: true,
         anhTang: true,
-        goiMuc: { select: { tenMuc: true, soAnh: true } },
+        chiChinh: true,
+        goiMuc: { select: { tenMuc: true, soAnh: true, chiChinh: true } },
       },
     }),
     /* Thư mục của album chính đã gán cho hợp đồng khác — kể cả hợp đồng ngoài danh sách. */
@@ -126,6 +129,7 @@ export async function anhTheoHopDong(
     let thuThem: number | null = null;
     const nhomVuot: NhomVuot[] = [];
     let tangDung = 0;
+    let coChinh = false;
     for (const p of ds) {
       const muc = anh.get(p.galleryId) ?? new Map<string, Set<string>>();
       const demTu = theoMuc.length;
@@ -154,12 +158,14 @@ export async function anhTheoHopDong(
           p.chi ? null : g.soAnhTrongGoi,
           g.giaAnhThem,
           p.chi ? 0 : (g.anhTang ?? 0),
+          p.chi ? false : g.chiChinh,
         );
         if (v) {
           vuotGoi = (vuotGoi ?? 0) + v.vuot;
           thuThem = (thuThem ?? 0) + v.thanhTien;
           nhomVuot.push(...v.nhom);
           tangDung += v.tangDung;
+          coChinh ||= v.coChinh;
         }
       }
       if (g) {
@@ -193,7 +199,7 @@ export async function anhTheoHopDong(
     theoMuc.sort((a, b) => b.so - a.so);
     /* Đếm theo phần mà không ra thư mục nào: coi như chưa nối album phần ấy — người làm phải gõ. */
     if (kieu && !theoMuc.length && soAnhGoi === null) continue;
-    ra.set(hd, { coAlbum: true, anhChon: theoMuc.reduce((s, m) => s + m.so, 0), theoMuc, soAnhGoi, vuotGoi, thuThem, nhomVuot, tangDung });
+    ra.set(hd, { coAlbum: true, anhChon: theoMuc.reduce((s, m) => s + m.so, 0), theoMuc, soAnhGoi, vuotGoi, thuThem, nhomVuot, tangDung, coChinh });
   }
   return ra;
 }

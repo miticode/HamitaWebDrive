@@ -642,7 +642,9 @@ export function GalleryCard({
             {" · "}
             {gallery.soAnhTrongGoi === null
               ? "chưa đặt gói"
-              : gallery.soAnhTrongGoi === 0
+              : gallery.chiChinh
+                ? `gói chỉnh ${gallery.soAnhTrongGoi} tấm, không in`
+                : gallery.soAnhTrongGoi === 0
                 ? "gói chỉ lấy file"
                 : `gói ${gallery.soAnhTrongGoi} ảnh`}
           </span>
@@ -697,6 +699,7 @@ export function GalleryCard({
           goiMuc={goiMuc}
           anhTang={gallery.anhTang ?? 0}
           lyDoTang={gallery.lyDoTang ?? null}
+          chiChinh={gallery.chiChinh ?? false}
           onDong={() => setMoCaiDat(false)}
         />
       )}

@@ -12,7 +12,7 @@ import {
 import { daMoKhoa } from "@/lib/access";
 import { COOKIE_XEM_THU, ghiMoMuc } from "@/lib/moMuc";
 import { quyenAlbum } from "@/lib/quyenAlbum";
-import { goiCuaMuc } from "@/lib/anhIn";
+import { chinhCuaMuc, goiCuaMuc } from "@/lib/anhIn";
 import { DriveLoi } from "@/components/DriveLoi";
 import { AlbumView } from "../AlbumView";
 
@@ -155,17 +155,16 @@ export default async function AlbumPage({ params, searchParams }: Props) {
     anh chi" va khung hoi dap deu can dung mot con so, ma hai cho tu tra rieng
     thi co ngay mot cho lech.
   */
-  const soAnhTrongGoi = goiCuaMuc(
-    await getGoiMuc(gallery.id),
-    wanted,
-    gallery.soAnhTrongGoi,
-  );
+  const goiDaDat = await getGoiMuc(gallery.id);
+  const soAnhTrongGoi = goiCuaMuc(goiDaDat, wanted, gallery.soAnhTrongGoi);
+  const chiChinh = chinhCuaMuc(goiDaDat, wanted, gallery.chiChinh ?? false);
 
   return (
     <AlbumView
       slug={slug}
       gallery={gallery}
       soAnhTrongGoi={soAnhTrongGoi}
+      chiChinh={chiChinh}
       lists={lists}
       album={album}
       backHref={`/g/${slug}`}

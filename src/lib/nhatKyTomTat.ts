@@ -67,6 +67,7 @@ const NHAN_KHOA: Record<string, string> = {
   goiAlbum: "gói album",
   /* Khách đổi lựa chọn sau khi đã báo xong (khachDoiSauXong.ts, 25/12/2026). */
   tep: "ảnh",
+  kieuGoi: "kiểu gói",
   truoc: "lời dặn cũ",
   sau: "lời dặn mới",
 };

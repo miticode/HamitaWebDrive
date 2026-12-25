@@ -89,6 +89,19 @@ export function goiCuaMuc(
 }
 
 /**
+ * Gói áp cho thư mục này có phải gói CHỈ CHỈNH SỬA, không in (25/12/2026)?
+ * Thư mục có gói riêng thì theo gói riêng, không thì theo kiểu gói chung.
+ */
+export function chinhCuaMuc(
+  goiMuc: { albumId: string; chiChinh?: boolean }[],
+  albumId: string,
+  chungChiChinh: boolean
+): boolean {
+  const rieng = goiMuc.find((g) => g.albumId === albumId);
+  return rieng === undefined ? chungChiChinh : (rieng.chiChinh ?? false);
+}
+
+/**
  * Goi anh ap dung cho mot thu muc, tim THEO TEN.
  *
  * Chi don giao in dung ban nay: no gom anh theo `Selection.albumName` — ten
@@ -144,6 +157,10 @@ export function maSoFile(tenFile: string): string {
   · Studio TẶNG THÊM (`Gallery.anhTang`) trừ vào tổng số tấm vượt của cả album.
   · Thư mục ẢNH ĐÃ CHỈNH không tính tiền: tim ở đó là khách duyệt lại ảnh đã
     tính ở thư mục file gốc (nguyên tắc 49, 65).
+  · Gói CHỈ CHỈNH SỬA, KHÔNG IN (thêm 25/12/2026): tim là ảnh cần chỉnh, gói
+    là số tấm được chỉnh, tấm vượt cùng giá ảnh thêm (anh chốt 15.000đ). Không
+    bù qua lại với gói có in — một tấm in và một tấm chỉnh là hai món khác
+    nhau — nên `chiChinh` nằm trong khoá nhóm.
 */
 export type NhomVuot = {
   /** "gói chung", "ngày cưới", "album", "hình cổng" hoặc tên thư mục. */
@@ -152,6 +169,8 @@ export type NhomVuot = {
   soTam: number;
   goi: number;
   vuot: number;
+  /** Nhóm gói chỉ chỉnh sửa, gửi file, không in. */
+  chiChinh: boolean;
 };
 export type VuotAlbum = {
   nhom: NhomVuot[];
@@ -161,6 +180,9 @@ export type VuotAlbum = {
   tangDung: number;
   vuot: number;
   thanhTien: number;
+  /** Có nhóm gói in / nhóm gói chỉ chỉnh không — để nói đúng việc tiếp theo. */
+  coIn: boolean;
+  coChinh: boolean;
 };
 
 const TEN_NHOM = { AB: "album", HC: "hình cổng", NGAY: "ngày cưới" } as const;
@@ -173,10 +195,12 @@ const TEN_NHOM = { AB: "album", HC: "hình cổng", NGAY: "ngày cưới" } as c
  */
 export function tinhVuotAlbum(
   muc: { tenMuc: string; soTam: number }[],
-  goiMuc: { tenMuc: string; soAnh: number }[],
+  goiMuc: { tenMuc: string; soAnh: number; chiChinh?: boolean }[],
   goiChung: number | null,
   giaAnhThem: number,
   anhTang: number,
+  /** `Gallery.chiChinh` — gói chung là gói chỉ chỉnh sửa, không in. */
+  chungChiChinh = false,
 ): VuotAlbum | null {
   const nhom = new Map<string, NhomVuot>();
   for (const m of muc) {
@@ -185,9 +209,11 @@ export function tinhVuotAlbum(
     let khoa: string;
     let ten: string;
     let goi: number;
+    let chiChinh: boolean;
     if (rieng) {
       const kieu = kieuMucAnh(m.tenMuc);
-      khoa = kieu ? `kieu:${kieu}` : `muc:${m.tenMuc}`;
+      chiChinh = rieng.chiChinh ?? false;
+      khoa = (kieu ? `kieu:${kieu}` : `muc:${m.tenMuc}`) + (chiChinh ? ":chinh" : "");
       ten = kieu ? TEN_NHOM[kieu] : m.tenMuc;
       goi = rieng.soAnh;
     } else {
@@ -195,8 +221,9 @@ export function tinhVuotAlbum(
       khoa = "chung";
       ten = "gói chung";
       goi = 0;
+      chiChinh = chungChiChinh;
     }
-    const n = nhom.get(khoa) ?? { ten, muc: [], soTam: 0, goi: khoa === "chung" ? goiChung! : 0, vuot: 0 };
+    const n = nhom.get(khoa) ?? { ten, muc: [], soTam: 0, goi: khoa === "chung" ? goiChung! : 0, vuot: 0, chiChinh };
     n.muc.push(m.tenMuc);
     n.soTam += m.soTam;
     if (khoa !== "chung") n.goi += goi;
@@ -208,5 +235,13 @@ export function tinhVuotAlbum(
   const vuotTruocTang = ds.reduce((s, n) => s + n.vuot, 0);
   const tangDung = Math.min(Math.max(0, anhTang), vuotTruocTang);
   const vuot = vuotTruocTang - tangDung;
-  return { nhom: ds, vuotTruocTang, tangDung, vuot, thanhTien: vuot * giaAnhThem };
+  return {
+    nhom: ds,
+    vuotTruocTang,
+    tangDung,
+    vuot,
+    thanhTien: vuot * giaAnhThem,
+    coIn: ds.some((n) => !n.chiChinh),
+    coChinh: ds.some((n) => n.chiChinh),
+  };
 }

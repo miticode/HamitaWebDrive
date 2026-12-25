@@ -26,6 +26,8 @@ export type Gallery = {
   /** Anh studio tang them, tru vao tam vuot goi — xem schema.prisma. */
   anhTang: number;
   lyDoTang: string | null;
+  /** Goi chi chinh sua, gui file, khong in — soAnhTrongGoi la so tam chinh. */
+  chiChinh: boolean;
   /** So lan khach mo trang bia. Xem chu thich o schema.prisma. */
   luotXem: number;
   /** Lan mo dau tien / gan nhat (ISO). null = chua ai mo. */
@@ -120,6 +122,8 @@ export type GoiMuc = {
   tenMuc: string;
   /** 0 la mot goi THAT (goi chi lay file), khong phai "chua dat". */
   soAnh: number;
+  /** Goi chi chinh sua, gui file, khong in — soAnh la so tam duoc chinh. */
+  chiChinh: boolean;
 };
 
 /**
@@ -267,7 +271,9 @@ export type Store = {
   setGoiAnh(
     galleryId: string,
     soAnhTrongGoi: number | null,
-    giaAnhThem: number
+    giaAnhThem: number,
+    /** Goi chi chinh sua, gui file, khong in (25/12/2026). */
+    chiChinh: boolean
   ): Promise<void>;
 
   /** Anh studio tang them cho ca album (0 = khong tang) va ly do. */
@@ -340,7 +346,8 @@ export type Store = {
     galleryId: string,
     albumId: string,
     tenMuc: string,
-    soAnh: number | null
+    soAnh: number | null,
+    chiChinh: boolean
   ): Promise<void>;
 
   /** Goi rieng cua tung thu muc trong mot album. */

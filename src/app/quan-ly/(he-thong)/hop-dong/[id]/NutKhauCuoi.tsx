@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { GIAO_KHACH_HIEN_O, NHAN_HINH_HIEN_O } from "@/lib/buocAnhGoc";
+import { GIAO_KHACH_HIEN_O, GUI_IN_HIEN_O, NHAN_HINH_HIEN_O } from "@/lib/buocAnhGoc";
 import { xacNhanKhauCuoiAction } from "../../../actionsHopDong";
 
 /**
@@ -31,7 +31,20 @@ import { xacNhanKhauCuoiAction } from "../../../actionsHopDong";
  * `GIAO_KHACH_HIEN_O`. Hỏi chính hai hằng số ấy chứ không chép lại danh sách
  * bước, để nút và máy chủ không bao giờ lệch nhau.
  */
-export function NutKhauCuoi({ hopDongId, buoc }: { hopDongId: string; buoc: number | null }) {
+export function NutKhauCuoi({
+  hopDongId,
+  buoc,
+  guiFile = false,
+}: {
+  hopDongId: string;
+  buoc: number | null;
+  /**
+   * Album gói CHỈ CHỈNH SỬA, không in, và hợp đồng không có dòng in lẻ nào
+   * (25/12/2026): ở bước 6/15 hiện nút "Đã gửi file chỉnh" → Hoàn thành, vì
+   * gói này không có khâu in để đi qua.
+   */
+  guiFile?: boolean;
+}) {
   const router = useRouter();
   const [loi, setLoi] = useState<string | null>(null);
   const [xong, setXong] = useState<string | null>(null);
@@ -39,9 +52,10 @@ export function NutKhauCuoi({ hopDongId, buoc }: { hopDongId: string; buoc: numb
 
   const laNhanHinh = buoc !== null && (NHAN_HINH_HIEN_O as readonly number[]).includes(buoc);
   const laGiaoKhach = buoc !== null && (GIAO_KHACH_HIEN_O as readonly number[]).includes(buoc);
-  if (!laNhanHinh && !laGiaoKhach) return null;
+  const laGuiFile = guiFile && buoc !== null && (GUI_IN_HIEN_O as readonly number[]).includes(buoc);
+  if (!laNhanHinh && !laGiaoKhach && !laGuiFile) return null;
 
-  const viec = laNhanHinh ? "nhan-hinh" : "giao-khach";
+  const viec = laNhanHinh ? "nhan-hinh" : laGiaoKhach ? "giao-khach" : "gui-file";
 
   const bam = () =>
     start(async () => {
@@ -65,10 +79,18 @@ export function NutKhauCuoi({ hopDongId, buoc }: { hopDongId: string; buoc: numb
         title={
           laNhanHinh
             ? "Xưởng đã giao hình in về tiệm. Bấm đây để chuyển hợp đồng sang bước “Đã nhận hình in”."
-            : "Khách đã nhận hình. Bấm đây để chuyển hợp đồng sang bước “Hoàn thành”."
+            : laGiaoKhach
+              ? "Khách đã nhận hình. Bấm đây để chuyển hợp đồng sang bước “Hoàn thành”."
+              : "Gói chỉ chỉnh sửa, không in: khách đã duyệt và đã nhận file chỉnh. Bấm đây để chuyển hợp đồng sang “Hoàn thành”."
         }
       >
-        {dangChay ? "Đang ghi…" : laNhanHinh ? "Đã nhận hình in về tiệm" : "Đã giao hình cho khách"}
+        {dangChay
+          ? "Đang ghi…"
+          : laNhanHinh
+            ? "Đã nhận hình in về tiệm"
+            : laGiaoKhach
+              ? "Đã giao hình cho khách"
+              : "Đã gửi file chỉnh cho khách"}
       </button>
 
       {/* Báo kết quả ngay cạnh nút — làm xong mà im lặng thì lần sau không ai dám bấm. */}

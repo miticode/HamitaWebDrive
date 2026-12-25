@@ -22,6 +22,7 @@ export function HuongDanChon({
   giaAnhThem,
   daTungChon,
   anhTang = 0,
+  chiChinh = false,
 }: {
   /** null = album này không tính theo gói, bỏ hẳn đoạn giá cả. */
   soAnhTrongGoi: number | null;
@@ -31,6 +32,12 @@ export function HuongDanChon({
    * để khách chọn đủ phần được tặng mà không lo bị tính tiền.
    */
   anhTang?: number;
+  /**
+   * Gói CHỈ CHỈNH SỬA, gửi file, không in (anh yêu cầu 25/12/2026): con số là
+   * số tấm được chỉnh, trái tim là ảnh cần chỉnh. Lời nói với khách đổi theo —
+   * không nhắc "in" ở đâu, trừ câu chỉ đường khi khách muốn in.
+   */
+  chiChinh?: boolean;
   /**
    * Khách đã chọn tấm nào trong album này chưa.
    *
@@ -242,7 +249,41 @@ export function HuongDanChon({
               có ảnh in: cả ba dòng kia đều nói về việc in (tim đủ số tấm, ghi
               chú tấm này treo ở đâu), mà gói chỉ lấy file thì chưa in tấm nào.
             */}
-            {soAnhTrongGoi === 0 ? (
+            {chiChinh ? (
+              <ul className="mt-2 flex flex-col gap-1.5 text-sm leading-relaxed text-fg sm:text-[15px]">
+                {[
+                  <>
+                    Gói của anh chị nhận toàn bộ file gốc, Hamita{" "}
+                    <strong className="font-semibold text-accent">chỉnh sửa {soAnhTrongGoi} tấm</strong> và gửi file —
+                    gói không kèm ảnh in.
+                  </>,
+                  <>
+                    Anh chị thả tim{" "}
+                    <strong className="font-semibold text-accent">{soAnhTrongGoi} tấm</strong> muốn Hamita chỉnh, muốn
+                    chỉnh gì thì ghi chú ngay vào tấm đó.
+                  </>,
+                  ...(anhTang > 0
+                    ? [
+                        <>
+                          Hamita tặng thêm anh chị{" "}
+                          <strong className="font-semibold text-accent">{anhTang} tấm</strong> (tính chung cả album),
+                          chọn thêm trong số đó không phát sinh phí.
+                        </>,
+                      ]
+                    : []),
+                  <>
+                    Mỗi tấm chỉnh thêm ngoài gói là{" "}
+                    <strong className="font-semibold text-accent">{tien(giaAnhThem)}đ</strong>. Muốn in ảnh thì nhắn
+                    Hamita để bên em thêm vào hợp đồng ạ.
+                  </>,
+                ].map((dong, i) => (
+                  <li key={i} className="flex gap-2.5">
+                    <span aria-hidden className="mt-[0.6em] size-1.5 shrink-0 rounded-full bg-accent" />
+                    <span>{dong}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : soAnhTrongGoi === 0 ? (
               <p className="mt-1.5 text-sm leading-relaxed text-fg sm:text-[15px]">
                 Gói của anh chị là gói{" "}
                 <strong className="font-semibold text-accent">
