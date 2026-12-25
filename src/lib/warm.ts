@@ -3,6 +3,7 @@ import { loadTree } from "@/lib/gallery";
 import { mapLimit } from "@/lib/drive";
 import { duongDanAnh } from "@/lib/anhXem";
 import { updateGalleryMeta } from "@/lib/store";
+import { theoTenMucMoi } from "@/lib/doiTenMuc";
 import { guiChoAlbum, tinAnhMoiChung } from "@/lib/push";
 
 /**
@@ -91,6 +92,15 @@ export async function syncGalleryMeta(
     dungLuongMB: Math.round(tongByte / 1024 ** 2),
     subfolders: tenMuc,
   });
+
+  /*
+    Thư mục đổi tên trên Drive: chép tên mới vào tim, dấu báo xong, gói riêng
+    (`theoTenMucMoi`). Hỏng thì chỉ ghi log — số liệu album vừa ghi xong vẫn
+    đúng, không được báo cả lần làm mới là thất bại.
+  */
+  await theoTenMucMoi(galleryId, tree.albums).catch((loi) =>
+    console.error("[doi-ten-muc] khong theo kip ten moi:", loi),
+  );
 
 }
 
