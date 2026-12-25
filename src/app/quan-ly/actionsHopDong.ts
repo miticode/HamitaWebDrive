@@ -411,9 +411,17 @@ export async function suaHopDongAction(
 
   /* Chụp tiền trước và sau để nhật ký ghi đúng con số đã đổi — xem `anhTienHopDong.ts`. */
   const truoc = await chupTien(id);
+  /*
+    Trạng thái cũ cũng chụp lại (25/12/2026, rà soát hợp đồng): trước đây nhật
+    ký "Sửa hợp đồng" chỉ ghi tiền, nên hợp đồng nhảy sang "9. Hoàn thành" qua
+    form này thì không tra được ai đổi, từ bước nào.
+  */
+  const ttCu = (await getPrisma().hopDong.findUnique({ where: { id }, select: { trangThai: true } }))?.trangThai ?? null;
   const kq = await suaHopDong(id, du, nguoi);
   if ("loi" in kq) return kq;
-  const doi = soSanhTien(truoc, await chupTien(id));
+  const doi: Record<string, unknown> = { ...soSanhTien(truoc, await chupTien(id)) };
+  const ttMoi = du.trangThai.trim();
+  if (ttMoi && ttMoi !== ttCu) doi["trạng thái"] = { truoc: ttCu ?? "chưa gõ bước", sau: ttMoi };
 
   await ghiNhatKy({
     nguoi: { id: nguoi.id || null, ten: nguoi.ten },

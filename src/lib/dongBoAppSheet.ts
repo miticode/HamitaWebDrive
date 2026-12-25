@@ -961,6 +961,35 @@ export async function dongBoAppSheet(
   const viecTuSinh = await sinhDauViecKhiDongBo(ghi ? undefined : { ctSeCoViec });
 
   /*
+    ĐẦU VIỆC WEB CỦA HỢP ĐỒNG ĐÃ MẤT BÊN APPSHEET — thêm 25/12/2026 (rà soát
+    hợp đồng). Việc web tự sinh không có `maAppSheet` nên bước "mất" ở `chep`
+    không bao giờ chạm tới nó: hợp đồng lập trùng rồi xoá bản cũ bên AppSheet
+    (Dung Truong STT_26.1200-58, Minh Dung STT_26.0700-50) vẫn để lại 15 việc
+    "Chưa giao việc" quá hạn trên trang Đầu việc — việc ma của một nhà đã có
+    hợp đồng mới.
+
+    Đánh cùng dấu `matBenAppSheet` (mọi danh sách đã giấu dấu này), CHỈ việc
+    chưa ai nhận và chưa "Đã làm": việc có người giữ là công thật, dính lương,
+    để người ta thấy mà xử. Hợp đồng hay dòng sống lại bên AppSheet thì gỡ dấu.
+    Việc web không bao giờ mang dấu này vì lẽ khác (đo 25/12: 0 dòng), nên gỡ
+    theo điều kiện ngược lại là an toàn.
+  */
+  let viecHdMat = 0;
+  if (che === "them-sua") {
+    viecHdMat = await prisma.$executeRaw`
+      UPDATE "CongViec" c SET "matBenAppSheet" = ${bay}
+      WHERE c."maAppSheet" IS NULL AND c."matBenAppSheet" IS NULL
+        AND COALESCE(c."trangThai", '') <> 'Đã làm' AND c."nguoiPhuTrachMaNV" IS NULL
+        AND (EXISTS (SELECT 1 FROM "HopDong" h WHERE h.id = c."hopDongId" AND h."matBenAppSheet" IS NOT NULL)
+          OR EXISTS (SELECT 1 FROM "ChiTietHopDong" d WHERE d.id = c."chiTietId" AND d."matBenAppSheet" IS NOT NULL))`;
+    await prisma.$executeRaw`
+      UPDATE "CongViec" c SET "matBenAppSheet" = NULL
+      WHERE c."maAppSheet" IS NULL AND c."matBenAppSheet" IS NOT NULL
+        AND NOT EXISTS (SELECT 1 FROM "HopDong" h WHERE h.id = c."hopDongId" AND h."matBenAppSheet" IS NOT NULL)
+        AND NOT EXISTS (SELECT 1 FROM "ChiTietHopDong" d WHERE d.id = c."chiTietId" AND d."matBenAppSheet" IS NOT NULL)`;
+  }
+
+  /*
     CỘNG LẠI TIỀN hợp đồng lệch — 21/12/2026. Phải đứng SAU mọi bước chép:
     dòng dịch vụ, phiếu thu mới của một hợp đồng "giữ bản web" vừa vào ở trên,
     mà dòng hợp đồng thì không đổi, nên tổng và số còn nợ đứng yên ở số cũ.
@@ -991,6 +1020,7 @@ export async function dongBoAppSheet(
   if (viecTuSinh.trung.length) so["đầu việc web trùng người, bỏ"] = viecTuSinh.trung.length;
   if (viecTuSinh.gop.length) so["đầu việc web gộp vào AppSheet"] = viecTuSinh.gop.length;
   if (tienCongLai.length) so["hợp đồng cộng lại tiền"] = tienCongLai.length;
+  if (viecHdMat) so["đầu việc web của HĐ đã mất, ẩn"] = viecHdMat;
   const CHU = {
     khachHang: "khách",
     hopDong: "hợp đồng",
