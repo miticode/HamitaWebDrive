@@ -1,5 +1,6 @@
 import { getPrisma } from "@/lib/db";
 import { anhTheoHopDong, laViecTheoTam } from "@/lib/soTamHauKy";
+import { TEN_VIEC_VUOT_GOI, kieuGoiDichVu, type KieuGoi } from "@/lib/tienTheoTam";
 import { tenTheoMaNV, tenNV } from "@/lib/hopDongMayChu";
 
 /*
@@ -64,6 +65,8 @@ export async function soatViecThang(nam: number, thang: number): Promise<NguoiSo
         laPhatSinh: true,
         bamAppSheet: true,
         taoLuc: true,
+        ghiChu: true,
+        chiTiet: { select: { dichVu: { select: { maDV: true, ten: true, maAlbum: true } } } },
         hopDong: { select: { tenKhach: true } },
         lichChup: { select: { ngay: true } },
       },
@@ -138,8 +141,24 @@ export async function soatViecThang(nam: number, thang: number): Promise<NguoiSo
     dongAS.set(k, [...(dongAS.get(k) ?? []), `${a.loai ?? "việc"} (${tenNV(bang, a.nguoiPhuTrachMaNV) ?? "chưa giao"})`]);
   }
 
-  /* Ảnh khách chọn của các hợp đồng có việc theo tấm — chỉ đọc khi cần. */
-  const anhCua = await anhTheoHopDong(viec.filter(laViecTheoTam).map((v) => v.hopDongId ?? ""));
+  /*
+    Ảnh khách chọn của các hợp đồng có việc theo tấm — chỉ đọc khi cần, và
+    đếm theo PHẦN của gói (hình cổng / album / cả hợp đồng) như lúc bấm xong.
+    Dòng tấm vượt gói thuộc phần album.
+  */
+  const kieuCua = (v: (typeof viec)[number]): KieuGoi | null =>
+    v.loai === TEN_VIEC_VUOT_GOI ? "AB" : kieuGoiDichVu(v.chiTiet?.dichVu);
+  const canDem = viec.filter((v) => laViecTheoTam(v) || v.loai === TEN_VIEC_VUOT_GOI);
+  const kieuCo = [...new Set(canDem.map(kieuCua))];
+  const demTheoKieu = new Map(
+    await Promise.all(
+      kieuCo.map(
+        async (k) =>
+          [k, await anhTheoHopDong(canDem.filter((v) => kieuCua(v) === k).map((v) => v.hopDongId ?? ""), k)] as const,
+      ),
+    ),
+  );
+  const anhCuaViec = (v: (typeof viec)[number]) => (v.hopDongId ? demTheoKieu.get(kieuCua(v))?.get(v.hopDongId) : undefined);
 
   const theoNguoi = new Map<string, NguoiSoat>();
   for (const v of viec) {
@@ -158,7 +177,35 @@ export async function soatViecThang(nam: number, thang: number): Promise<NguoiSo
     }
 
     let nguoiThemPS: string | null = null;
-    if (v.laPhatSinh) {
+    if (v.laPhatSinh && v.loai === TEN_VIEC_VUOT_GOI) {
+      /*
+        TẤM VƯỢT GÓI ALBUM — sinh lúc bấm xong Photoshop album (anh chốt
+        25/12/2026). Đếm lại ảnh khách chọn và gói lúc soát, không tin số ghi
+        lúc bấm: người làm gõ số tấm, có khi gõ cả gói.
+      */
+      const a = anhCuaViec(v);
+      const tuGo = !a || a.anhChon === 0 || !a.soAnhGoi;
+      const duocVuot = a?.soAnhGoi ? Math.max(0, a.anhChon - a.soAnhGoi) : null;
+      dau.push(
+        tuGo
+          ? {
+              kieu: "canh-bao",
+              chu: `Vượt gói ${v.soLuong} tấm · tự gõ`,
+              giaiThich: `${v.ghiChu ?? ""}. Album phần AB chưa nối, chưa có tim hoặc chưa đặt gói — số do người làm gõ.`,
+            }
+          : v.soLuong > (duocVuot ?? 0)
+            ? {
+                kieu: "canh-bao",
+                chu: `Vượt gói ${v.soLuong} > ${duocVuot}`,
+                giaiThich: `Khách thả tim ${a!.anhChon} ảnh ở thư mục album, gói ${a!.soAnhGoi} tấm — chỉ vượt ${duocVuot} tấm.`,
+              }
+            : {
+                kieu: "trung-tinh",
+                chu: `Vượt gói ${v.soLuong} tấm`,
+                giaiThich: `Khách thả tim ${a!.anhChon} ảnh ở thư mục album, gói ${a!.soAnhGoi} tấm.`,
+              },
+      );
+    } else if (v.laPhatSinh) {
       const ung = nkPhatSinh
         .filter(
           (n) =>
@@ -204,7 +251,7 @@ export async function soatViecThang(nam: number, thang: number): Promise<NguoiSo
       ghi, web không có gì mới để soát.
     */
     if (laViecTheoTam(v) && xongBoi.has(v.id)) {
-      const a = v.hopDongId ? anhCua.get(v.hopDongId) : undefined;
+      const a = anhCuaViec(v);
       const sl = v.soLuong;
       if (!a || a.anhChon === 0) {
         dau.push({

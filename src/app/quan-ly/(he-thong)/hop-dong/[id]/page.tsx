@@ -27,7 +27,7 @@ import { TieuDeKhoi } from "./TieuDeKhoi";
 import { buoiCungTenGoi, laViecHauKy } from "@/lib/viecLich";
 import { BieuTuong } from "../../BieuTuong";
 import { anhTheoHopDong } from "@/lib/soTamHauKy";
-import { chuTienCong } from "@/lib/tienTheoTam";
+import { chuTienCong, kieuGoiDichVu, type KieuGoi } from "@/lib/tienTheoTam";
 import { Bang, Hang, O, type CotBang } from "../../_ui/Bang";
 
 export const dynamic = "force-dynamic";
@@ -113,7 +113,18 @@ export default async function ChiTietHopDongPage({ params }: Props) {
             /* Ba ô dưới để xếp việc AppSheet về buổi — xem `buoiHienCua` bên dưới. */
             maAppSheet: true,
             thoiHan: true,
-            chiTiet: { select: { dichVu: { select: { buoi: { select: { loaiBuoi: { select: { ten: true } } } } } } } },
+            chiTiet: {
+              select: {
+                dichVu: {
+                  select: {
+                    maDV: true,
+                    ten: true,
+                    maAlbum: true,
+                    buoi: { select: { loaiBuoi: { select: { ten: true } } } },
+                  },
+                },
+              },
+            },
             nguoiPhuTrachMaNV: true,
             trangThai: true,
             ngayHoanThanh: true,
@@ -154,7 +165,19 @@ export default async function ChiTietHopDongPage({ params }: Props) {
   ]);
   if (!hd) notFound();
   /* Gói ảnh của album — để quy tiền Photoshop trọn bộ ra mỗi tấm (chỉ quản lý thấy tiền). */
-  const soAnhGoi = quanTri ? ((await anhTheoHopDong([hd.id])).get(hd.id)?.soAnhGoi ?? null) : null;
+  /*
+    Gói ảnh theo PHẦN của từng việc (album / hình cổng / cả hợp đồng) — anh
+    chốt 25/12/2026: hợp đồng có cả hình cổng lẫn album thì mỗi việc
+    Photoshop đối chiếu với gói của phần mình.
+  */
+  const goiTheoKieu = new Map<KieuGoi | null, number | null>();
+  if (quanTri) {
+    const kieuCo = [
+      ...new Set(hd.congViec.filter((v) => laViecHauKy(v.loai)).map((v) => kieuGoiDichVu(v.chiTiet?.dichVu))),
+    ];
+    const kq = await Promise.all(kieuCo.map((k) => anhTheoHopDong([hd.id], k)));
+    kieuCo.forEach((k, i) => goiTheoKieu.set(k, kq[i].get(hd.id)?.soAnhGoi ?? null));
+  }
 
   /*
     DÒNG PHÁT SINH HIỆN LUÔN TRONG BẢNG DỊCH VỤ — anh yêu cầu 02/12/2026
@@ -740,7 +763,9 @@ export default async function ChiTietHopDongPage({ params }: Props) {
               /* Tiền công chỉ quản lý — studio chốt 15/09, xem lich/page.tsx. */
               tienCong: quanTri ? Math.round(v.donGia * v.soLuong) : null,
               /* Theo tấm / trọn bộ — anh chốt 25/12/2026, xem `chuTienCong`. */
-              chuTien: quanTri ? chuTienCong(v, soAnhGoi) : null,
+              chuTien: quanTri
+                ? chuTienCong(v, goiTheoKieu.get(kieuGoiDichVu(v.chiTiet?.dichVu)) ?? null, kieuGoiDichVu(v.chiTiet?.dichVu))
+                : null,
               nguoiPhuTrachMaNV: v.nguoiPhuTrachMaNV,
               tenNguoiLam: v.nguoiPhuTrachMaNV
                 ? (bangTen.get(v.nguoiPhuTrachMaNV.toLowerCase()) ?? null)

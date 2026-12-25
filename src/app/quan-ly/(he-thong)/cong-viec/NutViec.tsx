@@ -62,6 +62,8 @@ export function NutViec({
   /* Việc hậu kỳ theo tấm vừa chọn "Đã làm": máy chủ hỏi số tấm — xem `CanSoTam`. */
   const [hoiTam, setHoiTam] = useState<CanSoTam | null>(null);
   const [soTam, setSoTam] = useState("");
+  /* Photoshop album mà album chưa đặt gói: người làm gõ số tấm của gói. */
+  const [goiGo, setGoiGo] = useState("");
 
   const chay = (viec: () => Promise<{ loi: string } | { ok: true } | { canSoTam: CanSoTam }>) =>
     start(async () => {
@@ -74,6 +76,7 @@ export function NutViec({
       if ("canSoTam" in kq) {
         setHoiTam(kq.canSoTam);
         setSoTam(kq.canSoTam.anhChon > 0 ? String(kq.canSoTam.anhChon) : "");
+        setGoiGo("");
         return;
       }
       setHoiTam(null);
@@ -81,6 +84,17 @@ export function NutViec({
     });
   const tamSo = Number(soTam);
   const tamHopLe = Number.isInteger(tamSo) && tamSo >= 1 && tamSo <= 5000;
+  /*
+    PHOTOSHOP ALBUM TRỌN GÓI — anh chốt 25/12/2026: số tấm không nhân đơn
+    giá, chỉ để ra phần vượt gói (mỗi tấm vượt + donGiaVuot).
+  */
+  const album = hoiTam?.album ?? null;
+  const goiSo = album?.goi ?? Number(goiGo);
+  const goiHopLe = !album || (Number.isInteger(goiSo) && goiSo >= 1 && goiSo <= 5000);
+  const vuotSo = album && tamHopLe && goiHopLe ? Math.max(0, tamSo - goiSo) : 0;
+  const duGhi = tamHopLe && goiHopLe;
+  const xacNhan = () =>
+    chay(() => doiTrangThaiViecAction(id, "Đã làm", tamSo, album && album.goi === null ? goiSo : undefined));
 
   const dsNguoi = quanTri ? nhanVien : nhanVien.filter((n) => n.maNV === maToi);
   /*
@@ -210,13 +224,21 @@ export function NutViec({
                   {hoiTam.theoMuc.length > 1 && (
                     <> ({hoiTam.theoMuc.map((m) => `${m.tenMuc} ${m.so}`).join(" · ")})</>
                   )}
-                  . Sửa lại nếu việc này chỉ làm một phần.
+                  {album ? "." : ". Sửa lại nếu việc này chỉ làm một phần."}
                 </>
               ) : (
-                "Album của hợp đồng chưa có ảnh nào được thả tim — gõ số tấm đã chỉnh."
+                `Album của hợp đồng chưa có ảnh nào được thả tim — gõ số tấm ${album ? "khách chọn" : "đã chỉnh"}.`
               )
             ) : (
-              "Hợp đồng chưa nối album nên web không đếm được — gõ số tấm đã chỉnh."
+              `Hợp đồng chưa nối album nên web không đếm được — gõ số tấm ${album ? "khách chọn" : "đã chỉnh"}.`
+            )}
+            {album && (
+              <>
+                {" "}
+                Photoshop album tính trọn gói <b className="text-fg">{tien(hoiTam.donGia)}đ</b>
+                {album.goi ? <> cho {album.goi} tấm của gói</> : null}, mỗi tấm vượt gói thêm{" "}
+                {tien(album.donGiaVuot)}đ.
+              </>
             )}
           </p>
           <div className="flex flex-wrap items-center gap-2">
@@ -231,21 +253,53 @@ export function NutViec({
                 autoFocus
                 onChange={(e) => setSoTam(e.target.value)}
                 onKeyDown={(e) => {
-                  if (e.key === "Enter" && tamHopLe) chay(() => doiTrangThaiViecAction(id, "Đã làm", tamSo));
+                  if (e.key === "Enter" && duGhi) xacNhan();
                   if (e.key === "Escape") setHoiTam(null);
                 }}
                 className="input btn-gon w-24 tabular-nums"
               />
             </label>
-            <span className="text-xs text-fg-muted tabular-nums">
-              × {tien(hoiTam.donGia)}đ = <b className="text-fg">{tamHopLe ? tien(tamSo * hoiTam.donGia) : "—"}đ</b>
-            </span>
+            {album && album.goi === null && (
+              <label className="flex items-center gap-1.5">
+                <span>Gói có</span>
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  max={5000}
+                  value={goiGo}
+                  onChange={(e) => setGoiGo(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && duGhi) xacNhan();
+                    if (e.key === "Escape") setHoiTam(null);
+                  }}
+                  className="input btn-gon w-20 tabular-nums"
+                />
+                <span>tấm</span>
+              </label>
+            )}
+            {album ? (
+              <span className="text-xs text-fg-muted tabular-nums">
+                {tien(hoiTam.donGia)}đ
+                {vuotSo > 0 && (
+                  <>
+                    {" "}+ {vuotSo} tấm vượt × {tien(album.donGiaVuot)}đ
+                  </>
+                )}{" "}
+                ={" "}
+                <b className="text-fg">{duGhi ? tien(hoiTam.donGia + vuotSo * album.donGiaVuot) : "—"}đ</b>
+              </span>
+            ) : (
+              <span className="text-xs text-fg-muted tabular-nums">
+                × {tien(hoiTam.donGia)}đ = <b className="text-fg">{tamHopLe ? tien(tamSo * hoiTam.donGia) : "—"}đ</b>
+              </span>
+            )}
           </div>
           <div className="flex gap-2">
             <button
               type="button"
-              disabled={!tamHopLe || dangChay}
-              onClick={() => chay(() => doiTrangThaiViecAction(id, "Đã làm", tamSo))}
+              disabled={!duGhi || dangChay}
+              onClick={xacNhan}
               className="btn-primary btn-gon"
             >
               {dangChay ? "Đang ghi…" : "Xác nhận đã làm"}

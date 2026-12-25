@@ -1,5 +1,6 @@
 import { getPrisma } from "@/lib/db";
 import { laMucHoanThien } from "@/lib/constants";
+import { kieuMucAnh, type KieuGoi } from "@/lib/tienTheoTam";
 
 export { DON_GIA_THEO_TAM_TOI_DA, laViecTheoTam } from "@/lib/tienTheoTam";
 
@@ -22,7 +23,21 @@ export type AnhCuaHopDong = {
  * chính mà có thư mục đã gán cho hợp đồng KHÁC thì bỏ thư mục ấy ra — không
  * thì một ảnh vào tiền công của hai hợp đồng.
  */
-export async function anhTheoHopDong(hopDongIds: string[]): Promise<Map<string, AnhCuaHopDong>> {
+export async function anhTheoHopDong(
+  hopDongIds: string[],
+  /**
+   * Chỉ đếm thư mục của MỘT phần gói — anh chốt 25/12/2026. Hợp đồng có cả
+   * hình cổng lẫn album thì việc Photoshop hình cổng không được ăn tim của
+   * thư mục album, và ngược lại. Đo 25/12: Thúy An & Kiến An thả tim 283 ảnh
+   * ở ba thư mục, mà riêng "file gốc ab" chỉ 33.
+   *
+   * Không có thư mục nào mang đúng tên phần ấy thì lấy các thư mục chưa rõ
+   * phần nào ("file gốc" trơn) — album một phần duy nhất hay đặt tên vậy.
+   * Thư mục ngày cưới (nhà trai, nhà gái…) thì không bao giờ tính vào.
+   * null = đếm cả hợp đồng, như trước.
+   */
+  kieu: KieuGoi | null = null,
+): Promise<Map<string, AnhCuaHopDong>> {
   const ra = new Map<string, AnhCuaHopDong>();
   const ids = [...new Set(hopDongIds.filter(Boolean))];
   if (!ids.length) return ra;
@@ -74,13 +89,26 @@ export async function anhTheoHopDong(hopDongIds: string[]): Promise<Map<string, 
     phan.set(c.hopDongId, [...(phan.get(c.hopDongId) ?? []), { galleryId: c.galleryId, chi: c.thuMuc, tru: new Set() }]);
   }
 
+  /* Thư mục này có thuộc phần đang đếm không — `lui` là lượt thứ hai, lấy thư mục chưa rõ phần. */
+  const hopKieu = (ten: string, lui: boolean) => !kieu || kieuMucAnh(ten) === (lui ? null : kieu);
+
   for (const [hd, ds] of phan) {
+    const coDungKieu =
+      !kieu ||
+      ds.some(
+        (p) =>
+          [...(anh.get(p.galleryId)?.keys() ?? [])].some((t) => !laMucHoanThien(t) && kieuMucAnh(t) === kieu) ||
+          (goiTheoAlbum.get(p.galleryId)?.goiMuc ?? []).some((m) => kieuMucAnh(m.tenMuc) === kieu),
+      );
+    const lui = !coDungKieu;
     const theoMuc: { tenMuc: string; so: number }[] = [];
     let soAnhGoi: number | null = null;
     for (const p of ds) {
       const muc = anh.get(p.galleryId) ?? new Map<string, Set<string>>();
+      const demTu = theoMuc.length;
       for (const [ten, tap] of muc) {
         if (p.tru.has(ten) || (p.chi && !p.chi.includes(ten))) continue;
+        if (!hopKieu(ten, lui)) continue;
         /*
           Thư mục ẢNH ĐÃ CHỈNH không tính: tim ở đó là khách duyệt ảnh đã làm
           xong (nguyên tắc 49, 65), không phải ảnh mới cần chỉnh. Đo 25/12:
@@ -92,8 +120,22 @@ export async function anhTheoHopDong(hopDongIds: string[]): Promise<Map<string, 
       }
       const g = goiTheoAlbum.get(p.galleryId);
       if (g) {
-        const rieng = g.goiMuc.filter((m) => !p.tru.has(m.tenMuc) && (!p.chi || p.chi.includes(m.tenMuc)));
-        const chung = p.chi ? null : g.soAnhTrongGoi;
+        const rieng = g.goiMuc.filter(
+          (m) => !p.tru.has(m.tenMuc) && (!p.chi || p.chi.includes(m.tenMuc)) && hopKieu(m.tenMuc, lui),
+        );
+        /*
+          Đếm theo phần thì gói chung chỉ tính khi album này có thư mục được
+          đếm mà không mang gói riêng — không thì album chỉ có thư mục ngày
+          cưới cũng cộng gói chung vào gói của album.
+        */
+        const conThieuGoi = theoMuc.slice(demTu).some((m) => !g.goiMuc.some((r) => r.tenMuc === m.tenMuc));
+        /*
+          Album chưa ai thả tim và không thư mục nào có gói riêng thì web chưa
+          biết tên thư mục nào — lượt lấy thư mục chưa rõ phần thì nhận gói
+          chung của album, kẻo album mới tinh cũng bắt người làm gõ gói.
+        */
+        const chuaBietMuc = lui && muc.size === 0 && !g.goiMuc.length;
+        const chung = p.chi || (kieu && !conThieuGoi && !chuaBietMuc) ? null : g.soAnhTrongGoi;
         /*
           Gói chung tính MỘT lần cho mọi thư mục không có gói riêng (các đợt
           sau dùng chung gói đợt đầu — xem chú thích model GoiMuc), cộng thêm
@@ -106,6 +148,8 @@ export async function anhTheoHopDong(hopDongIds: string[]): Promise<Map<string, 
       }
     }
     theoMuc.sort((a, b) => b.so - a.so);
+    /* Đếm theo phần mà không ra thư mục nào: coi như chưa nối album phần ấy — người làm phải gõ. */
+    if (kieu && !theoMuc.length && soAnhGoi === null) continue;
     ra.set(hd, { coAlbum: true, anhChon: theoMuc.reduce((s, m) => s + m.so, 0), theoMuc, soAnhGoi });
   }
   return ra;

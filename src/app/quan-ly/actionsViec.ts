@@ -9,6 +9,12 @@ import { MUI_GIO } from "@/lib/constants";
 import { TRANG_THAI_VIEC } from "@/lib/hopDongChung";
 import { capNhatTrangThaiBuoi } from "@/lib/trangThaiBuoi";
 import { anhTheoHopDong, laViecTheoTam } from "@/lib/soTamHauKy";
+import {
+  DON_GIA_TAM_VUOT_GOI_AB,
+  TEN_VIEC_VUOT_GOI,
+  kieuGoiDichVu,
+  laViecAlbumTronGoi,
+} from "@/lib/tienTheoTam";
 import { henGuiNhanVien, ngayTin } from "@/lib/pushNhanVien";
 
 /**
@@ -163,6 +169,11 @@ export async function giaoViecAction(
     },
   });
   if (daGhi.count === 0) return { loi: "Vừa có người khác nhận việc này trước — tải lại trang để xem." };
+  /* Dòng tấm vượt gói của Photoshop album đi theo người làm việc gốc — hai tiền của cùng một bộ ảnh. */
+  await prisma.congViec.updateMany({
+    where: { viecGocId: id, loai: TEN_VIEC_VUOT_GOI, laPhatSinh: true },
+    data: { nguoiPhuTrachMaNV: ma || null },
+  });
 
   await ghiNhatKy({
     nguoi: { id: nguoi.id, ten: nguoi.ten },
@@ -201,6 +212,11 @@ export type CanSoTam = {
   /** Ảnh khách thả tim ở các thư mục file gốc của hợp đồng — số điền sẵn. */
   anhChon: number;
   theoMuc: { tenMuc: string; so: number }[];
+  /**
+   * Có = Photoshop ALBUM trọn gói: số tấm nhập vào để tính phần vượt gói,
+   * không nhân với đơn giá. `goi` null = album chưa đặt gói, người làm gõ.
+   */
+  album?: { goi: number | null; donGiaVuot: number };
 };
 
 export async function doiTrangThaiViecAction(
@@ -208,6 +224,8 @@ export async function doiTrangThaiViecAction(
   trangThai: string,
   /** Số tấm đã chỉnh — chỉ dùng cho việc hậu kỳ tính theo tấm, khi chuyển sang "Đã làm". */
   soTam?: number,
+  /** Số tấm trong gói album, người làm gõ — CHỈ dùng khi album chưa đặt gói. */
+  goiTay?: number,
 ): Promise<{ loi: string } | { ok: true } | { canSoTam: CanSoTam }> {
   const nguoi = await nguoiDangDung();
   if (!nguoi) return { loi: "Phiên đăng nhập đã hết, anh chị đăng nhập lại giúp em." };
@@ -228,9 +246,12 @@ export async function doiTrangThaiViecAction(
       donGia: true,
       soLuong: true,
       thanhTien: true,
+      chiTiet: { select: { dichVu: { select: { maDV: true, ten: true, maAlbum: true } } } },
     },
   });
   if (!viec) return { loi: "Đầu việc này không còn." };
+  const kieu = kieuGoiDichVu(viec.chiTiet?.dichVu);
+  const albumTronGoi = laViecAlbumTronGoi(viec, kieu);
   const quanTri = laQuanTri(nguoi);
   if (!duocDung(viec, khoaCuaToi(nguoi), quanTri)) {
     return { loi: "Việc này đang của người khác — nhờ quản lý đổi giúp." };
@@ -266,10 +287,21 @@ export async function doiTrangThaiViecAction(
     trạng thái hỏi; lần sau mang số tấm lên mới ghi. Chặn ở MÁY CHỦ, không chỉ
     ở ô bấm: ai gọi thẳng action mà không có số tấm thì cũng không ghi được.
   */
+  /*
+    PHOTOSHOP ALBUM TRỌN GÓI — anh chốt 25/12/2026: 100.000đ một lần, khách
+    chọn vượt số tấm của gói thì mỗi tấm vượt thêm 3.000đ (xem tienTheoTam.ts).
+    Cũng hỏi số tấm như việc theo tấm, nhưng số ấy KHÔNG nhân với đơn giá của
+    việc gốc — nó chỉ để ra số tấm vượt gói.
+
+    Đếm ảnh theo PHẦN của gói (`kieu`): việc hình cổng chỉ đếm thư mục hình
+    cổng, việc album chỉ đếm thư mục album.
+  */
   let tam: number | null = null;
   let anhChon: number | null = null;
-  if (trangThai === "Đã làm" && laViecTheoTam(viec)) {
-    const anh = viec.hopDongId ? (await anhTheoHopDong([viec.hopDongId])).get(viec.hopDongId) : undefined;
+  let vuot: { tam: number; goi: number; so: number; tuGoGoi: boolean } | null = null;
+  if (trangThai === "Đã làm" && (laViecTheoTam(viec) || albumTronGoi)) {
+    const anh = viec.hopDongId ? (await anhTheoHopDong([viec.hopDongId], kieu)).get(viec.hopDongId) : undefined;
+    const goiAlbum = albumTronGoi && anh?.soAnhGoi ? anh.soAnhGoi : null;
     if (soTam === undefined) {
       return {
         canSoTam: {
@@ -277,14 +309,24 @@ export async function doiTrangThaiViecAction(
           coAlbum: !!anh,
           anhChon: anh?.anhChon ?? 0,
           theoMuc: anh?.theoMuc ?? [],
+          ...(albumTronGoi ? { album: { goi: goiAlbum, donGiaVuot: DON_GIA_TAM_VUOT_GOI_AB } } : {}),
         },
       };
     }
     if (!Number.isInteger(soTam) || soTam < 1 || soTam > 5000) {
       return { loi: "Số tấm phải là số nguyên từ 1 tới 5.000." };
     }
-    tam = soTam;
     anhChon = anh ? anh.anhChon : null;
+    if (albumTronGoi) {
+      /* Gói đọc từ album thì lấy của album — không tin số máy gửi lên, kẻo gõ gói nhỏ đi để ra nhiều tấm vượt. */
+      const goi = goiAlbum ?? goiTay;
+      if (goi === undefined || !Number.isInteger(goi) || goi < 1 || goi > 5000) {
+        return { loi: "Album chưa đặt gói — gõ số tấm có trong gói album (số nguyên từ 1 tới 5.000)." };
+      }
+      vuot = { tam: soTam, goi, so: Math.max(0, soTam - goi), tuGoGoi: goiAlbum === null };
+    } else {
+      tam = soTam;
+    }
   }
 
   /*
@@ -307,18 +349,55 @@ export async function doiTrangThaiViecAction(
   }
 
   /* Có điều kiện như ở `giaoViecAction` — hai người cùng nhận một việc chưa giao. */
-  const daGhi = await prisma.congViec.updateMany({
-    where: { id, ...(quanTri ? {} : { nguoiPhuTrachMaNV: viec.nguoiPhuTrachMaNV }) },
-    data: {
-      ...(nhanVe ? { nguoiPhuTrachMaNV: nhanVe } : {}),
-      trangThai,
-      /*
-        Ngày hoàn thành ghi khi chuyển sang "Đã làm", và XOÁ khi mở lại việc —
-        để lại ngày cũ trên một việc đang làm dở là con số nói dối.
-      */
-      ngayHoanThanh: ngayXong,
-      ...(tam !== null ? { soLuong: tam, thanhTien: tam * viec.donGia } : {}),
-    },
+  let vuotCu = 0;
+  const daGhi = await prisma.$transaction(async (tx) => {
+    const ghi = await tx.congViec.updateMany({
+      where: { id, ...(quanTri ? {} : { nguoiPhuTrachMaNV: viec.nguoiPhuTrachMaNV }) },
+      data: {
+        ...(nhanVe ? { nguoiPhuTrachMaNV: nhanVe } : {}),
+        trangThai,
+        /*
+          Ngày hoàn thành ghi khi chuyển sang "Đã làm", và XOÁ khi mở lại việc —
+          để lại ngày cũ trên một việc đang làm dở là con số nói dối.
+        */
+        ngayHoanThanh: ngayXong,
+        ...(tam !== null ? { soLuong: tam, thanhTien: tam * viec.donGia } : {}),
+      },
+    });
+    /*
+      Dòng tấm vượt gói SINH LẠI mỗi lần đổi trạng thái việc album: mở lại thì
+      gỡ (việc chưa xong thì chưa có tấm vượt nào), bấm xong thì ghi theo số
+      vừa nhập. Chỉ đụng dòng do chính chỗ này sinh — cùng tên, cùng việc gốc.
+    */
+    if (ghi.count > 0 && albumTronGoi) {
+      const cu = await tx.congViec.findMany({
+        where: { viecGocId: id, loai: TEN_VIEC_VUOT_GOI, laPhatSinh: true },
+        select: { thanhTien: true },
+      });
+      vuotCu = cu.reduce((s, v) => s + v.thanhTien, 0);
+      if (cu.length) await tx.congViec.deleteMany({ where: { viecGocId: id, loai: TEN_VIEC_VUOT_GOI, laPhatSinh: true } });
+      if (vuot && vuot.so > 0) {
+        await tx.congViec.create({
+          data: {
+            hopDongId: viec.hopDongId,
+            viecGocId: id,
+            nguoiPhuTrachMaNV: nhanVe ?? viec.nguoiPhuTrachMaNV,
+            chiTietId: null,
+            laPhatSinh: true,
+            loai: TEN_VIEC_VUOT_GOI,
+            soLuong: vuot.so,
+            donGia: DON_GIA_TAM_VUOT_GOI_AB,
+            thanhTien: vuot.so * DON_GIA_TAM_VUOT_GOI_AB,
+            /* Tiền này tiệm trả người làm, không thu thêm khách — khách trả ảnh vượt gói ở dòng dịch vụ riêng. */
+            thuKhach: 0,
+            trangThai: "Đã làm",
+            ngayHoanThanh: ngayXong,
+            ghiChu: `Khách chọn ${vuot.tam} tấm, gói ${vuot.goi} tấm${vuot.tuGoGoi ? " (gói do người làm gõ)" : ""}`,
+          },
+        });
+      }
+    }
+    return ghi;
   });
   if (daGhi.count === 0) return { loi: "Vừa có người khác nhận việc này trước — tải lại trang để xem." };
 
@@ -352,9 +431,20 @@ export async function doiTrangThaiViecAction(
             doi: { "tiền công": { truoc: viec.thanhTien, sau: tam * viec.donGia } },
           }
         : {}),
+      ...(vuot
+        ? {
+            soTam: vuot.tam,
+            goiAlbum: vuot.tuGoGoi ? `${vuot.goi} (tự gõ)` : vuot.goi,
+            anhKhachChon: anhChon ?? "chưa nối album",
+            doi: { "tiền tấm vượt gói": { truoc: vuotCu, sau: vuot.so * DON_GIA_TAM_VUOT_GOI_AB } },
+          }
+        : albumTronGoi && vuotCu > 0
+          ? { doi: { "tiền tấm vượt gói": { truoc: vuotCu, sau: 0 } } }
+          : {}),
     },
   });
   revalidatePath("/quan-ly/cong-viec");
+  if (albumTronGoi && viec.hopDongId) revalidatePath("/quan-ly/hop-dong/" + viec.hopDongId);
   if (buoiMoi) {
     revalidatePath("/quan-ly/lich");
     revalidatePath("/quan-ly/hop-dong", "layout");

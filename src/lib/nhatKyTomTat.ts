@@ -64,6 +64,7 @@ const NHAN_KHOA: Record<string, string> = {
   viec: "việc",
   soTam: "số tấm",
   anhKhachChon: "khách chọn",
+  goiAlbum: "gói album",
 };
 
 /**
