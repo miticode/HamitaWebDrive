@@ -989,6 +989,7 @@ export async function dongBoAppSheet(
   if (viecTuSinh.them) so["đầu việc web tự sinh"] = viecTuSinh.them;
   if (viecTuSinh.don) so["đầu việc web tự dọn"] = viecTuSinh.don;
   if (viecTuSinh.trung.length) so["đầu việc web trùng người, bỏ"] = viecTuSinh.trung.length;
+  if (viecTuSinh.gop.length) so["đầu việc web gộp vào AppSheet"] = viecTuSinh.gop.length;
   if (tienCongLai.length) so["hợp đồng cộng lại tiền"] = tienCongLai.length;
   const CHU = {
     khachHang: "khách",
@@ -1027,6 +1028,7 @@ export async function dongBoAppSheet(
         ...(tienCongLai.length ? { tienCongLai } : {}),
         /* Từng việc trùng đã bỏ — để tra ngược ai mất dòng nào (24/12/2026). */
         ...(viecTuSinh.trung.length ? { viecTrungDaBo: viecTuSinh.trung } : {}),
+        ...(viecTuSinh.gop.length ? { viecDaGop: viecTuSinh.gop } : {}),
       },
     });
   }

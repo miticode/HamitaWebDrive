@@ -308,6 +308,11 @@ export type SoSinhViec = {
    * trên cùng dòng dịch vụ — bản trùng, đã bỏ (xem `boViecTrungNguoi`).
    */
   trung: { id: string; tenKhach: string | null; loai: string | null; nguoi: string; trangThai: string | null; thanhTien: number }[];
+  /**
+   * Việc web đã giao người được GỘP vào việc AppSheet chưa ai nhận cùng dòng,
+   * cùng tiền — người và trạng thái chuyển sang, bản web bỏ (`gopViecSangAppSheet`).
+   */
+  gop: { tenKhach: string | null; tu: string | null; sang: string | null; nguoi: string; thanhTien: number }[];
 };
 
 /**
@@ -385,7 +390,8 @@ export async function sinhDauViecKhiDongBo(
     ? await prisma.congViec.count({ where: nenDon })
     : (await prisma.congViec.deleteMany({ where: nenDon })).count;
   const trung = await boViecTrungNguoi(tatCa, !!xemTruoc);
-  const giu = giuThoi - trung.length;
+  const gop = await gopViecSangAppSheet(tatCa, !!xemTruoc);
+  const giu = giuThoi - trung.length - gop.length;
 
   /*
     2. Sinh cho DÒNG còn trống và còn trong tầm làm việc.
@@ -455,7 +461,94 @@ export async function sinhDauViecKhiDongBo(
     }
     them += ds.length;
   }
-  return { hopDong: tinh.size, them, don, giu, trung };
+  return { hopDong: tinh.size, them, don, giu, trung, gop };
+}
+
+async function gopViecSangAppSheet(
+  tatCa: Prisma.CongViecWhereInput,
+  xemTruoc: boolean,
+): Promise<SoSinhViec["gop"]> {
+  /*
+    MỖI VIỆC DƯ RA MỘT CÁI — anh báo 25/12/2026 ở lịch 26/12: Kim Ngân, Toàn
+    Mỹ, Minh Dậu… mỗi buổi có "Chụp" (web sinh 24/11, anh đã giao người) và
+    "Chụp nhà gái" (AppSheet tạo 23/12, chưa ai nhận) — cùng dòng dịch vụ, cùng
+    300.000đ. Bước dọn chỉ bỏ việc web CHƯA ai đụng, nên việc đã giao ở lại
+    cạnh bản AppSheet. Để vậy thì ai nhận nốt việc AppSheet là trả công hai lần.
+
+    GỘP thay vì bỏ: bỏ bản web là mất người anh đã giao (lịch hôm sau thành
+    "chưa giao"). Nên chuyển người, trạng thái, ngày làm, buổi và phát sinh
+    sang việc AppSheet rồi mới bỏ bản web. AppSheet giữ tên việc (tên thật
+    của studio) và mã để lần đồng bộ sau còn ghép được.
+
+    CHỈ khi khớp CHẮC: cùng dòng dịch vụ, cùng thành tiền, việc AppSheet chưa
+    ai nhận, và ghép đúng MỘT đối MỘT. Hai việc web cùng nhắm một việc
+    AppSheet, hoặc một việc web khớp hai việc AppSheet → không đoán, để trang
+    Soát lương đánh dấu "Có thể trùng" cho quản lý xem. Việc AppSheet ĐÃ có
+    người khác thì cũng để yên — có thể hai người làm thật.
+  */
+  const prisma = getPrisma();
+  const web = await prisma.congViec.findMany({
+    where: { ...tatCa, laPhatSinh: false, nguoiPhuTrachMaNV: { not: null } },
+    select: {
+      id: true,
+      chiTietId: true,
+      loai: true,
+      thanhTien: true,
+      nguoiPhuTrachMaNV: true,
+      trangThai: true,
+      ngayXuLy: true,
+      ngayHoanThanh: true,
+      lichChupId: true,
+      hopDong: { select: { tenKhach: true } },
+    },
+  });
+  if (web.length === 0) return [];
+  const as = await prisma.congViec.findMany({
+    where: {
+      chiTietId: { in: [...new Set(web.map((w) => w.chiTietId).filter((x): x is string => !!x))] },
+      bamAppSheet: { not: null },
+      matBenAppSheet: null,
+      laPhatSinh: false,
+      nguoiPhuTrachMaNV: null,
+    },
+    select: { id: true, chiTietId: true, loai: true, thanhTien: true, lichChupId: true },
+  });
+  const ungVien = (w: (typeof web)[number]) =>
+    as.filter((a) => a.chiTietId === w.chiTietId && a.thanhTien === w.thanhTien);
+  const cap = web.flatMap((w) => {
+    const u = ungVien(w);
+    return u.length === 1 ? [{ w, a: u[0] }] : [];
+  });
+  /* Một việc AppSheet chỉ nhận MỘT việc web. */
+  const demA = new Map<string, number>();
+  for (const c of cap) demA.set(c.a.id, (demA.get(c.a.id) ?? 0) + 1);
+  const chac = cap.filter((c) => demA.get(c.a.id) === 1);
+
+  if (!xemTruoc) {
+    for (const { w, a } of chac) {
+      await prisma.$transaction([
+        prisma.congViec.update({
+          where: { id: a.id },
+          data: {
+            nguoiPhuTrachMaNV: w.nguoiPhuTrachMaNV,
+            trangThai: w.trangThai,
+            ngayXuLy: w.ngayXuLy,
+            ngayHoanThanh: w.ngayHoanThanh,
+            lichChupId: a.lichChupId ?? w.lichChupId,
+          },
+        }),
+        prisma.congViec.updateMany({ where: { viecGocId: w.id }, data: { viecGocId: a.id } }),
+        prisma.congViec.delete({ where: { id: w.id } }),
+      ]);
+    }
+  }
+  return chac.map(({ w, a }) => ({
+    tenKhach: w.hopDong?.tenKhach ?? null,
+    tu: w.loai,
+    sang: a.loai,
+    nguoi: w.nguoiPhuTrachMaNV as string,
+    thanhTien: w.thanhTien,
+  }));
 }
 
 async function boViecTrungNguoi(
