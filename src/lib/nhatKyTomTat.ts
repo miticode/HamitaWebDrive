@@ -65,6 +65,10 @@ const NHAN_KHOA: Record<string, string> = {
   soTam: "số tấm",
   anhKhachChon: "khách chọn",
   goiAlbum: "gói album",
+  /* Khách đổi lựa chọn sau khi đã báo xong (khachDoiSauXong.ts, 25/12/2026). */
+  tep: "ảnh",
+  truoc: "lời dặn cũ",
+  sau: "lời dặn mới",
 };
 
 /**

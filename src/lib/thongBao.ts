@@ -2,6 +2,7 @@ import { getPrisma } from "@/lib/db";
 import { laMucHoanThien, ngayStudio, ngayVietTat, soNgayToiHan } from "@/lib/constants";
 import { tinhVuotAlbum } from "@/lib/anhIn";
 import { hanLayDaXong } from "@/lib/buocAnhGoc";
+import { docKhachDoi } from "@/lib/khachDoiSauXong";
 
 /**
  * Những việc STUDIO phải tự làm, gom vào một chỗ trên trang quản lý album
@@ -49,7 +50,22 @@ export type ThongBao = {
    * Đổi cách đặt id 24/12/2026 mà không có cái này thì 490 dấu đã đọc mất tác
    * dụng và mọi việc anh đã dẹp hiện lại cùng lúc (đo: 109 thông báo).
    */
-  idCu?: string;
+  idCu?: string | string[];
+  /**
+   * Mốc của LẦN XẢY RA MỚI NHẤT (ms). Có mốc thì dấu "đã đọc" đặt trên `idCu`
+   * chỉ còn hiệu lực nếu được bấm SAU mốc này.
+   *
+   * Thêm 25/12/2026: id cũ chỉ mang SỐ thư mục, nên khách báo xong → studio
+   * đọc → khách bấm "chọn thêm", đổi ảnh, báo xong LẠI thì số thư mục y như
+   * cũ, id y như cũ, và thông báo không bao giờ hiện lại. Đo trên dữ liệu
+   * thật: 13 nhà rơi đúng cảnh này. Nay id mang mốc giờ (`moc`), và dấu đọc
+   * kiểu cũ chỉ được tính khi nó mới hơn lần báo gần nhất.
+   *
+   * Chỉ áp cho lần báo trong 30 ngày qua: báo lại từ hơn một tháng trước thì
+   * studio chắc chắn đã xử lý, hiện lại chỉ là nhiễu (đo 25/12: có nhà báo lại
+   * từ 106 ngày trước).
+   */
+  tuLuc?: number;
 };
 
 /**
@@ -67,6 +83,9 @@ export function khoaDaDoc(id: string): string {
 }
 
 const MOT_NGAY = 86_400_000;
+
+/** Mốc giờ gọn để nhét vào id: giây, cơ số 36. */
+const moc = (t: number) => Math.floor(t / 1000).toString(36);
 
 /** "vừa xong", "25 phút trước", "3 giờ trước", "hôm qua", "12 ngày trước". */
 function khiNao(luc: Date, nay: number): string {
@@ -117,11 +136,13 @@ export async function docThongBao(): Promise<ThongBao[]> {
       cả khung chết.
     */
     prisma.moc
-      .findMany({ where: { ten: { startsWith: TIEN_TO_DA_DOC } }, select: { ten: true } })
-      .catch(() => [] as { ten: string }[]),
+      .findMany({ where: { ten: { startsWith: TIEN_TO_DA_DOC } }, select: { ten: true, luc: true } })
+      .catch(() => [] as { ten: string; luc: Date }[]),
   ]);
+  /* Khách đổi lựa chọn sau khi đã báo xong — 60 ngày gần nhất là đủ, cũ hơn đã xử lý từ lâu. */
+  const khachDoi = await docKhachDoi(new Date(nay - 60 * MOT_NGAY)).catch(() => []);
 
-  const daDocSet = new Set(daDoc.map((m) => m.ten.slice(TIEN_TO_DA_DOC.length)));
+  const docLuc = new Map(daDoc.map((m) => [m.ten.slice(TIEN_TO_DA_DOC.length), m.luc.getTime()]));
   const galleryCuaList = new Map(lists.map((l) => [l.id, l.galleryId]));
   const listTim = new Set(lists.filter((l) => l.icon === "heart").map((l) => l.id));
 
@@ -190,10 +211,13 @@ export async function docThongBao(): Promise<ThongBao[]> {
     if (canSua.length > 0) {
       const somNhat = Math.min(...canSua.map((m) => m.xongLuc.getTime()));
       const ngayCho = Math.floor((nay - somNhat) / MOT_NGAY);
+      const moiNhatSua = Math.max(...canSua.map((m) => m.xongLuc.getTime()));
       ra.push({
-        id: `sua-${g.id}-${canSua.length}-${bacCho(ngayCho)}`,
-        /* Id cũ chỉ áp cho bậc 0: đã chờ quá 3 ngày thì PHẢI hiện lại dù từng đọc. */
-        idCu: bacCho(ngayCho) === 0 ? `sua-${g.id}-${canSua.length}` : undefined,
+        /* Mốc lần nhờ MỚI NHẤT: khách nhờ sửa lại lần nữa thì hiện lại (xem `tuLuc`). */
+        id: `sua-${g.id}-${canSua.length}-${bacCho(ngayCho)}-${moc(moiNhatSua)}`,
+        /* Id đời trước: bậc 0 không mang bậc. */
+        idCu: bacCho(ngayCho) === 0 ? `sua-${g.id}-${canSua.length}` : `sua-${g.id}-${canSua.length}-${bacCho(ngayCho)}`,
+        tuLuc: moiNhatSua,
         loai: "sua",
         mucDo: "gap",
         tieuDe:
@@ -260,8 +284,12 @@ export async function docThongBao(): Promise<ThongBao[]> {
           phan.push("Mở album làm đơn giao in.");
         }
         if (han) phan.push(`Khách hẹn lấy hình ${ngayVietTat(han)}.`);
+        const moiNhatGoc = Math.max(...mucGoc.map((m) => m.xongLuc.getTime()));
         ra.push({
-          id: `xong-${g.id}-${xongCuaNo.length}`,
+          /* Mốc lần báo MỚI NHẤT — khách báo xong lại thì hiện lại (xem `tuLuc`). */
+          id: `xong-${g.id}-${xongCuaNo.length}-${moc(moiNhatGoc)}`,
+          idCu: `xong-${g.id}-${xongCuaNo.length}`,
+          tuLuc: moiNhatGoc,
           loai: "xong",
           mucDo: "gap",
           tieuDe: xongHet
@@ -274,11 +302,17 @@ export async function docThongBao(): Promise<ThongBao[]> {
       }
 
       if (mucDuyet.length > 0) {
+        const moiNhatDuyet = Math.max(...mucDuyet.map((m) => m.xongLuc.getTime()));
         ra.push({
-          /* Tiền tố riêng để hai loại không đè dấu "đã đọc" của nhau. */
-          id: `duyet-${g.id}-${mucDuyet.length}`,
-          /* Trước 24/12/2026 loại này mang id `xong-…` chung với thư mục file gốc. */
-          idCu: `xong-${g.id}-${xongCuaNo.length}`,
+          /*
+            Tiền tố riêng để hai loại không đè dấu "đã đọc" của nhau. Mốc lần
+            duyệt mới nhất: khách nhờ sửa → Media sửa → khách "Đã ok" lần nữa
+            thì số thư mục y như cũ, không có mốc là lần duyệt thứ hai câm.
+          */
+          id: `duyet-${g.id}-${mucDuyet.length}-${moc(moiNhatDuyet)}`,
+          /* Hai đời id cũ: `duyet-…` (24/12/2026) và `xong-…` chung với file gốc (trước đó). */
+          idCu: [`duyet-${g.id}-${mucDuyet.length}`, `xong-${g.id}-${xongCuaNo.length}`],
+          tuLuc: moiNhatDuyet,
           loai: "duyet",
           mucDo: "gap",
           tieuDe: "Khách đã duyệt ảnh chỉnh",
@@ -308,13 +342,77 @@ export async function docThongBao(): Promise<ThongBao[]> {
       });
       if (themSau.length > 0) {
         const mucThem = [...new Set(themSau.map((s) => s.albumName))];
+        const moiNhatThem = Math.max(...themSau.map((s) => s.createdAt.getTime()));
         ra.push({
-          id: `them-${g.id}-${themSau.length}`,
+          /* Mốc tấm thả MỚI NHẤT: bỏ một tấm, thả tấm khác thì số đếm y cũ mà vẫn phải báo. */
+          id: `them-${g.id}-${themSau.length}-${moc(moiNhatThem)}`,
+          idCu: `them-${g.id}-${themSau.length}`,
+          tuLuc: moiNhatThem,
           loai: "them",
           mucDo: "gap",
           tieuDe: `Khách thả tim thêm ${themSau.length} tấm sau khi đã báo xong`,
           chiTiet: `Ở ${nhayKep(mucThem)}. Đối chiếu lại đơn giao in trước khi in — nếu đã gửi xưởng thì gửi bổ sung.`,
           khi: khiNao(new Date(Math.max(...themSau.map((s) => s.createdAt.getTime()))), nay),
+          ...chung,
+        });
+      }
+    }
+
+    /*
+      4b. KHÁCH ĐỔI LỰA CHỌN SAU KHI ĐÃ BÁO XONG (thêm 25/12/2026) — ba việc
+      trước đó không để lại dấu vết gì, xem khachDoiSauXong.ts.
+
+      - Mở lại thư mục ("chọn thêm"): báo khi thư mục VẪN CHƯA báo xong lại.
+        Báo xong lại thì thông báo "khách chọn xong" mới tự hiện (id có mốc
+        giờ), cái này thôi.
+      - Bỏ tim / sửa lời dặn: chỉ tính dòng xảy ra SAU lần báo xong hiện tại
+        của đúng thư mục ấy. Trước đó thì lần báo xong mới đã bao trùm rồi.
+    */
+    const doiCuaNo = khachDoi.filter((d) => d.galleryId === g.id);
+    if (doiCuaNo.length > 0) {
+      const xongLucCua = new Map<string, number>();
+      for (const m of moiBao) if (m.loai === "xong") xongLucCua.set(m.tenMuc, m.xongLuc.getTime());
+
+      const moLai = new Map<string, number>();
+      for (const d of doiCuaNo)
+        if (d.hanhDong === "khach-mo-lai-muc" && !xongLucCua.has(d.thuMuc))
+          moLai.set(d.thuMuc, Math.max(moLai.get(d.thuMuc) ?? 0, d.luc.getTime()));
+      if (moLai.size > 0) {
+        const moiNhat = Math.max(...moLai.values());
+        ra.push({
+          id: `molai-${g.id}-${moc(moiNhat)}`,
+          loai: "them",
+          mucDo: "gap",
+          tieuDe:
+            moLai.size > 1
+              ? `Khách mở lại ${moLai.size} thư mục đã báo xong để chọn thêm`
+              : "Khách mở lại thư mục đã báo xong để chọn thêm",
+          chiTiet: `${nhayKep([...moLai.keys()])}. Danh sách in có thể còn đổi — nếu đã làm đơn giao in hay giao Media chỉnh thì tạm dừng, đợi khách báo xong lại.`,
+          khi: khiNao(new Date(moiNhat), nay),
+          ...chung,
+        });
+      }
+
+      for (const [loaiDoi, tieu, viec] of [
+        ["khach-bo-tim", "bỏ tim", "Đơn giao in đã tự bớt các tấm này — nếu đã gửi xưởng hay giao Media thì báo bỏ."],
+        ["khach-sua-dan", "sửa lời dặn", "Mở album đọc lại lời dặn mới — Media có thể đang chỉnh theo lời cũ."],
+      ] as const) {
+        const ds = doiCuaNo.filter((d) => {
+          if (d.hanhDong !== loaiDoi) return false;
+          const t = xongLucCua.get(d.thuMuc);
+          return t !== undefined && d.luc.getTime() > t;
+        });
+        if (ds.length === 0) continue;
+        const tep = [...new Set(ds.map((d) => d.tep ?? "").filter(Boolean))];
+        const moiNhat = Math.max(...ds.map((d) => d.luc.getTime()));
+        const so = tep.length || ds.length;
+        ra.push({
+          id: `${loaiDoi === "khach-bo-tim" ? "botim" : "suadan"}-${g.id}-${moc(moiNhat)}`,
+          loai: "them",
+          mucDo: "gap",
+          tieuDe: `Khách ${tieu} ${so} tấm sau khi đã báo xong`,
+          chiTiet: `Ở ${nhayKep([...new Set(ds.map((d) => d.thuMuc))])}${tep.length ? ` — ${tep.slice(0, 6).join(", ")}${tep.length > 6 ? "…" : ""}` : ""}. ${viec}`,
+          khi: khiNao(new Date(moiNhat), nay),
           ...chung,
         });
       }
@@ -385,8 +483,17 @@ export async function docThongBao(): Promise<ThongBao[]> {
     Bỏ cái đã đánh dấu đọc ở BƯỚC CUỐI — loại thông báo mới tự được lọc theo,
     không phải nhớ gì. Sắp: gấp trước, rồi theo loại (`UU_TIEN`).
   */
+  /* Dấu đọc trên id cũ chỉ tính khi bấm SAU lần xảy ra mới nhất (`tuLuc`). */
+  const daDocCu = (t: ThongBao) => {
+    if (!t.idCu) return false;
+    const xet = t.tuLuc !== undefined && nay - t.tuLuc < 30 * MOT_NGAY;
+    return (Array.isArray(t.idCu) ? t.idCu : [t.idCu]).some((id) => {
+      const luc = docLuc.get(id);
+      return luc !== undefined && (!xet || luc >= t.tuLuc!);
+    });
+  };
   return ra
-    .filter((t) => !daDocSet.has(t.id) && !(t.idCu && daDocSet.has(t.idCu)))
+    .filter((t) => !docLuc.has(t.id) && !daDocCu(t))
     .sort(
       (a, b) =>
         (a.mucDo === "gap" ? 0 : 1) - (b.mucDo === "gap" ? 0 : 1) ||

@@ -98,6 +98,17 @@ export type HanhDong =
   */
   | "khach-bat-thong-bao"
   | "khach-tat-thong-bao"
+  /*
+    KHÁCH ĐỔI LỰA CHỌN SAU KHI ĐÃ BÁO XONG — anh yêu cầu 25/12/2026 ("bắt đủ
+    các thông báo… ảnh hưởng tới hợp đồng"). Ba việc này trước đó không để lại
+    dấu vết nào: tim bị xoá là mất dòng, lời dặn bị ghi đè, dấu báo xong bị
+    xoá. Studio có thể đã làm đơn giao in theo danh sách cũ. Chỉ ghi khi thư
+    mục ĐANG ở trạng thái đã báo xong — lúc khách còn đang chọn thì không ghi.
+    Khung Thông báo đọc lại các dòng này (`src/lib/khachDoiSauXong.ts`).
+  */
+  | "khach-mo-lai-muc"
+  | "khach-bo-tim"
+  | "khach-sua-dan"
   | "khach-chuyen-thong-bao"
   /* Nhân viên bật / tắt thông báo đẩy trên máy mình (24/12/2026). */
   | "nv-bat-thong-bao"
@@ -239,6 +250,9 @@ export const CHU_HANH_DONG: Record<HanhDong, string> = {
   "gui-thong-bao": "Gửi thông báo cho khách",
   "khach-bat-thong-bao": "Khách bật thông báo",
   "khach-tat-thong-bao": "Khách tắt thông báo",
+  "khach-mo-lai-muc": "Khách mở lại thư mục đã báo xong",
+  "khach-bo-tim": "Khách bỏ tim sau khi đã báo xong",
+  "khach-sua-dan": "Khách sửa lời dặn sau khi đã báo xong",
   "khach-chuyen-thong-bao": "Máy khách chuyển sang nhận tin album khác",
   "nv-bat-thong-bao": "Bật thông báo trên máy",
   "nv-tat-thong-bao": "Tắt thông báo trên máy",

@@ -8,6 +8,8 @@ import {
   setSelectionNote,
   toggleSelection,
 } from "@/lib/store";
+import { databaseIsConfigured, getPrisma } from "@/lib/db";
+import { ghiKhachDoi, mucDangXong } from "@/lib/khachDoiSauXong";
 
 export const runtime = "nodejs";
 
@@ -84,6 +86,25 @@ export async function POST(req: NextRequest) {
     return Response.json({ error: "Danh sách không thuộc gallery này" }, { status: 400 });
   }
 
+  /*
+    BỎ TIM Ở THƯ MỤC ĐÃ BÁO XONG → ghi lại cho khung Thông báo (25/12/2026,
+    xem khachDoiSauXong.ts). Dòng tim bị xoá hẳn nên phải nhìn TRƯỚC khi xoá.
+    Chỉ danh sách tim — đơn giao in chỉ đọc danh sách đó (nguyên tắc 28).
+  */
+  const laTim = lists.find((l) => l.id === body.listId)?.icon === "heart";
+  const coTheBo = laTim && body.muon !== true && databaseIsConfigured();
+  const daXong = coTheBo && (await mucDangXong(gallery.id, body.albumName).catch(() => false));
+  const coSan =
+    daXong &&
+    (await getPrisma()
+      .selection.findUnique({
+        where: {
+          listId_driveFileId_visitorId: { listId: body.listId, driveFileId: body.driveFileId, visitorId: CHUNG },
+        },
+        select: { id: true },
+      })
+      .catch(() => null)) !== null;
+
   const result = await toggleSelection({
     listId: body.listId,
     driveFileId: body.driveFileId,
@@ -92,6 +113,10 @@ export async function POST(req: NextRequest) {
     visitorId: CHUNG,
     muon: body.muon,
   });
+
+  if (coSan && !result.selected) {
+    await ghiKhachDoi(gallery.id, "khach-bo-tim", { thuMuc: body.albumName, tep: body.fileName });
+  }
 
   return Response.json(result);
 }
@@ -122,6 +147,32 @@ export async function PATCH(req: NextRequest) {
     return Response.json({ error: "Danh sách không thuộc gallery này" }, { status: 400 });
   }
 
-  await setSelectionNote(body.listId, body.driveFileId, CHUNG, body.note.trim() || null);
+  /*
+    SỬA LỜI DẶN Ở THƯ MỤC ĐÃ BÁO XONG → ghi lại (25/12/2026). Lời dặn bị ghi
+    đè, nên đọc lời cũ TRƯỚC — Media có thể đang chỉnh theo lời cũ.
+  */
+  const moi = body.note.trim() || null;
+  const cu =
+    lists.find((l) => l.id === body.listId)?.icon === "heart" && databaseIsConfigured()
+      ? await getPrisma()
+          .selection.findUnique({
+            where: {
+              listId_driveFileId_visitorId: { listId: body.listId, driveFileId: body.driveFileId, visitorId: CHUNG },
+            },
+            select: { note: true, albumName: true, fileName: true },
+          })
+          .catch(() => null)
+      : null;
+
+  await setSelectionNote(body.listId, body.driveFileId, CHUNG, moi);
+
+  if (cu && (cu.note ?? null) !== moi && (await mucDangXong(gallery.id, cu.albumName).catch(() => false))) {
+    await ghiKhachDoi(gallery.id, "khach-sua-dan", {
+      thuMuc: cu.albumName,
+      tep: cu.fileName,
+      truoc: cu.note,
+      sau: moi,
+    });
+  }
   return Response.json({ ok: true });
 }

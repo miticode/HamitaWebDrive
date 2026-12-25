@@ -18,6 +18,7 @@ import { ngayVN } from "@/lib/hopDongChung";
 import { homNayStudio } from "@/lib/constants";
 import { tachLink } from "@/lib/guiIn";
 import { doiBuocAlbum, type KetQuaDoiBuoc } from "@/lib/doiBuocAlbum";
+import { doiBuocNeuChonXongHet } from "@/lib/buocKhachChon";
 
 /**
  * Gắn album ảnh vào hợp đồng, và ô tìm hợp đồng của trang album.
@@ -71,6 +72,15 @@ export async function ganHopDongAction(
       },
     },
   });
+
+  /*
+    Khách đã báo chọn xong TRƯỚC lúc gắn → bắt kịp bước hợp đồng ngay bây giờ
+    (vụ "Ti Trần" 24/12/2026, xem `doiBuocNeuChonXongHet`). Không ném lỗi:
+    việc chính — gắn album — đã xong.
+  */
+  if (hopDongId) {
+    for (const d of await doiBuocNeuChonXongHet(galleryId, nguoi).catch(() => [] as string[])) revalidatePath(d);
+  }
 
   revalidatePath(`/admin/${album.slug}`);
   revalidatePath("/quan-ly/hop-dong");

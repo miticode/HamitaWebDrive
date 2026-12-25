@@ -3,11 +3,10 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { daMoKhoa } from "@/lib/access";
 import { getGalleryBySlug, getMucXong, setMucXong } from "@/lib/store";
-import { buocSauKhiKhachChonXong } from "@/lib/buocAnhGoc";
-import { NGUOI_KHACH, doiBuocAlbum } from "@/lib/doiBuocAlbum";
+import { NGUOI_KHACH } from "@/lib/doiBuocAlbum";
 import { laMucHoanThien } from "@/lib/constants";
-import { nhanhCuaMuc } from "@/lib/nhanhBuoi";
-import { mucGocConThieu } from "@/lib/mucGocDaChon";
+import { doiBuocNeuChonXongHet } from "@/lib/buocKhachChon";
+import { ghiKhachDoi } from "@/lib/khachDoiSauXong";
 
 export const runtime = "nodejs";
 
@@ -76,6 +75,17 @@ export async function POST(req: NextRequest) {
   */
   const loai = "loai" in body ? (body.loai ?? null) : body.xong ? "xong" : null;
 
+  /*
+    KHÁCH MỞ LẠI THƯ MỤC ĐÃ BÁO XONG ("chọn thêm") → ghi lại cho khung Thông
+    báo (25/12/2026, xem khachDoiSauXong.ts). Dòng MucXong sắp bị xoá, nên
+    phải xem trạng thái cũ TRƯỚC. "Cần chỉnh lại" mà gỡ thì không tính — đó
+    không phải danh sách in.
+  */
+  const truocDo = loai === null ? (await getMucXong(gallery.id)).find((m) => m.albumId === body.albumId) : undefined;
+  if (truocDo?.loai === "xong") {
+    await ghiKhachDoi(gallery.id, "khach-mo-lai-muc", { thuMuc: truocDo.tenMuc });
+  }
+
   await setMucXong(gallery.id, body.albumId, body.tenMuc, {
     loai,
     ...("hanLay" in body ? { hanLay: body.hanLay ?? null } : {}),
@@ -135,27 +145,13 @@ export async function POST(req: NextRequest) {
     phép đếm cần đọc thư mục của album. Trộn vào là hàm thuần hoá thành hàm
     đọc database.
   */
+  /*
+    Phép đếm + đổi bước nằm ở `doiBuocNeuChonXongHet` (tách 25/12/2026 để cửa
+    gắn hợp đồng dùng chung). TRUYỀN TÊN THƯ MỤC — anh chốt 27/11/2026 cho
+    album dùng chung: khách bấm ở mục nào thì hợp đồng của mục ấy nhảy bước.
+  */
   if (loai === "xong" && !laMucHoanThien(body.tenMuc)) {
-    const nhanh = nhanhCuaMuc(body.tenMuc);
-    const daXong = new Set(
-      (await getMucXong(gallery.id)).filter((m) => m.loai === "xong").map((m) => m.tenMuc),
-    );
-    const conThieu = mucGocConThieu(gallery.subfolders, daXong, nhanh);
-    if (conThieu.length === 0) {
-      /*
-        TRUYỀN TÊN THƯ MỤC — anh chốt 27/11/2026 cho album dùng chung. Khách
-        bấm ở mục nào thì hợp đồng của mục ấy nhảy bước; thiếu nó thì một
-        album chứa cả ảnh cưới lẫn ảnh bé sẽ đẩy nhầm hợp đồng.
-      */
-      const kq = await doiBuocAlbum(
-        gallery.id,
-        buocSauKhiKhachChonXong,
-        "doi-buoc-khach-chon",
-        NGUOI_KHACH,
-        body.tenMuc,
-      );
-      for (const d of kq.veLai ?? []) revalidatePath(d);
-    }
+    for (const d of await doiBuocNeuChonXongHet(gallery.id, NGUOI_KHACH, body.tenMuc)) revalidatePath(d);
   }
 
   return Response.json({ ok: true });
