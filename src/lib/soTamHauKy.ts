@@ -1,6 +1,6 @@
 import { getPrisma } from "@/lib/db";
 import { laMucHoanThien } from "@/lib/constants";
-import { kieuMucAnh, type KieuGoi } from "@/lib/tienTheoTam";
+import { kieuMucAnh, type KieuMuc } from "@/lib/tienTheoTam";
 
 export { DON_GIA_THEO_TAM_TOI_DA, laViecTheoTam } from "@/lib/tienTheoTam";
 
@@ -33,10 +33,11 @@ export async function anhTheoHopDong(
    *
    * Không có thư mục nào mang đúng tên phần ấy thì lấy các thư mục chưa rõ
    * phần nào ("file gốc" trơn) — album một phần duy nhất hay đặt tên vậy.
-   * Thư mục ngày cưới (nhà trai, nhà gái…) thì không bao giờ tính vào.
+   * Thư mục ngày cưới (nhà trai, nhà gái…) không tính vào album hay hình cổng.
+   * "NGAY" = thư mục ngày cưới (nhà trai, nhà gái…), cho Photoshop trọn bộ.
    * null = đếm cả hợp đồng, như trước.
    */
-  kieu: KieuGoi | null = null,
+  kieu: KieuMuc | null = null,
 ): Promise<Map<string, AnhCuaHopDong>> {
   const ra = new Map<string, AnhCuaHopDong>();
   const ids = [...new Set(hopDongIds.filter(Boolean))];

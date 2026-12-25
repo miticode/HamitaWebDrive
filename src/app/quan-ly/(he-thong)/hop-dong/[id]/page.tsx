@@ -171,12 +171,18 @@ export default async function ChiTietHopDongPage({ params }: Props) {
     Photoshop đối chiếu với gói của phần mình.
   */
   const goiTheoKieu = new Map<KieuGoi | null, number | null>();
+  /* Photoshop trọn bộ ngày cưới đối chiếu với ảnh khách thả tim ở thư mục ngày cưới — không với gói in. */
+  let anhNgayCuoi: number | null = null;
   if (quanTri) {
     const kieuCo = [
       ...new Set(hd.congViec.filter((v) => laViecHauKy(v.loai)).map((v) => kieuGoiDichVu(v.chiTiet?.dichVu))),
     ];
-    const kq = await Promise.all(kieuCo.map((k) => anhTheoHopDong([hd.id], k)));
+    const [kq, ngay] = await Promise.all([
+      Promise.all(kieuCo.map((k) => anhTheoHopDong([hd.id], k))),
+      kieuCo.includes(null) ? anhTheoHopDong([hd.id], "NGAY") : Promise.resolve(null),
+    ]);
     kieuCo.forEach((k, i) => goiTheoKieu.set(k, kq[i].get(hd.id)?.soAnhGoi ?? null));
+    anhNgayCuoi = ngay?.get(hd.id)?.anhChon ?? null;
   }
 
   /*
@@ -764,7 +770,12 @@ export default async function ChiTietHopDongPage({ params }: Props) {
               tienCong: quanTri ? Math.round(v.donGia * v.soLuong) : null,
               /* Theo tấm / trọn bộ — anh chốt 25/12/2026, xem `chuTienCong`. */
               chuTien: quanTri
-                ? chuTienCong(v, goiTheoKieu.get(kieuGoiDichVu(v.chiTiet?.dichVu)) ?? null, kieuGoiDichVu(v.chiTiet?.dichVu))
+                ? chuTienCong(
+                    v,
+                    goiTheoKieu.get(kieuGoiDichVu(v.chiTiet?.dichVu)) ?? null,
+                    kieuGoiDichVu(v.chiTiet?.dichVu),
+                    kieuGoiDichVu(v.chiTiet?.dichVu) ? null : anhNgayCuoi,
+                  )
                 : null,
               nguoiPhuTrachMaNV: v.nguoiPhuTrachMaNV,
               tenNguoiLam: v.nguoiPhuTrachMaNV

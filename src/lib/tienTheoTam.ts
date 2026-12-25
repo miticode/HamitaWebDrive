@@ -37,15 +37,23 @@ export function laViecTheoTam(v: { loai: string | null; donGia: number }): boole
  *   · Theo tấm, chưa có số tấm → "3.000đ/tấm" (con số trần 3.000đ trông như
  *     cả việc chỉ đáng 3.000đ).
  *   · Theo tấm, đã có số tấm → "12 tấm × 2.000đ = 24.000đ".
- *   · Hậu kỳ trọn bộ, album có gói → "150.000đ · gói 30 ảnh ≈ 5.000đ/tấm"
- *     (anh chốt giữ tổng, chỉ hiện thêm để đối chiếu).
+ *   · Photoshop trọn bộ (ngày cưới…), khách đã thả tim → "150.000đ · khách
+ *     chọn 100 tấm ≈ 1.500đ/tấm" (anh chốt giữ tổng, chỉ hiện thêm để đối chiếu).
  *   · Còn lại → "150.000đ".
+ *
+ * Sửa 25/12/2026 sau khi xem trang thật: bản đầu chia tổng cho GÓI ẢNH của cả
+ * hợp đồng, nên "Photoshop Tân Hôn" và cả "Xưởng in" đều chia cho gói 33 tấm
+ * của ALBUM. Gói in không phải số ảnh ngày cưới phải chỉnh, còn xưởng in thì
+ * không tính theo tấm chỉnh. Nay chỉ Photoshop, và chia cho ảnh khách thả tim
+ * ở đúng phần của việc (thư mục ngày cưới), không cho gói.
  */
 export function chuTienCong(
   v: { loai: string | null; donGia: number; soLuong: number; trangThai: string | null },
   soAnhGoi: number | null | undefined,
   /** Loại gói của dòng dịch vụ sinh ra việc — album thì nói rõ phần vượt gói. */
   kieu: KieuGoi | null = null,
+  /** Ảnh khách thả tim ở phần của việc này — cho việc Photoshop trọn bộ. */
+  anhChon: number | null = null,
 ): string {
   const tong = Math.round(v.donGia * v.soLuong);
   if (v.loai === TEN_VIEC_VUOT_GOI) return `${v.soLuong} tấm × ${tien(v.donGia)}đ = ${tien(tong)}đ`;
@@ -56,8 +64,8 @@ export function chuTienCong(
     if (v.trangThai === "Đã làm" || v.soLuong > 1) return `${v.soLuong} tấm × ${tien(v.donGia)}đ = ${tien(tong)}đ`;
     return `${tien(v.donGia)}đ/tấm`;
   }
-  if (laViecHauKy(v.loai) && soAnhGoi && soAnhGoi > 0 && tong > 0) {
-    return `${tien(tong)}đ · gói ${soAnhGoi} ảnh ≈ ${tien(Math.round(tong / soAnhGoi))}đ/tấm`;
+  if (laPhotoshop(v.loai) && anhChon && anhChon > 0 && tong > 0) {
+    return `${tien(tong)}đ · khách chọn ${anhChon} tấm ≈ ${tien(Math.round(tong / anhChon))}đ/tấm`;
   }
   return `${tien(tong)}đ`;
 }
@@ -120,4 +128,9 @@ export function kieuMucAnh(tenMuc: string): KieuMuc | null {
 /** Việc Photoshop album trọn gói — bấm xong thì hỏi số tấm để tính phần vượt gói. */
 export function laViecAlbumTronGoi(v: { loai: string | null; donGia: number }, kieu: KieuGoi | null): boolean {
   return kieu === "AB" && laViecHauKy(v.loai) && v.donGia > DON_GIA_THEO_TAM_TOI_DA && v.loai !== TEN_VIEC_VUOT_GOI;
+}
+
+/** Việc chỉnh ảnh — khác Xưởng in, Dựng phim: chỉ việc này mới nói được "bao nhiêu đồng một tấm". */
+export function laPhotoshop(loai: string | null): boolean {
+  return /photoshop|retouch/.test(boDau(loai ?? ""));
 }
