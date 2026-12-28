@@ -21,6 +21,17 @@
 
 const NHO_KHI_CON_LUOT_MS = 60_000;
 
+/**
+ * Vừa qua 0 giờ UTC mà vẫn thấy hết lượt thì CHỈ nhớ 5 phút rồi đo lại.
+ *
+ * Bộ đếm Cloudflare có thể cấp lại trễ vài phút. Không có chốt này, đo trúng
+ * 7:00:05 mà còn thấy 1027 là `mocCapLai` ra 0 giờ UTC NGÀY KIA — cả web dùng
+ * Vercel thêm trọn một ngày, đúng thứ anh dặn phải tránh. Dùng hết 100.000
+ * lượt trong giờ đầu tiên của ngày thì không thể xảy ra thật.
+ */
+const GIO_DAU_NGAY_MS = 60 * 60_000;
+const DO_LAI_DAU_NGAY_MS = 5 * 60_000;
+
 /** 0 giờ UTC kế tiếp — lúc Cloudflare cấp lại lượt miễn phí. */
 export function mocCapLai(bayGio = Date.now()): number {
   const d = new Date(bayGio);
@@ -43,7 +54,9 @@ async function doThat(nen: string): Promise<TinhTrangWorker> {
   try {
     const res = await fetch(`${nen}/`, { cache: "no-store", signal: AbortSignal.timeout(3000) });
     if (res.status === 429 && (await res.text()).includes("1027")) {
-      return { het: true, den: mocCapLai(bayGio) };
+      const moc = mocCapLai(bayGio);
+      const vuaQuaNuaDem = moc - bayGio > 24 * 60 * 60_000 - GIO_DAU_NGAY_MS;
+      return { het: true, den: vuaQuaNuaDem ? bayGio + DO_LAI_DAU_NGAY_MS : moc };
     }
   } catch {
     // Không đo được thì coi như còn lượt — giữ nguyên đường cũ, không đoán liều.

@@ -2018,6 +2018,18 @@ của gói Pro mới dùng ~$6. Anh dặn kèm: **sang ngày mới phải tự v
   album khách lưới + khung xem to + tấm kế tiếp đều qua `/api/img`, nút tải trả
   JPEG 1,4 MB thay vì trang lỗi; đặt nhớ hết hạn thì trình duyệt gọi Worker
   trước (10 lượt) rồi mới quay lại Vercel.
+- **Bốn chốt chống dùng Vercel quá 7 giờ sáng** (rà lại 28/12 theo lệnh anh,
+  vì là chuyện tiền — bản đầu thiếu cả bốn):
+  1. Cloudflare cấp lượt trễ: trong giờ đầu ngày UTC mà còn thấy 1027 thì máy
+     chủ chỉ nhớ 5 phút. Thiếu chốt này, đo trúng 7:00:05 là nhớ tới 7 giờ
+     NGÀY KIA. Đã thử bằng đồng hồ giả: trễ 3 phút → 7:05:03 về Cloudflare.
+  2. Đồng hồ máy khách sai: `/api/anh-worker` trả `con` (còn bao lâu), trình
+     duyệt cộng vào giờ của nó; ghi `{luc, den}`, đồng hồ vặn lùi hoặc hạn
+     quá 24 giờ là bỏ. Dạng nhớ cũ (một con số) cũng bị bỏ.
+  3. Trang mở qua mốc: hẹn giờ trả mọi tấm `data-qv` CHƯA tải xong về
+     Cloudflare (đo: 30/30 tấm chưa tải đổi lại sau mốc 2 giây). Tab nằm nền
+     thì kiểm thêm lúc tab hiện lại (`visibilitychange`).
+  4. `/api/anh-worker` KHÔNG cho CDN giữ (`no-store`) — bản giữ mang `con` cũ.
 
 ---
 
