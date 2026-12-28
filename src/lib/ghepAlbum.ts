@@ -1,5 +1,6 @@
 import { getPrisma } from "@/lib/db";
 import { boDau } from "@/lib/dichVuChung";
+import { ngayChupCua } from "@/lib/noiAlbum";
 
 /**
  * GHÉP ALBUM VỚI HỢP ĐỒNG HÀNG LOẠT — thêm 14/11/2026.
@@ -51,6 +52,9 @@ export type HopDongUngVien = {
   ngayDat: string | null;
   trangThai: string | null;
   conLai: number;
+  soDienThoai: string | null;
+  /** Ngày các buổi chụp — xem `chuNgayChup` (28/12/2026). */
+  ngayChup: string[];
   /** Số từ trùng giữa tên album và tên khách. */
   diem: number;
 };
@@ -108,14 +112,14 @@ export async function capChuaGhep(gioiHan = 300): Promise<CapGhep[]> {
       select: {
         id: true, maHD: true, tenKhach: true, loaiDV: true, ngayDat: true,
         trangThai: true, conLai: true, khachHangId: true,
-        khachHang: { select: { ten: true } },
+        khachHang: { select: { ten: true, soDienThoai: true } },
       },
     }),
   ]);
 
   const hdTu = hopDong.map((h) => ({ h, tu: tuCuaTen(`${h.tenKhach} ${h.khachHang?.ten ?? ""}`) }));
 
-  return album.map((g) => {
+  const cap = album.map((g) => {
     const tu = tuCuaTen(`${g.clientName ?? ""} ${g.title}`);
     const cham = hdTu
       .map(({ h, tu: cua }) => {
@@ -161,10 +165,16 @@ export async function capChuaGhep(gioiHan = 300): Promise<CapGhep[]> {
         ngayDat: x.h.ngayDat,
         trangThai: x.h.trangThai,
         conLai: x.h.conLai,
+        soDienThoai: x.h.khachHang?.soDienThoai ?? null,
+        ngayChup: [] as string[],
         diem: x.diem,
       })),
     };
   });
+  /* Ngày chụp hỏi MỘT lần cho mọi ứng viên của mọi album, sau khi đã chọn xong ứng viên. */
+  const ngay = await ngayChupCua([...new Set(cap.flatMap((c) => c.ungVien.map((u) => u.id)))]);
+  for (const c of cap) for (const u of c.ungVien) u.ngayChup = ngay.get(u.id) ?? [];
+  return cap;
 }
 
 /** Đếm nhanh số album chưa gắn — cho dòng nhắc ở trang Tổng quan. */

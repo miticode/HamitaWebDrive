@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { tien } from "@/lib/constants";
-import { ngayVN, tachTrangThai } from "@/lib/hopDongChung";
+import { chuNgayChup, tachTrangThai } from "@/lib/hopDongChung";
 import type { CapGhep, HopDongUngVien } from "@/lib/ghepAlbum";
 import { ganHopDongAction, timHopDongAction } from "../actionsHopDong";
 import { useTimTuDong } from "@/components/useTimTuDong";
@@ -145,9 +145,11 @@ function DongUngVien({
     >
       <div className="min-w-0 text-sm">
         <p className="font-medium">{u.tenKhach}</p>
+        {/* SĐT + ngày chụp đứng đầu — cùng lý do với ô tìm ở trang album (`GanHopDong.tsx`). */}
         <p className="text-xs text-fg-muted">
-          {u.loaiDV ?? "—"}
-          {u.ngayDat ? ` · đặt ${ngayVN(u.ngayDat)}` : ""}
+          {u.soDienThoai ? `SĐT ${u.soDienThoai} · ` : ""}
+          {chuNgayChup(u.ngayChup)}
+          {` · ${u.loaiDV ?? "—"}`}
           {ten ? ` · ${buoc !== null ? `${buoc}. ` : ""}${ten}` : ""}
           {u.conLai > 0 ? ` · còn nợ ${tien(u.conLai)}đ` : ""}
         </p>

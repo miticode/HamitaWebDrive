@@ -33,6 +33,23 @@ export function ngayVN(s: string | null | undefined): string {
   return y && m && d ? `${d}/${m}/${y}` : s;
 }
 
+/**
+ * Các ngày chụp của một hợp đồng thành một cụm chữ — "chụp 01/11/2026, 09/01/2027".
+ *
+ * Dùng ở ô tìm / gợi ý hợp đồng khi gắn album (anh yêu cầu 28/12/2026). Hai
+ * nhà "Kim Ngân - Minh Trí" khác hẳn nhau mà dòng gợi ý chỉ khác nhau ở một
+ * dãy số điện thoại không nhãn và NGÀY ĐẶT — trông như ngày chụp — nên album
+ * HC chụp 01/11 bị gắn sang nhà chụp 26/12. Ngày chụp là thứ người gắn album
+ * nhớ chắc nhất: album nào cũng được tạo ngay sau buổi chụp của nó.
+ *
+ * Nhiều nhất ba ngày, phần dư nói bằng số.
+ */
+export function chuNgayChup(ds: readonly string[] | undefined): string {
+  if (!ds?.length) return "chưa có ngày chụp";
+  const dau = ds.slice(0, 3).map(ngayVN).join(", ");
+  return `chụp ${dau}${ds.length > 3 ? ` +${ds.length - 3} buổi` : ""}`;
+}
+
 /* ── Lập hợp đồng trên web (anh chốt 21/09/2026) ───────────────────────── */
 
 /**

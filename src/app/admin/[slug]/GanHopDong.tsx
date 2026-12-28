@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { tien } from "@/lib/constants";
-import { ngayVN, tachTrangThai } from "@/lib/hopDongChung";
+import { chuNgayChup, tachTrangThai } from "@/lib/hopDongChung";
 import type { HopDongGon } from "@/lib/noiAlbum";
 import { ganHopDongAction, timHopDongAction } from "../actionsHopDong";
 import { useTimTuDong } from "@/components/useTimTuDong";
@@ -55,7 +55,12 @@ export function GanHopDong({
           <span className="eyebrow">Hợp đồng</span>
           <span className="mt-0.5 block font-medium">{dangGan.tenKhach}</span>
           <span className="block text-xs text-fg-muted">
-            {[dangGan.loaiDV, dangGan.ngayDat ? `đặt ${ngayVN(dangGan.ngayDat)}` : null, buoc ? `bước ${buoc}. ${ten}` : ten]
+            {[
+              dangGan.soDienThoai ? `SĐT ${dangGan.soDienThoai}` : null,
+              chuNgayChup(dangGan.ngayChup),
+              dangGan.loaiDV,
+              buoc ? `bước ${buoc}. ${ten}` : ten,
+            ]
               .filter(Boolean)
               .join(" · ")}
             {dangGan.conLai > 0 && <span className="text-amber-800"> · còn {tien(dangGan.conLai)}đ</span>}
@@ -128,8 +133,16 @@ export function GanHopDong({
             <li key={h.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
               <span className="min-w-0 flex-1">
                 <span className="font-medium">{h.tenKhach}</span>
+                {/*
+                  SĐT và NGÀY CHỤP đứng đầu, có nhãn (anh yêu cầu 28/12/2026).
+                  Trước đây dòng này là "0777670029 · PreWedding · 24/12/2026"
+                  — số không nhãn, và ngày ấy là NGÀY ĐẶT chứ không phải ngày
+                  chụp — nên hai nhà "Kim Ngân - Minh Trí" trông y như nhau và
+                  album HC bị gắn nhầm nhà. Ngày đặt bỏ khỏi đây: người gắn
+                  album không nhớ khách đặt hôm nào, chỉ nhớ chụp hôm nào.
+                */}
                 <span className="block text-xs text-fg-muted">
-                  {[h.soDienThoai, h.loaiDV, h.ngayDat ? ngayVN(h.ngayDat) : null, buoc ? `bước ${buoc}. ${ten}` : ten]
+                  {[h.soDienThoai ? `SĐT ${h.soDienThoai}` : null, chuNgayChup(h.ngayChup), h.loaiDV, buoc ? `bước ${buoc}. ${ten}` : ten]
                     .filter(Boolean)
                     .join(" · ")}
                 </span>

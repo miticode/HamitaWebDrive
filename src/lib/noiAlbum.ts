@@ -20,6 +20,8 @@ export type HopDongGon = {
   trangThai: string | null;
   conLai: number;
   soDienThoai: string | null;
+  /** Ngày các buổi chụp, sớm trước — để phân biệt hai nhà trùng tên (28/12/2026). */
+  ngayChup: string[];
 };
 
 export type AlbumGon = {
@@ -57,7 +59,37 @@ type DongHopDong = {
   khachHang: { soDienThoai: string | null; ten: string } | null;
 };
 
-function gon(h: DongHopDong): HopDongGon {
+/**
+ * Ngày chụp của MỘT NHÚM hợp đồng, một câu hỏi cho cả nhúm.
+ *
+ * Hỏi SAU khi đã lọc ra vài hợp đồng cần hiện, không gắn vào `CHON`: ô tìm đọc
+ * cả 2.500+ hợp đồng để so tên, kéo theo lịch của tất cả chỉ để hiện 12 dòng
+ * là phí (nguyên tắc 53).
+ */
+export async function ngayChupCua(ids: readonly string[]): Promise<Map<string, string[]>> {
+  const m = new Map<string, string[]>();
+  if (!ids.length) return m;
+  const lich = await getPrisma().lichChup.findMany({
+    where: { hopDongId: { in: [...ids] }, matBenAppSheet: null, ngay: { not: null } },
+    select: { hopDongId: true, ngay: true },
+    orderBy: { ngay: "asc" },
+  });
+  for (const l of lich) {
+    if (!l.hopDongId || !l.ngay) continue;
+    const ds = m.get(l.hopDongId) ?? [];
+    /* Hai buổi cùng ngày (nhà gái sáng, lễ tối) chỉ cần nói ngày một lần. */
+    if (!ds.includes(l.ngay)) ds.push(l.ngay);
+    m.set(l.hopDongId, ds);
+  }
+  return m;
+}
+
+async function gonCa(ds: DongHopDong[]): Promise<HopDongGon[]> {
+  const ngay = await ngayChupCua(ds.map((h) => h.id));
+  return ds.map((h) => ({ ...gon(h), ngayChup: ngay.get(h.id) ?? [] }));
+}
+
+function gon(h: DongHopDong): Omit<HopDongGon, "ngayChup"> {
   return {
     id: h.id,
     maHD: h.maHD,
@@ -92,7 +124,7 @@ export async function hopDongCuaAlbum(galleryId: string): Promise<HopDongGon | n
     where: { id: galleryId },
     select: { hopDong: { select: CHON } },
   });
-  return g?.hopDong ? gon(g.hopDong) : null;
+  return g?.hopDong ? (await gonCa([g.hopDong]))[0] : null;
 }
 
 /**
@@ -104,17 +136,19 @@ export async function goiYHopDong(tenAlbum: string, soLuong = 6): Promise<HopDon
   const tu = tuCuaTen(tenAlbum);
   if (tu.size === 0) return [];
   const ds = await getPrisma().hopDong.findMany({ where: { matBenAppSheet: null }, select: CHON });
-  return ds
-    .map((h) => {
-      const cua = tuCuaTen(`${h.tenKhach} ${h.khachHang?.ten ?? ""}`);
-      let diem = 0;
-      for (const t of tu) if (cua.has(t)) diem++;
-      return { h, diem };
-    })
-    .filter((x) => x.diem > 0)
-    .sort((a, b) => b.diem - a.diem || (b.h.ngayDat ?? "").localeCompare(a.h.ngayDat ?? ""))
-    .slice(0, soLuong)
-    .map((x) => gon(x.h));
+  return gonCa(
+    ds
+      .map((h) => {
+        const cua = tuCuaTen(`${h.tenKhach} ${h.khachHang?.ten ?? ""}`);
+        let diem = 0;
+        for (const t of tu) if (cua.has(t)) diem++;
+        return { h, diem };
+      })
+      .filter((x) => x.diem > 0)
+      .sort((a, b) => b.diem - a.diem || (b.h.ngayDat ?? "").localeCompare(a.h.ngayDat ?? ""))
+      .slice(0, soLuong)
+      .map((x) => x.h),
+  );
 }
 
 /** Tìm hợp đồng theo tên khách, số điện thoại hoặc mã — cho ô tìm khi gắn tay. */
@@ -123,15 +157,16 @@ export async function timHopDong(q: string, soLuong = 12): Promise<HopDongGon[]>
   if (tim.length < 2) return [];
   const so = q.replace(/\D/g, "");
   const ds = await getPrisma().hopDong.findMany({ where: { matBenAppSheet: null }, select: CHON });
-  return ds
-    .filter(
-      (h) =>
-        boDau(`${h.maHD} ${h.tenKhach} ${h.khachHang?.ten ?? ""}`).includes(tim) ||
-        (so.length >= 3 && (h.khachHang?.soDienThoai ?? "").includes(so)),
-    )
-    .sort((a, b) => (b.ngayDat ?? "").localeCompare(a.ngayDat ?? ""))
-    .slice(0, soLuong)
-    .map((h) => gon(h));
+  return gonCa(
+    ds
+      .filter(
+        (h) =>
+          boDau(`${h.maHD} ${h.tenKhach} ${h.khachHang?.ten ?? ""}`).includes(tim) ||
+          (so.length >= 3 && (h.khachHang?.soDienThoai ?? "").includes(so)),
+      )
+      .sort((a, b) => (b.ngayDat ?? "").localeCompare(a.ngayDat ?? ""))
+      .slice(0, soLuong),
+  );
 }
 
 /**
