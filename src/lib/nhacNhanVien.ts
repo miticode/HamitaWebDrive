@@ -17,8 +17,18 @@ import { DON_DANG_TAO, DON_KHONG_DUYET } from "@/lib/donTuChung";
       AppSheet (vd "Ko chuyển trạng thái-[Nội quy]") người bị phạt không biết
       cho tới cuối tháng nhìn phiếu lương.
 
-  KHÔNG nhắc thứ đã có ô riêng ngay phía trên (vào ca, việc quá hạn) — hai
-  chỗ nói cùng một chuyện thì người ta học cách bỏ qua cả hai.
+  KHÔNG nhắc thứ đã có ô riêng ngay phía trên (vào ca) — hai chỗ nói cùng
+  một chuyện thì người ta học cách bỏ qua cả hai.
+
+  NGOẠI LỆ: việc quá hạn — anh yêu cầu 28/12/2026 ("nhắc nhân viên hãy vào
+  tích việc đã làm khi những việc đã qua mà chưa đổi trạng thái"). Ô "Việc
+  quá hạn" chỉ đưa một CON SỐ, không nói phải làm gì; lời nhắc nói rõ VIỆC
+  NÀO và VÌ SAO phải tích: tiền việc vào lương theo `ngayHoanThanh`, mà ngày
+  ấy chỉ ghi khi bấm "Đã làm" (`luong.ts`). Đo 28/12: 51 việc đã giao quá
+  ngày vẫn "Đang làm" trên 10 người, 22 việc quá hơn 30 ngày; 17 việc gắn
+  buổi chụp đã qua — buổi đã chụp xong mà chưa ai tích. Cùng điều kiện với ô
+  và với bộ lọc `?tt=qua-han` của trang Đầu việc, để bấm vào thấy đúng chừng
+  ấy việc.
 
   Chỉ ĐỌC, chạy khi người ta mở trang — không có lịch chạy đều nào (nguyên
   tắc 53).
@@ -88,7 +98,13 @@ export async function docNhacCuaToi({
   const cuaToi = { equals: khoa, mode: "insensitive" as const };
   const bayNgayTruoc = congNgay(homNay, -7);
 
-  const [chamCu, donCho, donVuaXet, danhGia] = await Promise.all([
+  const quaHanWhere = {
+    matBenAppSheet: null,
+    nguoiPhuTrachMaNV: cuaToi,
+    trangThai: { not: "Đã làm" },
+    thoiHan: { lt: homNay },
+  };
+  const [chamCu, donCho, donVuaXet, danhGia, viecQua, soViecQua] = await Promise.all([
     /*
       Bảy ngày qua, KHÔNG tính hôm nay (hôm nay ô Chấm công đã nói). Lấy cả
       dòng chép từ AppSheet để biết ngày nào bên đó đã có công: trong lúc chạy
@@ -122,6 +138,14 @@ export async function docNhacCuaToi({
       orderBy: { ngay: "desc" },
       take: 3,
     }),
+    /* Việc gần nhất trước — việc vừa làm hôm qua là việc dễ nhớ ra để tích nhất. */
+    prisma.congViec.findMany({
+      where: quaHanWhere,
+      select: { loai: true, thoiHan: true, hopDong: { select: { tenKhach: true } } },
+      orderBy: [{ thoiHan: "desc" }, { taoLuc: "asc" }],
+      take: 3,
+    }),
+    prisma.congViec.count({ where: quaHanWhere }),
   ]);
 
   const nhac: MucNhac[] = [];
@@ -150,6 +174,24 @@ export async function docNhacCuaToi({
       chu: `Quên bấm ra ca ${quenRa.length} ngày: ${keNgay(quenRa)}.`,
       phu: "Web chưa tính công những ngày này — báo quản lý để ghi bù.",
       href: "/quan-ly/cham-cong",
+    });
+  }
+
+  if (soViecQua > 0) {
+    const ke = viecQua
+      /* "Chụp nhà gái 26/12 (Kim Ngân - Gia Phú)". Ngày là HẠN CỦA VIỆC, đứng
+         sát tên việc — tên hợp đồng tự mang ngày tiệc, mà việc hậu kỳ có hạn
+         khác hẳn ngày ấy, nên để hai ngày cạnh nhau thì đọc như lặp. */
+      .map((v) => {
+        const ten = `${v.loai ?? "Việc"}${v.thoiHan ? ` ${ngayNgan(v.thoiHan, homNay.slice(0, 4))}` : ""}`;
+        return v.hopDong?.tenKhach ? `${ten} (${v.hopDong.tenKhach})` : ten;
+      })
+      .join("; ");
+    nhac.push({
+      muc: "gap",
+      chu: `${soViecQua} việc đã qua ngày mà chưa tích "Đã làm" — làm xong rồi thì vào tích ngay.`,
+      phu: `Chưa tích thì tiền việc chưa vào lương. ${ke}${soViecQua > viecQua.length ? ` và ${soViecQua - viecQua.length} việc nữa` : ""}.`,
+      href: `/quan-ly/cong-viec?tt=qua-han&nguoi=${encodeURIComponent(khoa)}`,
     });
   }
 
