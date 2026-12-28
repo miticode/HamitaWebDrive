@@ -581,6 +581,24 @@ chỉ dựa vào `Referer` thì web khác viết `<img referrerpolicy="no-referr
 là lọt — tức **lỏng hơn bản cũ**. Đã bịt trước khi bật. Bộ kiểm sáu dòng nằm
 trong `worker/README.md`.
 
+### Cloudflare hết lượt miễn phí → ảnh tự đi qua Vercel (28/12)
+
+Tối 28/12 khách và trang chủ thấy ô trống thay cho ảnh: Worker đã dùng hết
+**100.000 lượt miễn phí của ngày** (Cloudflare báo `429`, mã 1027). Số thật
+trên Cloudflare: **802.440 lượt / 7 ngày ≈ 115.000/ngày**, tăng 165% so với
+tuần trước — mùa cưới. Đỉnh 50.000 lượt lúc 22 giờ 22/12, trùng lúc nhà
+Thanh Long & Thuỳ Trang (2.118 tấm) mở và tải gần hết album. Con số "3.300
+lượt/ngày" ghi ở mục Worker 28/09 chỉ là lượt TẢI — lượt XEM chuyển sang sau
+mà không đo lại, nên sai từ đó.
+
+Anh không nâng gói $5/tháng. Nay **phần vượt tự đi qua Vercel** tới 7 giờ sáng
+(0 giờ UTC, lúc Cloudflare cấp lượt mới) rồi tự quay về Cloudflare. Ước tốn
+thêm ~$6/tháng mùa cao điểm, nằm trong $20 tín dụng Pro đang dư ~$13 —
+**CHƯA ĐO**: cuối kỳ hoá đơn nhớ xem dòng Fast Origin Transfer. Cách làm và số
+đo ở nguyên tắc 57.
+
+`hamita-web-thu` (Worker thử 05/11) có 0 lượt — không ăn phần của ảnh khách.
+
 ### Phòng Media xoá được album (28/09)
 
 Trước đây chỉ ban lãnh đạo xoá được album ảnh. Anh chốt mở cho **phòng Media**

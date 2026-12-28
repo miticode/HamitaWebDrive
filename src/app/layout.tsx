@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import { STUDIO_NAME, siteUrl } from "@/lib/constants";
+import { scriptLuiAnh } from "@/lib/luiAnh";
 import "./globals.css";
 
 /*
@@ -35,12 +36,19 @@ export const metadata: Metadata = {
   description: "Album ảnh trực tuyến",
 };
 
+// Ảnh tự đi qua Vercel khi Cloudflare hết lượt miễn phí trong ngày (28/12/2026).
+// Phải nằm trong <head> để chạy TRƯỚC khi trình duyệt dựng ảnh — xem luiAnh.ts.
+const LUI_ANH = scriptLuiAnh(process.env.NEXT_PUBLIC_ANH_WORKER_URL);
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="vi"
       className={`${jakarta.variable} h-full antialiased`}
     >
+      <head>
+        {LUI_ANH && <script dangerouslySetInnerHTML={{ __html: LUI_ANH }} />}
+      </head>
       <body className="flex min-h-full flex-col">{children}</body>
     </html>
   );

@@ -5,6 +5,7 @@ import { downloadFile, getFileMeta } from "@/lib/drive";
 import { boMetadataJpeg } from "@/lib/jpeg";
 import { loadTree } from "@/lib/gallery";
 import { getGalleryBySlug, ghiLuotTai } from "@/lib/store";
+import { tinhTrangWorker } from "@/lib/luotWorker";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -70,7 +71,12 @@ export async function GET(
   */
   const nenWorker = process.env.TAI_ANH_WORKER_URL?.trim();
   const kyChung = process.env.TAI_ANH_KY_CHUNG?.trim();
-  if (nenWorker && kyChung) {
+  /*
+    Worker hết lượt miễn phí trong ngày (28/12/2026) thì giao thẳng từ đây như
+    đường cũ, tới 7 giờ sáng (0 giờ UTC) tự quay lại Worker. Không kiểm thì
+    khách bấm tải nhận trang "error code: 1027" của Cloudflare.
+  */
+  if (nenWorker && kyChung && !(await tinhTrangWorker()).het) {
     try {
       const meta = await getFileMeta(fileId);
       const han = Date.now() + HAN_DUONG_DAN_MS;

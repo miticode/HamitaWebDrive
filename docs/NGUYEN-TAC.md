@@ -1995,6 +1995,30 @@ Cỡ ảnh truyền vào phải nằm trong `ALLOWED_SIZES` của `/api/img`, v�
 đó phải khớp `CO_ANH` trong `worker/src/anhXem.ts` — hai đường cùng phục vụ
 một trang, lệch nhau thì bật/tắt Worker là ảnh đổi kích thước giữa chừng.
 
+**Cloudflare hết lượt miễn phí thì ảnh tự đi qua Vercel (28/12/2026).** Gói
+miễn phí 100.000 lượt/ngày, tính lại lúc 0 giờ UTC = **7 giờ sáng**. Tối 28/12
+lần đầu chạm hạn (7 ngày trước đó trung bình ~115.000 lượt/ngày, mùa cưới):
+Worker trả `429` + "error code: 1027" cho mọi tấm, khách thấy ô trống. Anh
+KHÔNG nâng gói $5 — chốt cho phần vượt đi tạm qua Vercel, vì tín dụng $20/tháng
+của gói Pro mới dùng ~$6. Anh dặn kèm: **sang ngày mới phải tự về Cloudflare**.
+
+- Ảnh xem: script `scriptLuiAnh()` (`src/lib/luiAnh.ts`) nằm trong `<head>` của
+  layout gốc. Tấm nào từ Worker hỏng thì đổi sang `/api/img`; hỏi
+  `/api/anh-worker` — CHỈ khi máy chủ thấy đúng mã 1027 mới nhớ trong
+  localStorage (`hamita-anh-qua-vercel`) tới mốc 7 giờ sáng, từ đó đổi sẵn mọi
+  ảnh trước khi tải. Qua mốc là thử Cloudflare lại.
+- Nút tải: `/api/download` hỏi `tinhTrangWorker()` (`src/lib/luotWorker.ts`)
+  trước khi chuyển hướng sang Worker; hết lượt thì giao thẳng như đường cũ.
+  Mỗi máy Vercel đo lại 1 phút/lần khi còn lượt, nhớ tới 0 giờ UTC khi hết.
+- KHÔNG sửa `duongDanAnh()` để đọc localStorage: hàm chạy cả ở máy chủ, đổi kết
+  quả theo trình duyệt là lệch HTML lúc hydrate. Script đổi DOM thì React chỉ
+  báo lệch thuộc tính ở bản dev ("This won't be patched up") và giữ nguyên địa
+  chỉ đã đổi — vô hại, bản thật không in gì.
+- Đã đo 28/12 trên máy, Worker đang hết lượt thật: trang chủ 37/37 tấm hiện,
+  album khách lưới + khung xem to + tấm kế tiếp đều qua `/api/img`, nút tải trả
+  JPEG 1,4 MB thay vì trang lỗi; đặt nhớ hết hạn thì trình duyệt gọi Worker
+  trước (10 lượt) rồi mới quay lại Vercel.
+
 ---
 
 ### 58. Trang công khai dùng bản dựng sẵn — đụng vào thì phải gọi `revalidatePath`
