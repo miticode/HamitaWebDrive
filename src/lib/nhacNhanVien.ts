@@ -150,11 +150,15 @@ export async function docNhacCuaToi({
 
   const nhac: MucNhac[] = [];
 
-  /* Ra ca: chỉ nhắc khi ĐÃ QUA giờ tan ca — trước đó "chưa ra ca" là bình thường. */
+  /*
+    Ra ca: chỉ nhắc khi ĐÃ QUA giờ được về — trước đó "chưa ra ca" là bình
+    thường. Từ 29/12/2026 giờ này là của riêng từng người (giờ vào + 8 giờ +
+    nghỉ giữa buổi), không còn là 18:00 chung.
+  */
   if (chuaRaHomNay && gioKetThuc && gioPhutBayGio() >= gioKetThuc) {
     nhac.push({
       muc: "gap",
-      chu: `Đã qua giờ tan ca (${gioKetThuc}) — nhớ bấm ra ca trước khi về.`,
+      chu: `Đã đủ giờ (được về từ ${gioKetThuc}) — nhớ bấm ra ca trước khi về.`,
       phu: "Quên bấm thì web tính hôm nay 0 công.",
       href: "/quan-ly/cham-cong",
     });

@@ -2,8 +2,10 @@ import { getPrisma } from "@/lib/db";
 import { homNayStudio, MUI_GIO } from "@/lib/constants";
 import {
   gioChuanMotNgay,
+  gioDuocVe,
   goiTenNoiCham,
   RA_SOM,
+  VAO_TRE,
   thieuGio,
   tinhNgayCong,
   tinhSoGio,
@@ -22,6 +24,8 @@ import {
 export type CaiDatCham = {
   gioBatDau: string | null;
   gioKetThuc: string | null;
+  /** Vào ca tới mốc này là đúng giờ, miễn đủ giờ chuẩn (29/12/2026, hiện 10:00). */
+  gioVaoMuonNhat: string | null;
   gioNghiGiuaBuoi: number | null;
   /** Số giờ của MỘT ngày công đầy đủ, suy từ giờ làm. Hiện là 8. */
   gioChuan: number | null;
@@ -37,11 +41,12 @@ export type CaiDatCham = {
  */
 export async function docCaiDatCham(): Promise<CaiDatCham> {
   const t = await getPrisma().thongTinStudio.findFirst({
-    select: { gioBatDau: true, gioKetThuc: true, gioNghiGiuaBuoi: true, toaDo: true, toaDo2: true },
+    select: { gioBatDau: true, gioKetThuc: true, gioVaoMuonNhat: true, gioNghiGiuaBuoi: true, toaDo: true, toaDo2: true },
   });
   return {
     gioBatDau: t?.gioBatDau ?? null,
     gioKetThuc: t?.gioKetThuc ?? null,
+    gioVaoMuonNhat: t?.gioVaoMuonNhat ?? null,
     gioNghiGiuaBuoi: t?.gioNghiGiuaBuoi ?? null,
     gioChuan: gioChuanMotNgay(t?.gioBatDau ?? null, t?.gioKetThuc ?? null, t?.gioNghiGiuaBuoi ?? null),
     coSo: [
@@ -52,7 +57,7 @@ export async function docCaiDatCham(): Promise<CaiDatCham> {
 }
 
 /** Phút trong ngày theo giờ studio — dùng để xếp đúng giờ / trễ giờ. */
-function phutTheoGioStudio(d: Date): number {
+export function phutTheoGioStudio(d: Date): number {
   const p = Object.fromEntries(
     new Intl.DateTimeFormat("en-GB", {
       timeZone: MUI_GIO,
@@ -77,6 +82,8 @@ export type LuotHomNay = {
   trangThaiRa: string | null;
   /** Số giờ còn thiếu so với một ngày đầy đủ. Làm dư thì 0. */
   conThieu: number;
+  /** "HH:MM" được về hôm nay — giờ vào linh hoạt thì mỗi người một giờ. */
+  gioVe: string | null;
   viTri: string | null;
   noiCham: NoiCham;
 } | null;
@@ -106,9 +113,11 @@ export async function luotHomNay(maNV: string, caiDat: CaiDatCham): Promise<Luot
     gioVao: d.gioVao,
     gioRa: d.gioRa,
     soGio: d.soGio,
-    trangThaiVao: d.trangThaiVao,
-    trangThaiRa: d.gioRa ? xepGioRa(phutTheoGioStudio(d.gioRa), caiDat.gioKetThuc) : null,
+    /* Dòng web: xếp lại theo luật ĐANG DÙNG, khỏi kẹt nhãn của luật cũ. */
+    trangThaiVao: d.gioVao ? xepGioVao(phutTheoGioStudio(d.gioVao), caiDat) : d.trangThaiVao,
+    trangThaiRa: d.gioRa ? xepGioRa(phutTheoGioStudio(d.gioRa), d.soGio, caiDat) : null,
     conThieu: d.gioRa ? thieuGio(d.soGio, caiDat.gioChuan) : 0,
+    gioVe: gioDuocVe(d.gioVao ? phutTheoGioStudio(d.gioVao) : null, caiDat, caiDat.gioNghiGiuaBuoi),
     viTri: d.viTri,
     noiCham: goiTenNoiCham(d.viTri, caiDat.coSo),
   };
@@ -149,7 +158,7 @@ export async function vaoCa(
     ngay,
     gioVao: luc,
     trangThai: "Đi làm",
-    trangThaiVao: xepGioVao(phutTheoGioStudio(luc), caiDat.gioBatDau),
+    trangThaiVao: xepGioVao(phutTheoGioStudio(luc), caiDat),
     viTri,
     anhKho,
   };
@@ -235,7 +244,7 @@ export type DongBangCong = {
   soLanNgoaiTiem: number;
   soLanKhongRoViTri: number;
   thieuGioRa: number;
-  /** Số buổi ra ca trước giờ kết thúc (anh yêu cầu 13/11/2026). */
+  /** Số buổi về sớm (13/11/2026) — giờ vào linh hoạt thì là buổi chưa đủ giờ chuẩn. */
   soLanVeSom: number;
   /** Tổng số giờ còn thiếu so với chuẩn, cộng cả tháng. */
   tongThieuGio: number;
@@ -262,6 +271,7 @@ export async function bangCongThang(
         bamAppSheet: true,
         soGio: true,
         soNgayCong: true,
+        trangThai: true,
         trangThaiVao: true,
         viTri: true,
         gioVao: true,
@@ -314,7 +324,22 @@ export async function bangCongThang(
     r.soLuot++;
     r.soNgayCong += d.soNgayCong ?? 0;
     r.soGio += d.soGio ?? 0;
-    if (d.trangThaiVao === "Trễ giờ") r.soLanTre++;
+    /*
+      Trễ hay đúng giờ: xếp lại từ GIỜ VÀO THẬT theo luật đang dùng (giờ vào
+      linh hoạt, 29/12/2026) — cho CẢ dòng chép từ AppSheet. Đo tháng 12:
+      280/378 dòng là AppSheet và bảng ưu tiên bản AppSheet, 21 dòng AppSheet
+      ghi "Trễ giờ" dù vào trước 10h. Chỉ xếp lại dòng web thì luật mới gần
+      như không tới được bảng. Không sửa dữ liệu: nhãn AppSheet vẫn nằm nguyên
+      trong cột `trangThaiVao`, chỉ dùng khi dòng không có giờ vào.
+
+      Ngày "Nghỉ làm" không phải trễ, cũng không phải về sớm — tháng 12 có 7
+      dòng như vậy bên AppSheet mang 0 giờ, tính vào "về sớm" là sai.
+    */
+    const nghi = d.trangThai === "Nghỉ làm";
+    const tre = d.gioVao
+      ? xepGioVao(phutTheoGioStudio(d.gioVao), caiDat) === VAO_TRE
+      : d.trangThaiVao === VAO_TRE;
+    if (tre && !nghi) r.soLanTre++;
     if (d.gioVao && !d.gioRa) r.thieuGioRa++;
     /*
       Chỉ xét về sớm / thiếu giờ khi ĐÃ CÓ giờ ra. Buổi chưa bấm ra ca thì số
@@ -322,7 +347,7 @@ export async function bangCongThang(
       nợ công — cột "thiếu giờ ra" bên cạnh đã nói đúng chuyện đó rồi.
     */
     if (d.gioRa) {
-      if (xepGioRa(phutTheoGioStudio(d.gioRa), caiDat.gioKetThuc) === RA_SOM) r.soLanVeSom++;
+      if (!nghi && xepGioRa(phutTheoGioStudio(d.gioRa), d.soGio, caiDat) === RA_SOM) r.soLanVeSom++;
       r.tongThieuGio += thieuGio(d.soGio, caiDat.gioChuan);
     }
     const noi = goiTenNoiCham(d.viTri, caiDat.coSo);

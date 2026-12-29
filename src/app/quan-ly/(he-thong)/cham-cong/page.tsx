@@ -240,6 +240,13 @@ export default async function ChamCongPage({ searchParams }: Props) {
             ({caiDat.gioBatDau ?? "?"} → {caiDat.gioKetThuc ?? "?"}, trừ{" "}
             {caiDat.gioNghiGiuaBuoi ?? 0} giờ nghỉ giữa buổi) — đổi trong{" "}
             <Link href="/quan-ly/thong-tin" className="underline">Thông tin studio</Link>.
+            {caiDat.gioVaoMuonNhat && (
+              <>
+                {" "}Vào ca tới <strong className="text-fg-muted">{caiDat.gioVaoMuonNhat}</strong> là
+                đúng giờ; &ldquo;về sớm&rdquo; là buổi làm chưa đủ {caiDat.gioChuan ?? "—"} giờ, ra ca
+                lúc mấy giờ không quan trọng.
+              </>
+            )}
             {" "}&ldquo;Thiếu giờ&rdquo; chỉ cộng những buổi ĐÃ bấm ra ca; buổi quên
             bấm nằm ở cột cuối, không tính thành giờ nợ.
             <br />

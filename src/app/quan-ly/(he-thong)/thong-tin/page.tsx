@@ -55,6 +55,7 @@ export default async function ThongTinPage() {
               soTaiKhoan: docTaiKhoan(tt?.soTaiKhoan),
               gioBatDau: tt?.gioBatDau ?? "",
               gioKetThuc: tt?.gioKetThuc ?? "",
+              gioVaoMuonNhat: tt?.gioVaoMuonNhat ?? "",
               gioNghiGiuaBuoi: tt?.gioNghiGiuaBuoi?.toString() ?? "",
               ngayCongThang: tt?.ngayCongThang?.toString() ?? "",
               toaDo: tt?.toaDo ?? "",

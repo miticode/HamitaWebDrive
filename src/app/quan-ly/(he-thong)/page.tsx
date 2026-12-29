@@ -242,7 +242,8 @@ export default async function TongQuanPage() {
     thoiHan: { gte: homNay, lte: bayNgayToi },
   };
   const [nhac, dsViecSapToi, soViecSapToi, viecBuoiHomNay, tienThang] = await Promise.all([
-    docNhacCuaToi({ khoa: khoaToi, homNay, gioKetThuc: caiDat.gioKetThuc, chuaRaHomNay: chuaRa }),
+    /* Giờ được về của CHÍNH người này — giờ vào linh hoạt thì mỗi người một giờ (29/12/2026). */
+    docNhacCuaToi({ khoa: khoaToi, homNay, gioKetThuc: cham?.gioVe ?? caiDat.gioKetThuc, chuaRaHomNay: chuaRa }),
     prisma.congViec.findMany({
       where: viecSapToiWhere,
       select: { id: true, loai: true, thoiHan: true, trangThai: true, hopDong: { select: { tenKhach: true } } },

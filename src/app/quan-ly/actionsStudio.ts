@@ -20,6 +20,7 @@ export type DuLieuThongTin = {
   soTaiKhoan: string[];
   gioBatDau: string;
   gioKetThuc: string;
+  gioVaoMuonNhat: string;
   gioNghiGiuaBuoi: string;
   ngayCongThang: string;
   toaDo: string;
@@ -31,6 +32,7 @@ const CHU_THONG_TIN: Record<keyof DuLieuThongTin, string> = {
   soTaiKhoan: "số tài khoản",
   gioBatDau: "giờ bắt đầu",
   gioKetThuc: "giờ kết thúc",
+  gioVaoMuonNhat: "vào ca muộn nhất",
   gioNghiGiuaBuoi: "giờ nghỉ giữa buổi",
   ngayCongThang: "ngày công / tháng",
   toaDo: "toạ độ Wedding House",
@@ -49,6 +51,9 @@ export async function suaThongTinStudioAction(du: DuLieuThongTin): Promise<{ loi
   if (gioBatDau && gioKetThuc && gioBatDau >= gioKetThuc) {
     return { loi: "Giờ kết thúc phải sau giờ bắt đầu." };
   }
+  /* Giờ vào linh hoạt (29/12/2026) — để trống là quay về luật cũ. */
+  const gioVaoMuonNhat = rong(du.gioVaoMuonNhat) ? null : chuanGio(du.gioVaoMuonNhat);
+  if (!rong(du.gioVaoMuonNhat) && !gioVaoMuonNhat) return { loi: "Giờ vào ca muộn nhất chưa đúng (ví dụ 10:00)." };
 
   const nghi = rong(du.gioNghiGiuaBuoi) ? null : Number(du.gioNghiGiuaBuoi.replace(",", "."));
   if (nghi !== null && (!Number.isFinite(nghi) || nghi < 0 || nghi > 6)) {
@@ -89,6 +94,7 @@ export async function suaThongTinStudioAction(du: DuLieuThongTin): Promise<{ loi
     soTaiKhoan: dsTaiKhoan.join("\n") || null,
     gioBatDau,
     gioKetThuc,
+    gioVaoMuonNhat,
     gioNghiGiuaBuoi: nghi,
     ngayCongThang: ngayCong,
     toaDo,

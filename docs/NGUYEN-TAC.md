@@ -2669,6 +2669,28 @@ web tính 0 công cho lượt chưa ra (tháng 12: 15 ngày, pttm81 thiếu 133.
 thắng dòng 0 công" rồi bỏ: AppSheet ghi 0 công cho npk1211 ngày 14/12 dù có chấm
 vào/ra (có thể quản lý cố ý chỉnh), luật đó làm web trả dư 107.333đ.
 
+**Chấm công: GIỜ VÀO LINH HOẠT — vào tới 10:00 là đúng giờ, miễn đủ 8 tiếng
+(29/12/2026).** Anh: *"từ 7h sáng đến 10h sáng sẽ đc xem là đúng giờ miễn sao 1
+ngày làm đủ 8 tiếng"*. Mốc nằm ở `ThongTinStudio.gioVaoMuonNhat` (ô "Vào ca muộn
+nhất" trong Thông tin studio); để trống là quay về luật cũ (trễ sau giờ bắt
+đầu, về sớm trước giờ kết thúc). Có mốc thì:
+- **Trễ** = vào sau mốc. **Về sớm** = buổi làm chưa đủ giờ chuẩn (8), ra lúc mấy
+  giờ không quan trọng. Nhắc "bấm ra ca" theo giờ được về CỦA TỪNG NGƯỜI (giờ
+  vào + 8 + nghỉ giữa buổi), không còn 18:00 chung. Luật ở `chamCongChung.ts`.
+- **KHÔNG có mốc 7h trong luật.** Đo 1.012 lượt từ tháng 10: 207 lượt vào trước
+  7h (110 lúc 6h, còn lại 0h–5h) — ngày cưới đi make-up từ khuya. Gắn nhãn
+  "sớm" hay cắt giờ trước 7h là phạt đúng người làm cực nhất.
+- **Bảng công xếp trễ/đúng giờ LÚC ĐỌC từ giờ vào thật, cho CẢ dòng AppSheet.**
+  Tháng 12: 280/378 dòng là AppSheet (bảng ưu tiên bản AppSheet), 21 dòng ghi
+  "Trễ giờ" dù vào trước 10h — chỉ xếp lại dòng web thì luật mới không tới được
+  bảng. Không sửa dữ liệu: cột `trangThaiVao` giữ nguyên nhãn AppSheet, chỉ
+  dùng khi dòng không có giờ vào. App AppSheet thì vẫn tự gắn nhãn theo luật
+  của nó — web không đổi được bên đó.
+- Ngày **"Nghỉ làm"** không tính trễ, không tính về sớm (tháng 12: 7 dòng
+  AppSheet 0 giờ suýt thành "về sớm").
+- Đo tháng 12 sau khi sửa: trễ 52 → 30, về sớm 4 → 36 (= buổi làm thật chưa
+  đủ 8 giờ); ngày công và tổng giờ thiếu KHÔNG đổi — lương tính theo số giờ.
+
 ### 69. MỘT phông Plus Jakarta Sans · viền thứ bấm được ≥ 3:1 · ô nhập 16px trên điện thoại
 
 Anh yêu cầu 18/12/2026: *"kiểu chữ của web hiện đại nhất có thể và các nút,

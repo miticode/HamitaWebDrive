@@ -99,13 +99,38 @@ export function phutTrongNgay(gio: string | null | undefined): number | null {
 }
 
 /**
- * Vào ca muộn hơn giờ bắt đầu thì là trễ.
+ * GIỜ VÀO LINH HOẠT — anh yêu cầu 29/12/2026: "chấm công trong khoảng thời
+ * gian từ 7h sáng đến 10h sáng sẽ được xem là đúng giờ miễn sao 1 ngày làm đủ
+ * 8 tiếng".
  *
- * Chưa khai giờ bắt đầu thì KHÔNG đoán — trả null, bảng công để trống thay vì
+ * Có `gioVaoMuonNhat` (Thông tin studio, hiện 10:00) thì:
+ *   · vào ca TỚI mốc đó là đúng giờ, sau mốc là trễ;
+ *   · "về sớm" tính theo SỐ GIỜ LÀM so với giờ chuẩn (8), không theo giờ kết
+ *     thúc cố định — vào 7h thì 16h30 về là đủ, vào 10h thì 19h30 mới đủ.
+ *
+ * Vào TRƯỚC 7h vẫn là đúng giờ và vẫn tính đủ giờ thật: đo 29/12/2026 trên
+ * 1.012 lượt từ tháng 10 có 207 lượt vào trước 7h (110 lượt lúc 6h, còn lại
+ * 0h–5h) — đó là ngày cưới, đi make-up từ khuya. Gắn "sớm" hay cắt giờ ở đây
+ * là phạt đúng người làm cực nhất. Nên 7h chỉ là lời dặn, không có trong luật.
+ *
+ * Không khai `gioVaoMuonNhat` thì giữ luật cũ (trễ = sau giờ bắt đầu, về sớm
+ * = trước giờ kết thúc).
+ */
+export type LuatGio = {
+  gioBatDau: string | null;
+  gioKetThuc: string | null;
+  gioVaoMuonNhat: string | null;
+  gioChuan: number | null;
+};
+
+/**
+ * Vào ca muộn hơn mốc thì là trễ.
+ *
+ * Chưa khai mốc nào thì KHÔNG đoán — trả null, bảng công để trống thay vì
  * gắn nhãn "trễ" cho người ta dựa trên một con số không ai đặt.
  */
-export function xepGioVao(phutVao: number, gioBatDau: string | null): string | null {
-  const moc = phutTrongNgay(gioBatDau);
+export function xepGioVao(phutVao: number, luat: Pick<LuatGio, "gioBatDau" | "gioVaoMuonNhat">): string | null {
+  const moc = phutTrongNgay(luat.gioVaoMuonNhat) ?? phutTrongNgay(luat.gioBatDau);
   if (moc === null) return null;
   return phutVao > moc ? VAO_TRE : VAO_DUNG_GIO;
 }
@@ -144,10 +169,30 @@ export function gioChuanMotNgay(
  * Chưa ra ca (`null`) thì KHÔNG phải "về sớm" — đó là chưa xong, hai chuyện
  * khác hẳn nhau. Bảng công đếm riêng cột "thiếu giờ ra".
  */
-export function xepGioRa(phutRa: number, gioKetThuc: string | null): string | null {
-  const moc = phutTrongNgay(gioKetThuc);
+export function xepGioRa(phutRa: number, soGio: number | null, luat: LuatGio): string | null {
+  /* Giờ vào linh hoạt: đủ số giờ chuẩn là đủ, ra lúc mấy giờ cũng được. */
+  if (phutTrongNgay(luat.gioVaoMuonNhat) !== null && luat.gioChuan != null) {
+    return thieuGio(soGio, luat.gioChuan) > 0 ? RA_SOM : RA_DU_GIO;
+  }
+  const moc = phutTrongNgay(luat.gioKetThuc);
   if (moc === null) return null;
   return phutRa < moc ? RA_SOM : RA_DU_GIO;
+}
+
+/**
+ * Giờ được về của hôm nay — để nhắc bấm ra ca đúng lúc.
+ *
+ * Giờ vào linh hoạt thì mỗi người một giờ về: giờ vào + giờ chuẩn + nghỉ giữa
+ * buổi (vào 7h → 16:30, vào 10h → 19:30). Luật cũ thì là giờ kết thúc chung.
+ * Trả "HH:MM", hoặc null khi không đủ dữ liệu để nói.
+ */
+export function gioDuocVe(phutVao: number | null, luat: LuatGio, gioNghiGiuaBuoi: number | null): string | null {
+  if (phutTrongNgay(luat.gioVaoMuonNhat) !== null && luat.gioChuan != null) {
+    if (phutVao === null) return null;
+    const ve = Math.min(23 * 60 + 59, Math.round(phutVao + (luat.gioChuan + (gioNghiGiuaBuoi ?? 0)) * 60));
+    return `${String(Math.floor(ve / 60)).padStart(2, "0")}:${String(ve % 60).padStart(2, "0")}`;
+  }
+  return luat.gioKetThuc;
 }
 
 /**

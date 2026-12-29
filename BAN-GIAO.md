@@ -616,6 +616,15 @@ trong `worker/README.md`.
 - Khách đã lỡ lưu app tên cũ thì app cũ giữ tên cũ — điện thoại không tự đổi.
   Muốn sửa thì xoá biểu tượng và thêm lại.
 
+### Chấm công: vào tới 10:00 là đúng giờ, miễn đủ 8 tiếng (29/12)
+
+- Cột mới `ThongTinStudio.gioVaoMuonNhat` (đã `db push`, đã đặt 10:00 — nhật ký
+  "Tris (theo lệnh anh Tùng)"), sửa được ở Thông tin studio. Luật và số đo ở
+  `docs/NGUYEN-TAC.md`, mục "GIỜ VÀO LINH HOẠT".
+- Tháng 12 trên bảng công: trễ 52 → 30, về sớm 4 → 36, ngày công không đổi.
+- **Còn treo:** "tổng giờ thiếu" vẫn cộng cả ngày "Nghỉ làm" của AppSheet
+  (7 dòng × 8 giờ tháng 12) — lỗi có từ trước, chưa sửa vì anh chưa yêu cầu.
+
 ### Vì sao album "tải nhiều" — đo 29/12
 
 - **Phần lớn là lệch phép tính**: thẻ album chia lượt tải cho số ảnh CÒN trên

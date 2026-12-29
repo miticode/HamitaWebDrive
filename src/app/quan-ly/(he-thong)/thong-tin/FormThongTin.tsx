@@ -112,7 +112,7 @@ export function FormThongTin({ banDau }: { banDau: DuLieuThongTin }) {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-5">
         <label className={o}>
           Giờ bắt đầu
           <OGio id="tt-gio-bat-dau" className="input" value={du.gioBatDau} onChange={(v) => doi("gioBatDau", v)} />
@@ -120,6 +120,10 @@ export function FormThongTin({ banDau }: { banDau: DuLieuThongTin }) {
         <label className={o}>
           Giờ kết thúc
           <OGio id="tt-gio-ket-thuc" className="input" value={du.gioKetThuc} onChange={(v) => doi("gioKetThuc", v)} />
+        </label>
+        <label className={o}>
+          Vào ca muộn nhất
+          <OGio id="tt-gio-vao-muon" className="input" value={du.gioVaoMuonNhat} onChange={(v) => doi("gioVaoMuonNhat", v)} />
         </label>
         <label className={o}>
           Nghỉ giữa buổi (giờ)

@@ -675,6 +675,11 @@ model ThongTinStudio {
   /// "HH:MM" gio studio. Dung de tinh di tre khi cham cong (dot 4).
   gioBatDau       String?
   gioKetThuc      String?
+  /// "HH:MM" — vao ca TRUOC hoac DUNG moc nay la dung gio, mien du so gio
+  /// chuan (anh yeu cau 29/12/2026: "7h den 10h ... mien sao 1 ngay lam du 8
+  /// tieng"). Co gia tri thi "ve som" tinh theo SO GIO LAM, khong theo
+  /// gioKetThuc nua. null = luat cu: tre neu vao sau gioBatDau.
+  gioVaoMuonNhat  String?
   /// So gio nghi giua buoi, vd 1.5.
   gioNghiGiuaBuoi Float?
   /// So ngay cong chuan moi thang — mau so khi tinh luong theo ngay (dot 4).

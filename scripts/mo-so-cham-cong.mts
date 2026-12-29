@@ -57,7 +57,7 @@ if (!caiDat.gioBatDau) {
 const gioVao = new Date(`${ngay}T${caiDat.gioBatDau}:00+07:00`);
 const trangThaiVao = xepGioVao(
   Number(caiDat.gioBatDau.slice(0, 2)) * 60 + Number(caiDat.gioBatDau.slice(3, 5)),
-  caiDat.gioBatDau,
+  caiDat,
 );
 
 const nhanVien = await p.nhanVien.findMany({
