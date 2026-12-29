@@ -482,15 +482,31 @@ const CHO_NGAY_TIEC = 10;
  *
  * Mốc 9 chứ không phải 8: bước 8 là "đã nhận hình in", hình còn ở tiệm chưa
  * giao khách — kéo sang nhánh tiệc lúc đó là bỏ quên một việc đang dở.
+ *
+ * BUỔI TIỆC PHẢI CÒN VIỆC — thêm 29/12/2026. Bản đầu chỉ hỏi "có buổi tiệc
+ * không". Đo 29/12: 9 hợp đồng ở bước 9 có buổi tiệc, mà 8 trong số đó MỌI
+ * buổi tiệc đều "Hoàn thành" từ lâu (Tấn Hưng - Kim Thơ cưới 19–20/9, Minh
+ * Hằng chỉ có buổi dạm ngõ 22/3) — bên AppSheet dùng bước 9 cho nghĩa "xong
+ * hết". Ai sửa lịch của mấy nhà đó trên web là chúng bị kéo về "10. Chờ ngày
+ * tiệc", nói sai thành chưa cưới. Chỉ nhà thứ chín (Ngọc Trinh - Huỳnh Đẩu,
+ * buổi nhà gái 26/12 còn "Đang làm") mới đúng là còn nhánh tiệc phía trước.
+ *
+ * Buổi mang chữ huỷ không tính là còn việc: buổi đã huỷ thì không có ảnh nào
+ * để đi tiếp nhánh tiệc.
  */
 export function buocChuyenNhanh(
   buoc: number | null | undefined,
-  lich: readonly { loai: string | null }[],
+  lich: readonly { loai: string | null; trangThai: string | null }[],
 ): number | null {
   if (typeof buoc !== "number" || buoc > XONG_NHANH_CHUP) return null;
 
-  const coTiec = lich.some((l) => nhanhCuaBuoi(l.loai) === "tiec");
-  if (!coTiec) return null;
+  const tiecConViec = lich.some(
+    (l) =>
+      nhanhCuaBuoi(l.loai) === "tiec" &&
+      l.trangThai !== XONG &&
+      !/hủy|huỷ/i.test(l.trangThai ?? ""),
+  );
+  if (!tiecConViec) return null;
 
   const coChup = lich.some((l) => nhanhCuaBuoi(l.loai) === "chup");
   /* Không buổi chụp nào: nhánh chụp vô nghĩa với nhà này, sang thẳng. */
@@ -514,7 +530,7 @@ export async function capNhatChuyenNhanh(
   const prisma = getPrisma();
   const hd = await prisma.hopDong.findUnique({
     where: { id: hopDongId },
-    select: { maHD: true, tenKhach: true, buoc: true, trangThai: true, lich: { select: { loai: true } } },
+    select: { maHD: true, tenKhach: true, buoc: true, trangThai: true, lich: { select: { loai: true, trangThai: true } } },
   });
   if (!hd) return null;
 
@@ -538,6 +554,36 @@ export async function capNhatChuyenNhanh(
     },
   });
   return ten;
+}
+
+/**
+ * Chuyển sang nhánh tiệc cho MỌI hợp đồng đang ở bước 9 cần chuyển — trả về
+ * số hợp đồng đã chuyển.
+ *
+ * Vì sao cần (anh báo 29/12/2026, album Ngọc Trinh - Huỳnh Đẩu): bản đầu chỉ
+ * gọi `capNhatChuyenNhanh` lúc LẬP hợp đồng và lúc SỬA LỊCH trên web. Bước 9
+ * mà tới bằng đường khác — đồng bộ AppSheet chép "9. Hoàn thành" sang, hay nút
+ * "đã nhận hình in" trên album — thì hợp đồng đứng luôn ở 9 dù ngày cưới còn
+ * nguyên phía trước. Hậu quả anh thấy: thư mục "file gốc nhà gái" lên web mà
+ * thẻ album không còn nút gửi/ghi nhận nào, vì bước 9 là "hết việc".
+ *
+ * Đọc MỘT lượt cả danh sách rồi lọc tại chỗ, chỉ gọi ghi cho đúng mấy nhà cần
+ * chuyển — vài trăm hợp đồng ở bước 9 mà hỏi từng cái là vài trăm lượt gọi
+ * database cho một kết quả thường bằng 0.
+ */
+export async function chuyenNhanhCacHopDongXongChup(
+  nguoi: Pick<NguoiDung, "id" | "ten"> | null = null,
+): Promise<number> {
+  const ds = await getPrisma().hopDong.findMany({
+    where: { buoc: XONG_NHANH_CHUP },
+    select: { id: true, buoc: true, lich: { select: { loai: true, trangThai: true } } },
+  });
+  let da = 0;
+  for (const hd of ds) {
+    if (buocChuyenNhanh(hd.buoc, hd.lich) === null) continue;
+    if (await capNhatChuyenNhanh(hd.id, nguoi)) da++;
+  }
+  return da;
 }
 
 /* ── Nhắc khi hợp đồng đã xong mà lịch còn buổi (anh yêu cầu 27/11/2026) ─ */

@@ -581,6 +581,25 @@ chỉ dựa vào `Referer` thì web khác viết `<img referrerpolicy="no-referr
 là lọt — tức **lỏng hơn bản cũ**. Đã bịt trước khi bật. Bộ kiểm sáu dòng nằm
 trong `worker/README.md`.
 
+### Bước 9 chép từ AppSheet làm kẹt nhánh tiệc (29/12)
+
+- Anh báo: album Ngọc Trinh - Huỳnh Đẩu có thêm "file gốc nhà gái" mà thẻ không
+  có nút nào. Hai nguyên nhân chồng nhau: 0 máy nhận tin (máy duy nhất nhận tin
+  8/12 đã rút) và hợp đồng ở "9. Hoàn thành" — bước 9 do đồng bộ AppSheet chép
+  sang (AppSheet đặt 9 khi xong buổi hình cổng). Anh chốt: bước 9 là xong lần
+  chụp trước, ngày cưới đi tiếp 10 → 18.
+- Mối nối 9 → 10 (`buocChuyenNhanh`, có từ 27/11) chỉ chạy lúc lập hợp đồng và
+  sửa lịch trên web. Nay gọi thêm sau mỗi lượt đồng bộ AppSheet có ghi
+  (`chuyenNhanhCacHopDongXongChup`) và khi nút trên album đưa hợp đồng lên 9.
+- Vá lỗi ngầm của quy tắc: bản cũ chỉ hỏi "có buổi tiệc không", nay đòi buổi
+  tiệc CÒN VIỆC (chưa "Hoàn thành", không huỷ). Đo: 9 hợp đồng ở bước 9 có buổi
+  tiệc, 8 cái tiệc đã xong hết từ lâu — quy tắc cũ sẽ kéo nhầm chúng về "Chờ
+  ngày tiệc" nếu ai sửa lịch. Quy tắc mới chỉ chọn đúng Ngọc Trinh.
+- Đã chuyển Ngọc Trinh 9 → "10. Chờ ngày tiệc" (Tris theo lệnh anh Tùng, sao
+  lưu `data/sao-luu/truoc-sang-tiec-ngoc-trinh-29-12.json`).
+- Đổi bước tay trên trang hợp đồng vẫn KHÔNG bị web chuyển hộ — người chọn 9
+  thì để 9.
+
 ### Vì sao album "tải nhiều" — đo 29/12
 
 - **Phần lớn là lệch phép tính**: thẻ album chia lượt tải cho số ảnh CÒN trên

@@ -8,6 +8,7 @@ import { ghiMoc } from "@/lib/moc";
 import { ghiNhatKy } from "@/lib/nhatKy";
 import { sinhDauViecKhiDongBo, type SoSinhViec } from "@/lib/sinhDauViec";
 import { congLaiTienHopDongLech, type TienCongLai } from "@/lib/suaHopDong";
+import { chuyenNhanhCacHopDongXongChup } from "@/lib/trangThaiBuoi";
 
 /**
  * Chép khách hàng, hợp đồng, chi tiết hợp đồng, phiếu thu từ AppSheet sang web.
@@ -996,6 +997,19 @@ export async function dongBoAppSheet(
   */
   const tienCongLai = ghi ? await congLaiTienHopDongLech() : [];
 
+  /*
+    BƯỚC 9 CHÉP TỪ APPSHEET MÀ NGÀY CƯỚI CÒN PHÍA TRƯỚC — 29/12/2026. Bên
+    AppSheet đặt "9. Hoàn thành" khi xong buổi chụp trước (hình cổng,
+    prewedding); chép nguyên sang thì hợp đồng đứng ở 9 dù buổi tiệc còn đang
+    làm, và thẻ album mất hết nút theo quy trình (anh báo, album Ngọc Trinh -
+    Huỳnh Đẩu). Chỉ chuyển nhà CÒN buổi tiệc chưa xong — xem `buocChuyenNhanh`.
+    Mỗi nhà đổi có một dòng nhật ký riêng "doi-buoc-sang-tiec".
+
+    Lượt sau AppSheet vẫn ghi 9 cũng không đè lại được: dòng ấy AppSheet không
+    đổi gì thì không bị chép, còn có đổi thì rơi vào nhóm "giữ bản web".
+  */
+  const sangTiec = ghi ? await chuyenNhanhCacHopDongXongChup({ id: null, ten: nguoiTen }) : 0;
+
   const kq: KetQuaDongBo = {
     che,
     dichVuThem: dvMoi.length,
@@ -1020,6 +1034,7 @@ export async function dongBoAppSheet(
   if (viecTuSinh.trung.length) so["đầu việc web trùng người, bỏ"] = viecTuSinh.trung.length;
   if (viecTuSinh.gop.length) so["đầu việc web gộp vào AppSheet"] = viecTuSinh.gop.length;
   if (tienCongLai.length) so["hợp đồng cộng lại tiền"] = tienCongLai.length;
+  if (sangTiec) so["hợp đồng sang nhánh tiệc"] = sangTiec;
   if (viecHdMat) so["đầu việc web của HĐ đã mất, ẩn"] = viecHdMat;
   const CHU = {
     khachHang: "khách",

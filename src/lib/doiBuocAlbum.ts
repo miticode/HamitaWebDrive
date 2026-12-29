@@ -5,6 +5,7 @@ import { docCacBuoc } from "@/lib/buocHopDong";
 import { tenBuocTheoSo } from "@/lib/buocAnhGoc";
 import type { NguoiDung } from "@/lib/phienNhanVien";
 import { hopDongChoThaoTac, type LyDoKhongRo } from "@/lib/albumChung";
+import { capNhatChuyenNhanh } from "@/lib/trangThaiBuoi";
 
 /*
   ĐỔI BƯỚC HỢP ĐỒNG TỪ PHÍA ALBUM — gom lõi vào một chỗ, 19/11/2026.
@@ -163,8 +164,16 @@ export async function doiBuocAlbum(
       chiTiet: { ten: `${hd.tenKhach} (${hd.maHD})`, doi: { "trạng thái": { truoc: cu, sau: ten } } },
     });
 
+    /*
+      Vừa lên bước 9 (xong nhánh chụp) mà ngày cưới còn phía trước thì đi
+      tiếp sang nhánh tiệc ngay — 29/12/2026, xem `buocChuyenNhanh`. Không
+      làm thì hợp đồng đứng ở "Hoàn thành" và thẻ album mất mọi nút của
+      nhánh tiệc. Ghi riêng một dòng nhật ký "doi-buoc-sang-tiec".
+    */
+    const sangTiec = so === 9 ? await capNhatChuyenNhanh(hd.id, nguoi) : null;
+
     return {
-      doiBuoc: { tenKhach: hd.tenKhach, tu: cu, den: ten },
+      doiBuoc: { tenKhach: hd.tenKhach, tu: cu, den: sangTiec ?? ten },
       veLai: [`/admin/${album.slug}`, "/quan-ly/hop-dong", `/quan-ly/hop-dong/${hd.id}`],
     };
   } catch {
