@@ -1,6 +1,9 @@
 import { cookies, headers } from "next/headers";
 import { notFound } from "next/navigation";
-import { ROOT_ALBUM, THAM_SO_CHIA_SE } from "@/lib/constants";
+import type { Metadata } from "next";
+import { cache } from "react";
+import { ROOT_ALBUM, STUDIO_NAME, THAM_SO_CHIA_SE } from "@/lib/constants";
+import { tenApp, theApp } from "@/lib/appKhach";
 import { loadTree, loadTreeMoi } from "@/lib/gallery";
 import {
   getGalleryBySlug,
@@ -23,6 +26,34 @@ type Props = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
+/*
+  Trước 29/12/2026 trang này không khai metadata nào: tiêu đề tab là "Hamita
+  Studio" chung, không manifest, không apple-touch-icon. Khách đang xem ảnh
+  trong thư mục (chỗ họ ở lâu nhất) mà bấm "Thêm vào MH chính" thì app mang
+  tên "Hamita Studio" với biểu tượng là ảnh chụp màn hình — phải tự gõ lại tên.
+  Nay khai giống hệt trang bìa album (appKhach.ts).
+
+  Chỉ đọc bản ghi album trong database (getGalleryBySlug), không gọi Drive:
+  metadata chạy trước trang, gọi Drive ở đây là thêm một lượt chờ cho khách.
+*/
+// Metadata và trang cùng hỏi một album: gói lại để một lượt xem chỉ gọi database một lần.
+const layAlbum = cache((slug: string) => getGalleryBySlug(slug));
+
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
+  const { slug } = await params;
+  const gallery = await layAlbum(slug);
+  if (!gallery) return { title: STUDIO_NAME };
+  const ten = tenApp(gallery);
+  const laChiaSe = (await searchParams)[THAM_SO_CHIA_SE] === "1";
+  return {
+    title: `${ten} — ${STUDIO_NAME}`,
+    // Album riêng tư của khách, không cần Google lập chỉ mục.
+    robots: { index: false, follow: false },
+    // Link chia sẻ không khai manifest: manifest mở về cả album (nguyên tắc 63).
+    ...theApp(slug, ten, !laChiaSe),
+  };
+}
+
 export default async function AlbumPage({ params, searchParams }: Props) {
   const { slug, albumId } = await params;
 
@@ -36,7 +67,7 @@ export default async function AlbumPage({ params, searchParams }: Props) {
   */
   const laChiaSe = (await searchParams)[THAM_SO_CHIA_SE] === "1";
 
-  const gallery = await getGalleryBySlug(slug);
+  const gallery = await layAlbum(slug);
   if (!gallery) notFound();
 
   const unlocked = await daMoKhoa(gallery.id, gallery.accessCode);

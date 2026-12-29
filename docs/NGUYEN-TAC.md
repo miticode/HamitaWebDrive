@@ -248,6 +248,17 @@ hành tự cắt theo hình của máy. Bản đầu dùng ảnh bìa album đ�
 được, nhưng studio muốn giữ nhận diện thương hiệu — tên khách nằm dưới biểu
 tượng nên vẫn không lẫn.
 
+*Tên dưới biểu tượng (29/12/2026)* — MỘT nguồn: `tenApp()` trong
+`src/lib/appKhach.ts` = tên album **bỏ mã nội bộ, không cắt**. Dùng cho
+`short_name`/`name` của manifest và `apple-mobile-web-app-title`. Trang bìa
+album và trang thư mục con cùng gọi `theApp()` nên ra cùng một app. Đo trước
+khi sửa trên 284 album: 270 bị cắt 12 ký tự thành "HC - Văn", "HIS", "TET";
+iPhone điền tên còn nguyên mã; trang thư mục con không khai gì nên app mang
+tên "Hamita Studio" kèm ảnh chụp màn hình — khách phải tự gõ lại tên. **Đừng
+cắt sẵn theo số ký tự nữa**: màn hình điện thoại tự thêm "…", còn cắt sẵn mới
+đẻ ra cái mã vô nghĩa. Link chia sẻ (`?nguoithan=1`) không khai manifest vì
+manifest mở về cả album (nguyên tắc 63).
+
 **23. Khi chọn ảnh, máy khách gửi Ý ĐỊNH lên máy chủ, không để máy chủ lật ngược.**
 `/api/selections` POST mang theo `muon: true/false` — trạng thái khách muốn có
 sau cú bấm. Trước đây máy chủ tự lật ngược theo database, và vì nguyên tắc 2

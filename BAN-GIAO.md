@@ -604,6 +604,18 @@ trong `worker/README.md`.
 - Đổi bước tay trên trang hợp đồng vẫn KHÔNG bị web chuyển hộ — người chọn 9
   thì để 9.
 
+### Tên app của khách khi "Thêm vào màn hình chính" (29/12)
+
+- Anh báo: khách thêm album ra màn hình chính thì tên app bị lỗi, phải tự gõ
+  lại tên mình. Đo trên 284 album: 270 bị cắt `short_name` còn "HC - Văn",
+  "HIS", "TET"; iPhone điền tên còn mã ("HIS - Trường Hậu & Bảo Yến"); trang
+  thư mục con không khai manifest lẫn tên nên ra "Hamita Studio".
+- Sửa: `src/lib/appKhach.ts` — tên = tên album bỏ mã, không cắt; trang thư mục
+  con có `generateMetadata` giống trang bìa (một lượt database nhờ `cache()`).
+  Sau sửa: 284/284 có tên, 0 album còn mã; trung vị 19 ký tự.
+- Khách đã lỡ lưu app tên cũ thì app cũ giữ tên cũ — điện thoại không tự đổi.
+  Muốn sửa thì xoá biểu tượng và thêm lại.
+
 ### Vì sao album "tải nhiều" — đo 29/12
 
 - **Phần lớn là lệch phép tính**: thẻ album chia lượt tải cho số ảnh CÒN trên

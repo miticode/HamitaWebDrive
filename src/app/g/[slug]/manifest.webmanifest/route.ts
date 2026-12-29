@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { STUDIO_NAME } from "@/lib/constants";
 import { getGalleryBySlug } from "@/lib/store";
+import { tenApp } from "@/lib/appKhach";
 
 export const runtime = "nodejs";
 
@@ -12,36 +13,6 @@ export const runtime = "nodejs";
  * chứ không rơi về trang giới thiệu studio. Tên hiện dưới biểu tượng cũng là
  * tên khách, nên lưu vài album vẫn phân biệt được.
  */
-/** Tối đa bao nhiêu ký tự thì tên dưới biểu tượng còn hiện đủ, không bị cắt. */
-const TOI_DA = 12;
-
-/**
- * Rút tên cho vừa chỗ dưới biểu tượng, cắt ở chỗ ngắt gần nhất.
- *
- * Cắt cứng theo số ký tự sẽ ra những cái tên trông như lỗi: "HC-Her-His-Ngọc
- * Thơ & Bá Bền" thành "HC-Her-His-N". Lùi về chỗ ngắt cuối cùng còn nằm trong
- * giới hạn thì được một cụm trọn vẹn — "HC-Her-His".
- *
- * Tính cả dấu gạch làm chỗ ngắt, không chỉ khoảng trắng: tên album ở đây hay
- * mang mã ghép bằng gạch nối ("HC-Her-His-…"), mười hai ký tự đầu có khi không
- * có lấy một khoảng trắng nào để lùi về.
- */
-function tenNgan(ten: string): string {
-  const sach = ten.trim();
-  if (sach.length <= TOI_DA) return sach;
-
-  const cat = sach.slice(0, TOI_DA);
-  const ngat = Math.max(
-    cat.lastIndexOf(" "),
-    cat.lastIndexOf("-"),
-    cat.lastIndexOf("–"),
-    cat.lastIndexOf("—")
-  );
-
-  // Bỏ luôn dấu ngắt và khoảng trắng thừa ở cuối, khỏi ra "HC-Her-His-".
-  return (ngat > 0 ? cat.slice(0, ngat) : cat).replace(/[\s\-–—]+$/, "").trim();
-}
-
 export async function GET(
   _req: NextRequest,
   ctx: { params: Promise<{ slug: string }> }
@@ -50,18 +21,18 @@ export async function GET(
   const gallery = await getGalleryBySlug(slug);
   if (!gallery) return Response.json({ error: "Không tìm thấy" }, { status: 404 });
 
-  const ten = gallery.clientName ?? gallery.title;
+  // Tên album bỏ mã nội bộ, không cắt — lý do và số đo ở appKhach.ts.
+  const ten = tenApp(gallery);
 
   return Response.json(
     {
       name: `${ten} — ${STUDIO_NAME}`,
       /*
-        Tên dưới biểu tượng chỉ hiện được khoảng 12 ký tự rồi bị cắt, nên cắt
-        sẵn cho gọn. Cắt ở khoảng trắng gần nhất chứ không cắt cứng giữa chữ —
-        "HC-Her-His-Ngọc Thơ & Bá Bền" cắt cứng ra "HC-Her-His-N" trông như bị
-        lỗi, còn cắt theo từ ra "HC-Her-His" thì đọc được.
+        Tên dưới biểu tượng trên Android. Trước 29/12/2026 cắt sẵn 12 ký tự nên
+        270/284 album ra "HC - Văn", "HIS", "TET" — khách phải tự gõ lại. Nay
+        để đủ tên khách, màn hình tự thêm "…" nếu dài (appKhach.ts).
       */
-      short_name: tenNgan(ten),
+      short_name: ten,
       description: `Bộ ảnh của ${ten} do ${STUDIO_NAME} thực hiện`,
       start_url: `/g/${slug}`,
       /*

@@ -17,6 +17,7 @@ import { DriveLoi } from "@/components/DriveLoi";
 import { LoiChuc } from "@/components/LoiChuc";
 import { DemNguoc } from "./DemNguoc";
 import { NutLuuApp } from "./NutLuuApp";
+import { tenApp, theApp } from "@/lib/appKhach";
 import { NutThongBao } from "./NutThongBao";
 import { TuLamMoi } from "./TuLamMoi";
 import { DauMoi, GhiNhoDaXem } from "./DauMoi";
@@ -86,34 +87,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     robots: { index: false, follow: false },
 
     /*
-      Bản khai báo để khách đặt album lên màn hình chính, mở ra như một app.
-      Mỗi album một bản riêng (xem manifest.webmanifest/route.ts) — có vậy lối
-      tắt mới vào thẳng ảnh nhà khách chứ không rơi về trang giới thiệu.
+      Thẻ để khách đặt album lên màn hình chính, mở ra như một app — dùng
+      chung với trang thư mục con để hai nơi ra cùng một tên (appKhach.ts).
     */
-    manifest: `/g/${slug}/manifest.webmanifest`,
-
-    /*
-      iPhone không đọc "icons" trong bản khai báo, phải khai riêng bằng thẻ
-      apple-touch-icon; thiếu nó thì lối tắt trên iPhone hiện ra một ô xám chụp
-      màn hình trang, rất xấu. Cũng là logo studio như trong bản khai báo.
-    */
-    icons: { apple: [{ url: "/icon-app-192.png", sizes: "192x192" }] },
-
-    appleWebApp: {
-      capable: true,
-      title,
-      // Thanh trạng thái hoà vào nền kem của trang thay vì một dải đen.
-      statusBarStyle: "default",
-    },
-
-    /*
-      Next chỉ sinh thẻ chuẩn mới `mobile-web-app-capable`. iPhone từ iOS 16.4
-      (2023) đọc được bản khai báo nên không sao, nhưng máy cũ hơn vẫn chỉ hiểu
-      thẻ `apple-mobile-web-app-capable` — thiếu nó thì lối tắt mở ra trong
-      Safari kèm thanh địa chỉ, không thành app. Khai thêm tay cho chắc; hai thẻ
-      cùng tồn tại không xung đột.
-    */
-    other: { "apple-mobile-web-app-capable": "yes" },
+    ...theApp(slug, tenApp(gallery)),
   };
 }
 
@@ -283,7 +260,7 @@ export default async function GalleryPage({ params }: Props) {
           từng thư mục: lối tắt luôn mở về trang bìa, nên mời khách lưu ngay ở
           chính trang mà lối tắt sẽ dẫn tới là đúng chỗ nhất.
         */}
-        <NutLuuApp tenKhach={title} />
+        <NutLuuApp tenKhach={tenApp(gallery)} />
 
         {/*
           Nút nhận thông báo khi có ảnh mới. Đặt ngay dưới nút lưu app vì trên
