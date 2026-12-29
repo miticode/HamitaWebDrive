@@ -41,6 +41,43 @@ const SONG_SONG = 3;
 */
 const NGUONG_CANH_BAO_BYTE = 400 * 1024 ** 2;
 
+/*
+  THỬ LẠI TẠI CHỖ một tấm lỗi, thay vì hỏng cả file nén (29/12/2026).
+
+  File nén ghi thẳng xuống ổ đĩa theo dòng chảy, nên hỏng giữa chừng là phải
+  làm lại TỪ TẤM ĐẦU — không nối tiếp được một file nén đã ghi dở. Bản cũ gặp
+  một tấm lỗi (rớt mạng một nhịp, Cloudflare/Drive trả 5xx) là dừng cả bộ;
+  khách bấm "thử lại" thì tải lại toàn bộ, kể cả hàng trăm tấm đã xong. Log
+  Vercel 23 giờ đo được 59% lượt tải là tấm đã có người tải trước đó.
+
+  Chỉ thử lại khi lỗi CÓ THỂ TỰ HẾT: mất mạng, 429, 5xx. Lỗi 4xx khác (album
+  tắt quyền tải, ảnh không thuộc album) thử lại cũng vô ích — dừng ngay.
+  Hai lần nữa, nghỉ 2 rồi 4 giây: đủ qua một nhịp chập chờn mà không bắt khách
+  ngồi chờ một tấm thật sự hỏng.
+*/
+const SO_LAN_THU_LAI = 2;
+
+class LoiKhongThuLai extends Error {}
+
+async function layAnh(url: string, signal: AbortSignal): Promise<Response> {
+  for (let lan = 0; ; lan++) {
+    try {
+      const res = await fetch(url, { signal });
+      if (res.ok) return res;
+      if (res.status !== 429 && res.status < 500) {
+        throw new LoiKhongThuLai(`Máy chủ trả về ${res.status}`);
+      }
+      if (lan >= SO_LAN_THU_LAI) throw new Error(`Máy chủ trả về ${res.status}`);
+    } catch (err) {
+      if (signal.aborted || err instanceof LoiKhongThuLai || lan >= SO_LAN_THU_LAI) {
+        throw err;
+      }
+    }
+    await new Promise((xong) => setTimeout(xong, 2000 * (lan + 1)));
+    if (signal.aborted) throw new DOMException("Đã huỷ", "AbortError");
+  }
+}
+
 /** Ky tu Windows khong cho dat ten tep — thay bang gach ngang. */
 function tenAnToan(ten: string): string {
   return ten.replace(/[\/:*?"<>|]/g, "-").trim() || "anh";
@@ -192,11 +229,15 @@ function TaiFileNen({ slug, ten, anh, tongByte }: Props) {
       const themVaoHang = () => {
         if (ke >= anh.length) return;
         const a = anh[ke++];
-        hangDoi.push(
-          fetch(`/api/download/${a.id}?slug=${encodeURIComponent(slug)}`, {
-            signal: boHuy.signal,
-          })
+        const hua = layAnh(
+          `/api/download/${a.id}?slug=${encodeURIComponent(slug)}`,
+          boHuy.signal
         );
+        // Tấm xếp hàng trước có thể hỏng hẳn trước khi tới lượt đọc; gắn sẵn
+        // một chỗ hứng để trình duyệt không báo "lỗi không ai bắt". Lỗi vẫn
+        // nổi lên đúng chỗ ở `await hangDoi[i]` bên dưới.
+        hua.catch(() => {});
+        hangDoi.push(hua);
       };
       for (let i = 0; i < SONG_SONG; i++) themVaoHang();
 

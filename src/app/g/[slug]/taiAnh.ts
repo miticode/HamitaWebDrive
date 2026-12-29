@@ -180,11 +180,21 @@ export function laAndroid(): boolean {
  *
  * Khách của studio mở link từ Zalo/Messenger là chuyện thường ngày, nên đây
  * KHÔNG phải trường hợp hiếm — phải nói thẳng với khách thay vì để họ chờ.
+ *
+ * NHẬN CẢ TRÌNH DUYỆT NHÚNG KHÔNG KHAI TÊN APP (29/12/2026). Android ghi dấu
+ * `; wv)` vào mọi trình duyệt nhúng (WebView), nhưng không phải app nào cũng
+ * gắn thêm tên mình. Log Vercel 23 giờ đo được 26 máy kiểu đó, 2.635 lượt tải;
+ * một máy tính bảng Samsung tải đủ 363 tấm rồi tải lại đúng 363 tấm ấy thêm
+ * một tiếng (1.014 lượt, gấp 2,8 lần) — dấu hiệu khách không thấy ảnh vào máy
+ * nên bấm mãi. Bản cũ chỉ dò tên app nên không hề nhắc khách mở bằng Chrome.
+ * Chrome thật trên Android KHÔNG mang dấu `wv`, nên không nhận nhầm.
  */
 export function laTrongUngDungKhac(): boolean {
   if (typeof navigator === "undefined") return false;
-  return /FBAN|FBAV|FB_IAB|Messenger|Instagram|Zalo|Line\/|MicroMessenger/i.test(
-    navigator.userAgent
+  const ua = navigator.userAgent;
+  return (
+    /FBAN|FBAV|FB_IAB|Messenger|Instagram|Zalo|Line\/|MicroMessenger/i.test(ua) ||
+    /Android.*; wv\)/.test(ua)
   );
 }
 

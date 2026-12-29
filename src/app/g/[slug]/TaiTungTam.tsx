@@ -327,6 +327,37 @@ export function TaiTungTam({
   }
 
   /*
+    LỖI GIỮA CHỪNG THÌ TẢI TIẾP TỪ ĐỢT ĐANG DỞ, không quay lại tấm đầu
+    (29/12/2026).
+
+    Bản cũ: bấm "thử lại" là gọi `batDau()`, chạy lại từ đợt 0 — khách đã lưu
+    xong 8 đợt iPhone (160 tấm) mà rớt mạng ở đợt 9 là phải lấy lại cả 160 tấm,
+    tốn dữ liệu 4G của khách và đếm lượt tải gấp đôi. Các đợt TRƯỚC đợt `dot`
+    đã giao xong (iPhone: khay chia sẻ đã nhận; Android: đã giao cho trình quản
+    lý tải), nên chỉ cần làm lại đúng đợt đang dở — tối đa 20 tấm.
+
+    Bỏ qua bảng "trong app" và "bộ nặng": khách đã đi qua hai bảng đó rồi.
+    Android: không có `await` nào trước `chayAndroid`, nên vẫn nằm trong cú
+    chạm của khách như `luuDotDaSan`.
+  */
+  async function taiTiep() {
+    if (trang !== "loi") return;
+    const dieuKhien = new AbortController();
+    setBoHuy(dieuKhien);
+    setXong(dot * soMoiDotThat);
+    try {
+      if (may === "android") await chayAndroid(dot, dieuKhien);
+      else await chayIOS(dot, dieuKhien);
+    } catch (err) {
+      if (dieuKhien.signal.aborted || (err as Error)?.name === "AbortError") {
+        setTrang("san-sang");
+      } else {
+        setTrang("loi");
+      }
+    }
+  }
+
+  /*
     Đợt đã nằm sẵn trong bộ nhớ, chỉ chờ một cú chạm để mở khay. Phải gọi khay
     NGAY trong sự kiện bấm, không được chèn await nào trước đó.
   */
@@ -383,9 +414,10 @@ export function TaiTungTam({
           Trình duyệt này thường không lưu được ảnh
         </p>
         <p className="mt-1 text-xs leading-relaxed text-amber-800">
-          Anh chị đang mở link trong Messenger/Zalo. Bấm dấu <b>•••</b> ở góc
-          trên rồi chọn <b>“Mở bằng Chrome”</b>, vào lại link này và tải giúp
-          Hamita nhé — như vậy ảnh mới vào được máy ạ.
+          Anh chị đang mở link bên trong một ứng dụng (Messenger, Zalo…). Bấm
+          dấu <b>•••</b> ở góc trên rồi chọn <b>“Mở bằng Chrome”</b> hoặc{" "}
+          <b>“Mở bằng trình duyệt”</b>, vào lại link này và tải giúp Hamita nhé
+          — như vậy ảnh mới vào được máy ạ.
         </p>
         <div className="mt-3 flex gap-2">
           <button onClick={() => setTrang("san-sang")} className="btn flex-1">
@@ -530,9 +562,14 @@ export function TaiTungTam({
 
   return (
     <div className="mt-3 flex flex-col items-center gap-1.5">
-      <button onClick={() => batDau()} className="btn">
+      <button
+        onClick={() => (trang === "loi" ? taiTiep() : batDau())}
+        className="btn"
+      >
         {trang === "loi" ? (
-          <span className="text-red-600">Chưa tải được — bấm thử lại nhé</span>
+          <span className="text-red-600">
+            {dot > 0 ? "Chưa tải xong — bấm để tải tiếp nhé" : "Chưa tải được — bấm thử lại nhé"}
+          </span>
         ) : (
           <>
             <svg
@@ -550,6 +587,13 @@ export function TaiTungTam({
           </>
         )}
       </button>
+
+      {trang === "loi" && dot > 0 && (
+        <span className="max-w-[13rem] text-[11px] leading-relaxed text-fg-muted">
+          Đã xong {dot * soMoiDotThat}/{anh.length} tấm · Hamita tải tiếp từ tấm{" "}
+          {dot * soMoiDotThat + 1}, không tải lại từ đầu ạ.
+        </span>
+      )}
 
       {/*
         Lời mời chuyển sang máy tính, đứng sẵn chứ không đợi khách bấm mới hiện

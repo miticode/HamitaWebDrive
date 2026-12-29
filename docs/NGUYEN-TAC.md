@@ -981,6 +981,29 @@ bấm "Vẫn thử" thì 6 thẻ đầu đều trỏ thẳng `/api/download/<id>
 tên tệp, **không còn một `blob:` nào**, nhãn tiến độ ghi "Đang gửi 6/171 tấm
 về máy".
 
+**Trình duyệt nhúng KHÔNG KHAI TÊN APP cũng phải nhận (29/12/2026).** Android
+ghi dấu `; wv)` vào mọi WebView, nhưng không phải app nào cũng gắn tên mình
+(Zalo, FB…). Log Vercel 23 giờ: 26 máy kiểu đó, 2.635 lượt tải; máy tính bảng
+Samsung SM-X406B tải đủ 363 tấm rồi tải lại đúng 363 tấm ấy thêm một tiếng
+(1.014 lượt, gấp 2,8 lần) mà không hề được nhắc mở bằng Chrome, vì bản cũ chỉ
+dò tên app. Nay `laTrongUngDungKhac()` nhận thêm `/Android.*; wv\)/`. Chrome
+thật và Samsung Internet không mang dấu `wv` — đã thử 7 chuỗi thật, 0 nhận nhầm.
+Câu nhắc đổi thành "bên trong một ứng dụng (Messenger, Zalo…)" vì không còn
+chắc là app nào.
+
+**Lỗi giữa chừng thì TẢI TIẾP, đừng quay lại tấm đầu (29/12/2026).** Cùng log:
+16.684 lượt tải cho 6.921 tấm — 59% là tấm đã có người tải trước. Hai chỗ sửa:
+
+- *Điện thoại* (`TaiTungTam`): trạng thái "loi" bấm vào gọi `taiTiep()`, làm
+  lại đúng đợt `dot` đang dở (tối đa 20 tấm), các đợt trước đã giao xong thì
+  để yên. Đo bằng ảnh giả, rớt mạng ở tấm 26/50: bấm tải tiếp lấy đúng tấm
+  21→50, 0 tấm của đợt 1 bị lấy lại, tổng 70 lượt thay vì 90.
+- *Máy tính* (file nén): KHÔNG nối tiếp được một file nén đã ghi dở xuống đĩa,
+  nên làm cách gần nhất — `layAnh()` thử lại TẠI CHỖ tấm lỗi 2 lần (nghỉ 2s,
+  4s) khi lỗi có thể tự hết (mất mạng, 429, 5xx). 4xx khác dừng ngay. Đo: tấm
+  503 hai lần rồi được → file nén đủ 8 tấm; tấm 403 → báo lỗi sau 0,1 giây,
+  gọi đúng 1 lần.
+
 **Trình duyệt nhúng dùng để chạy thử KHÔNG có Web Share API** — đo lại ngày
 07/09/2026: `navigator.share` và `navigator.canShare` đều là `undefined` ngay
 trên localhost dù `isSecureContext` bằng true. Nên mọi nhánh khay chia sẻ không

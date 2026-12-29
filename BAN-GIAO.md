@@ -581,6 +581,21 @@ chỉ dựa vào `Referer` thì web khác viết `<img referrerpolicy="no-referr
 là lọt — tức **lỏng hơn bản cũ**. Đã bịt trước khi bật. Bộ kiểm sáu dòng nằm
 trong `worker/README.md`.
 
+### Vì sao album "tải nhiều" — đo 29/12
+
+- **Phần lớn là lệch phép tính**: thẻ album chia lượt tải cho số ảnh CÒN trên
+  Drive. Album đã dọn bớt (xoá file gốc) thì tỉ lệ phồng lên — Cẩm Hồng 664
+  ảnh lúc tải, nay 15 → "115 lần", thật ra 2,6. Tính lại theo bản sao lưu
+  15/09–15/10: trung vị 1,2 lần/album, chỉ 2 album ≥10 lần (All View
+  HamitaGarden — album mẫu; Duy Cường - Như Quỳnh — chưa rõ, log đã hết).
+- **Tải lại có thật**: log Vercel 23 giờ, 59% lượt là tấm đã có người tải.
+  Đã sửa hai chỗ (xem NGUYEN-TAC, mục trình duyệt nhúng): nhận trình duyệt
+  nhúng Android không khai tên app; lỗi giữa chừng thì tải tiếp / thử lại tại
+  chỗ thay vì làm lại từ đầu.
+- Log Vercel chỉ giữ **1 ngày** (`npx vercel logs requests --since 23h
+  --query 'requestPath:/api/download*' --json`); xa hơn phải mua Observability Plus.
+- Ảnh tải chỉ chiếm ~9% lượt Cloudflare/ngày — thứ làm cạn 100.000 lượt là ảnh XEM.
+
 ### Cloudflare hết lượt miễn phí → ảnh tự đi qua Vercel (28/12)
 
 Tối 28/12 khách và trang chủ thấy ô trống thay cho ảnh: Worker đã dùng hết
