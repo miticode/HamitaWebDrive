@@ -597,6 +597,10 @@ trong `worker/README.md`.
   ngày tiệc" nếu ai sửa lịch. Quy tắc mới chỉ chọn đúng Ngọc Trinh.
 - Đã chuyển Ngọc Trinh 9 → "10. Chờ ngày tiệc" (Tris theo lệnh anh Tùng, sao
   lưu `data/sao-luu/truoc-sang-tiec-ngoc-trinh-29-12.json`).
+- Nhãn trên ảnh bìa: album TỪNG báo tin mà nay 0 máy nhận thì không còn ghi
+  "Đã báo tin …" chấm xanh nữa, mà ghi "Khách đã gỡ thông báo hoặc xoá app"
+  chấm xám (anh yêu cầu). Mốc báo cuối nằm trong lời giải thích khi rê chuột.
+  Đo 29/12: 5/186 album từng báo tin đang ở cảnh này.
 - Đổi bước tay trên trang hợp đồng vẫn KHÔNG bị web chuyển hộ — người chọn 9
   thì để 9.
 

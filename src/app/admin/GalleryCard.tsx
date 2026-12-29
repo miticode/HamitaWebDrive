@@ -97,17 +97,36 @@ function trangThaiTin(
   ngayTao: string,
   soMay: number,
 ): { chu: string; giaiThich: string; mau: "xong" | "chua" | "tat" } | null {
+  /*
+    TỪNG BÁO ĐƯỢC, GIỜ KHÔNG CÒN MÁY NÀO — anh yêu cầu 29/12/2026.
+
+    Bản 25/11 vẫn ghi "Đã báo tin …" chấm xanh, chuyện mất máy chỉ nằm trong
+    lời giải thích khi rê chuột. Anh gặp thật ở album Ngọc Trinh - Huỳnh Đẩu:
+    nhãn xanh làm người xem tưởng khách vẫn nhận tin, rồi đi tìm nút gửi mà
+    không thấy. Trên điện thoại thì không rê chuột được, nên lời giải thích
+    coi như không có.
+
+    Máy chỉ rời danh sách theo hai đường: khách bấm tắt thông báo trong app
+    (`/api/push` DELETE), hoặc dịch vụ đẩy tin báo 404/410 lúc gửi — khách gỡ
+    quyền thông báo, xoá app hay xoá dữ liệu trình duyệt. Cả hai đều là phía
+    khách, nên nói thẳng ra để Media biết phải nhắn Zalo. Chấm XÁM như "chưa
+    bật": studio không làm gì được trên web.
+
+    Mốc báo tin cuối vẫn giữ trong lời giải thích để tra khi cần.
+  */
+  if (baoTinLuc && soMay === 0) {
+    return {
+      chu: "Khách đã gỡ thông báo hoặc xoá app",
+      giaiThich: `Lần cuối báo tin được ${lucGon(baoTinLuc)}. Sau đó máy của khách đã rời danh sách nhận tin — khách tự tắt thông báo, gỡ quyền thông báo hoặc xoá app. Nút gửi thông báo không còn tới được ai: muốn báo ảnh mới thì nhắn Zalo (“Chép tin nhắn” trong menu).`,
+      mau: "tat",
+    };
+  }
+
   if (baoTinLuc) {
     return {
       chu: `Đã báo tin ${lucGon(baoTinLuc)}`,
       giaiThich:
-        "Lần gần nhất bấm nút gửi cho album này, tính theo giờ Việt Nam. Chỉ ghi khi thật sự có máy nhận được." +
-        /*
-          Khách từng bật rồi tắt, hoặc đổi máy. Hai album đang ở cảnh này (đo
-          25/11/2026) — hiếm, nên nói trong lời giải thích chứ không thêm một
-          nhãn thứ hai chen vào góc ảnh.
-        */
-        (soMay === 0 ? " Giờ không còn máy nào chờ tin — lần sau muốn nhắc phải nhắn tay." : ""),
+        "Lần gần nhất bấm nút gửi cho album này, tính theo giờ Việt Nam. Chỉ ghi khi thật sự có máy nhận được.",
       mau: "xong",
     };
   }
