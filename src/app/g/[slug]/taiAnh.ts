@@ -53,7 +53,13 @@ export async function taiTep(
   ten: string,
   slug: string,
   /** Cho phép người gọi dừng giữa chừng — dùng khi khách bấm "dừng tải". */
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  /**
+   * Báo phần trăm đã về (0–100). Anh báo 31/12/2026 "ấn tải ảnh thì phải đợi
+   * lâu": một tấm gốc ~11MB, qua 4G mất vài giây mà nút chỉ có vòng xoay, khách
+   * tưởng treo. Có số chạy thì biết ảnh đang về.
+   */
+  onTienDo?: (phanTram: number) => void,
 ): Promise<File> {
   const res = await fetch(`/api/download/${fileId}?slug=${encodeURIComponent(slug)}`, {
     signal,
@@ -61,9 +67,24 @@ export async function taiTep(
   // fetch không ném lỗi khi máy chủ trả về 4xx/5xx — phải tự kiểm tra res.ok,
   // bỏ qua là nút báo tải xong trong khi khách không nhận được gì.
   if (!res.ok) throw new Error(`Máy chủ trả về ${res.status}`);
-  const blob = await res.blob();
-  const mime = blob.type || "image/jpeg";
-  return new File([blob], tenAnh(ten, mime), { type: mime });
+  const mime = (res.headers.get("content-type") ?? "").split(";")[0].trim() || "image/jpeg";
+  const tong = Number(res.headers.get("content-length")) || 0;
+  /* Không đọc được độ dài (hay trình duyệt không có luồng) thì đọc một lần như cũ. */
+  if (!onTienDo || !tong || !res.body) {
+    const blob = await res.blob();
+    return new File([blob], tenAnh(ten, blob.type || mime), { type: blob.type || mime });
+  }
+  const doc = res.body.getReader();
+  const manh: Uint8Array[] = [];
+  let da = 0;
+  for (;;) {
+    const { done, value } = await doc.read();
+    if (done) break;
+    manh.push(value);
+    da += value.length;
+    onTienDo(Math.min(99, Math.floor((da / tong) * 100)));
+  }
+  return new File(manh as BlobPart[], tenAnh(ten, mime), { type: mime });
 }
 
 /** Máy này có mở được khay chia sẻ kèm tệp không (iPhone, Android đời mới). */

@@ -286,6 +286,7 @@ const GridPhoto = memo(function GridPhoto({
 
   return (
     <figure
+      data-anh={photo.id}
       className={`group relative overflow-hidden rounded-sm ${loaded ? "" : "skeleton"}`}
       /*
         Hàng đều kiểu Gump / Google Photos: mỗi tấm giãn theo tỉ lệ của nó
@@ -368,6 +369,35 @@ export function PhotoGrid({ photos, album }: { photos: ClientPhoto[]; album: str
   const openIndex = openPhoto ? visible.findIndex((p) => p.id === openPhoto.id) : -1;
   const onOpen = useCallback((photo: ClientPhoto) => setOpenPhoto(photo), []);
 
+  /*
+    ĐÓNG KHUNG XEM THÌ VỀ ĐÚNG TẤM VỪA XEM — anh báo 31/12/2026: khách mở một
+    tấm, lướt qua rất nhiều tấm khác rồi bấm ✕, lưới vẫn đứng ở chỗ tấm ĐẦU
+    TIÊN họ mở, phải tự cuộn đi tìm.
+
+    Tấm cuối có thể chưa được vẽ (lưới chỉ vẽ dần mỗi lượt 60 tấm, khung xem
+    thì lướt được cả bộ) — nên nới số tấm đã vẽ cho tới nó trước, rồi cuộn
+    sau khi khung đã đóng hẳn. Tấm đó đã nằm trong màn hình thì để yên.
+  */
+  const cuonVe = useRef<string | null>(null);
+  const dong = useCallback(() => {
+    if (openPhoto) {
+      cuonVe.current = openPhoto.id;
+      const i = visible.findIndex((p) => p.id === openPhoto.id);
+      if (i >= 0) setShown((n) => Math.max(n, (Math.floor(i / PAGE) + 1) * PAGE));
+    }
+    setOpenPhoto(null);
+  }, [openPhoto, visible]);
+  useEffect(() => {
+    if (openPhoto || !cuonVe.current) return;
+    const id = cuonVe.current;
+    const el = document.querySelector<HTMLElement>(`[data-anh="${CSS.escape(id)}"]`);
+    if (!el) return;
+    cuonVe.current = null;
+    const r = el.getBoundingClientRect();
+    if (r.top >= 70 && r.bottom <= window.innerHeight - 20) return;
+    el.scrollIntoView({ block: "center" });
+  }, [openPhoto, shown]);
+
   if (visible.length === 0) {
     return (
       <div className="py-24 text-center">
@@ -424,7 +454,7 @@ export function PhotoGrid({ photos, album }: { photos: ClientPhoto[]; album: str
           album={album}
           index={openIndex}
           onIndex={(i) => setOpenPhoto(visible[i] ?? null)}
-          onClose={() => setOpenPhoto(null)}
+          onClose={dong}
         />
       )}
     </>
@@ -457,6 +487,279 @@ function ScrollTop() {
   );
 }
 
+/*
+  PHÓNG TO ẢNH TRONG KHUNG XEM — anh báo 31/12/2026 sau khi tự xem trên điện
+  thoại: "zoom vào nhiều thì bị nhảy sang tấm tiếp theo và ngược lại", và
+  "zoom lên thấy mờ, mặc dù ảnh tải về máy thì nét".
+
+  Gốc của lỗi nhảy tấm: khung xem KHÔNG có chức năng phóng to nào — khách chụm
+  hai ngón là trình duyệt phóng to CẢ TRANG, còn khung thì vẫn nghe vuốt bằng
+  đúng một phép so: ngón đầu tiên đặt xuống và nhấc lên lệch nhau quá 45px là
+  chuyển tấm. Chụm hai ngón, hay kéo một ngón để xem góc ảnh đã phóng, đều
+  thoả phép so đó.
+
+  Nay khung tự lo phóng to (`touch-action: none` + chặn cử chỉ của trình
+  duyệt), và luật vuốt chặt lại:
+    - chỉ VUỐT khi ảnh đang ở cỡ vừa khung, cả cú chạm chỉ một ngón, và đi
+      ngang rõ rệt (ngang > 1,5 lần dọc);
+    - ảnh đang phóng to thì một ngón là KÉO ảnh, không bao giờ chuyển tấm;
+    - đã có lúc hai ngón trong cú chạm thì nhấc tay ra cũng không chuyển tấm.
+  Chạm hai lần: phóng 2,5 lần ngay chỗ chạm, chạm hai lần nữa là về.
+
+  Mờ: điện thoại xem bản 1440px (nhẹ, 132KB) — phóng 2–3 lần là thiếu điểm
+  ảnh. Phóng to thì khung xin thêm bản 2048px (225KB, cỡ lớn nhất trong 5 cỡ
+  cố định, nguyên tắc 8) và đè lên khi về tới.
+*/
+const PHONG_TOI_DA = 4;
+const PHONG_CHAM_DOI = 2.5;
+const CO_KHI_PHONG = 2048;
+
+function KhungAnh({ photo, size, go }: { photo: ClientPhoto; size: number; go: (d: number) => void }) {
+  const goc = useRef<HTMLDivElement>(null);
+  const lop = useRef<HTMLDivElement>(null);
+  const [ready, setReady] = useState(false);
+  const [phongTo, setPhongTo] = useState(false);
+  const [xinTo, setXinTo] = useState(false);
+  const [toOk, setToOk] = useState(false);
+  const goRef = useRef(go);
+  useEffect(() => {
+    goRef.current = go;
+  }, [go]);
+  const tiLe = photo.width && photo.height ? photo.width / photo.height : null;
+
+  useEffect(() => {
+    const el = goc.current;
+    if (!el) return;
+    /* Vị trí hiện tại của ảnh: cỡ phóng và độ dời so với giữa khung. */
+    const st = { s: 1, x: 0, y: 0 };
+    type CheDo = "khong" | "vuot" | "keo" | "chum";
+    let cheDo: CheDo = "khong";
+    let haiNgon = false;
+    let diXa = false;
+    let bd = { x: 0, y: 0, t: 0 };
+    let mx0 = 0;
+    let my0 = 0;
+    let d0 = 1;
+    let s0 = 1;
+    let x0 = 0;
+    let y0 = 0;
+    let chamTruoc = { t: 0, x: 0, y: 0 };
+
+    const khung = () => {
+      const r = el.getBoundingClientRect();
+      return { cx: r.left + r.width / 2, cy: r.top + r.height / 2, w: r.width, h: r.height };
+    };
+    /* Không cho kéo ảnh trôi khỏi khung: mép ảnh dừng ở mép khung. */
+    const gioiHan = (s: number, x: number, y: number) => {
+      const { w, h } = khung();
+      const tl = tiLe ?? w / h;
+      const aw = Math.min(w, h * tl);
+      const ah = Math.min(h, w / tl);
+      const bx = Math.max(0, (aw * s - w) / 2);
+      const by = Math.max(0, (ah * s - h) / 2);
+      return { x: Math.max(-bx, Math.min(bx, x)), y: Math.max(-by, Math.min(by, y)) };
+    };
+    const ve = (muot: boolean) => {
+      const l = lop.current;
+      if (!l) return;
+      l.style.transition = muot ? "transform 220ms ease-out" : "none";
+      l.style.transform =
+        st.s === 1 && st.x === 0 && st.y === 0 ? "" : `translate3d(${st.x}px, ${st.y}px, 0) scale(${st.s})`;
+      const to = st.s > 1.05;
+      setPhongTo(to);
+      if (to) setXinTo(true);
+    };
+    const mocMoi = (t: Touch) => {
+      bd = { x: t.clientX, y: t.clientY, t: Date.now() };
+      x0 = st.x;
+      y0 = st.y;
+    };
+
+    const batDau = (e: TouchEvent) => {
+      if (e.touches.length >= 2) {
+        e.preventDefault();
+        haiNgon = true;
+        cheDo = "chum";
+        const [a, b] = [e.touches[0], e.touches[1]];
+        const { cx, cy } = khung();
+        d0 = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1;
+        mx0 = (a.clientX + b.clientX) / 2 - cx;
+        my0 = (a.clientY + b.clientY) / 2 - cy;
+        s0 = st.s;
+        x0 = st.x;
+        y0 = st.y;
+        return;
+      }
+      if (e.touches.length === 1 && cheDo !== "chum") {
+        diXa = false;
+        mocMoi(e.touches[0]);
+        cheDo = st.s > 1.01 ? "keo" : "vuot";
+      }
+    };
+
+    const di = (e: TouchEvent) => {
+      /* Mọi cử động trong khung là của khung — không để trình duyệt cuộn hay phóng cả trang. */
+      e.preventDefault();
+      if (cheDo === "chum" && e.touches.length >= 2) {
+        const [a, b] = [e.touches[0], e.touches[1]];
+        const { cx, cy } = khung();
+        const d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+        const s = Math.max(0.8, Math.min(PHONG_TOI_DA, (s0 * d) / d0));
+        const k = s / s0;
+        /* Điểm ảnh nằm giữa hai ngón lúc đặt xuống thì luôn nằm giữa hai ngón. */
+        st.s = s;
+        st.x = (a.clientX + b.clientX) / 2 - cx - (mx0 - x0) * k;
+        st.y = (a.clientY + b.clientY) / 2 - cy - (my0 - y0) * k;
+        ve(false);
+        return;
+      }
+      if (e.touches.length !== 1) return;
+      const t = e.touches[0];
+      const dx = t.clientX - bd.x;
+      const dy = t.clientY - bd.y;
+      if (Math.abs(dx) > 8 || Math.abs(dy) > 8) diXa = true;
+      if (cheDo === "keo") {
+        const g = gioiHan(st.s, x0 + dx, y0 + dy);
+        st.x = g.x;
+        st.y = g.y;
+        ve(false);
+      }
+    };
+
+    const xong = (e: TouchEvent) => {
+      if (cheDo === "chum") {
+        if (e.touches.length >= 2) return;
+        if (e.touches.length === 1) {
+          /* Nhấc một ngón, còn một ngón: đi tiếp bằng kéo, lấy ngón còn lại làm mốc. */
+          mocMoi(e.touches[0]);
+          cheDo = "keo";
+          diXa = true;
+          return;
+        }
+      }
+      if (e.touches.length > 0) return;
+      const t = e.changedTouches[0];
+      const bayGio = Date.now();
+
+      if (cheDo === "vuot" && !haiNgon && t) {
+        const dx = t.clientX - bd.x;
+        const dy = t.clientY - bd.y;
+        if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5 && bayGio - bd.t < 800) {
+          cheDo = "khong";
+          goRef.current(dx < 0 ? 1 : -1);
+          return;
+        }
+      }
+
+      if (t && !diXa && !haiNgon && bayGio - bd.t < 300) {
+        if (bayGio - chamTruoc.t < 320 && Math.hypot(t.clientX - chamTruoc.x, t.clientY - chamTruoc.y) < 30) {
+          chamTruoc = { t: 0, x: 0, y: 0 };
+          e.preventDefault();
+          if (st.s > 1.05) {
+            st.s = 1;
+            st.x = 0;
+            st.y = 0;
+          } else {
+            const { cx, cy } = khung();
+            const px = t.clientX - cx;
+            const py = t.clientY - cy;
+            const g = gioiHan(PHONG_CHAM_DOI, -px * (PHONG_CHAM_DOI - 1), -py * (PHONG_CHAM_DOI - 1));
+            st.s = PHONG_CHAM_DOI;
+            st.x = g.x;
+            st.y = g.y;
+          }
+          ve(true);
+          cheDo = "khong";
+          return;
+        }
+        chamTruoc = { t: bayGio, x: t.clientX, y: t.clientY };
+      }
+
+      /* Nhả tay: nhỏ hơn khung thì bật về vừa khung, to thì kéo mép về sát khung. */
+      if (st.s < 1.05) {
+        st.s = 1;
+        st.x = 0;
+        st.y = 0;
+      } else {
+        const g = gioiHan(st.s, st.x, st.y);
+        st.x = g.x;
+        st.y = g.y;
+      }
+      ve(true);
+      cheDo = "khong";
+      haiNgon = false;
+    };
+
+    /* Safari trên iPhone có cử chỉ phóng riêng, không qua touchmove — chặn luôn. */
+    const chanCuChi = (e: Event) => e.preventDefault();
+    const tuyChon = { passive: false } as const;
+    el.addEventListener("touchstart", batDau, tuyChon);
+    el.addEventListener("touchmove", di, tuyChon);
+    el.addEventListener("touchend", xong, tuyChon);
+    el.addEventListener("touchcancel", xong, tuyChon);
+    el.addEventListener("gesturestart", chanCuChi, tuyChon);
+    return () => {
+      el.removeEventListener("touchstart", batDau);
+      el.removeEventListener("touchmove", di);
+      el.removeEventListener("touchend", xong);
+      el.removeEventListener("touchcancel", xong);
+      el.removeEventListener("gesturestart", chanCuChi);
+    };
+  }, [tiLe]);
+
+  const canTo = xinTo && size < CO_KHI_PHONG;
+
+  return (
+    <div ref={goc} className="absolute inset-0 overflow-hidden" style={{ touchAction: "none" }}>
+      <div ref={lop} className="absolute inset-0 will-change-transform">
+        {/* Ảnh nhỏ của lưới đã nằm sẵn trong bộ nhớ trình duyệt — hiện tức khắc
+            làm nền tạm, khách không phải nhìn màn hình đen. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={duongDanAnh(photo.id, 640)}
+          alt=""
+          aria-hidden
+          draggable={false}
+          onClick={(e) => e.stopPropagation()}
+          className={`absolute inset-0 size-full object-contain blur-[6px] transition-opacity duration-300 ${
+            ready ? "opacity-0" : "opacity-100"
+          }`}
+        />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={duongDanAnh(photo.id, size)}
+          alt={photo.name}
+          draggable={false}
+          onLoad={() => setReady(true)}
+          onClick={(e) => e.stopPropagation()}
+          className={`absolute inset-0 size-full object-contain transition-opacity duration-200 ${
+            ready ? "opacity-100" : "opacity-0"
+          }`}
+        />
+        {canTo && (
+          /* eslint-disable-next-line @next/next/no-img-element */
+          <img
+            src={duongDanAnh(photo.id, CO_KHI_PHONG)}
+            alt=""
+            aria-hidden
+            draggable={false}
+            onLoad={() => setToOk(true)}
+            onClick={(e) => e.stopPropagation()}
+            className={`absolute inset-0 size-full object-contain transition-opacity duration-200 ${
+              toOk ? "opacity-100" : "opacity-0"
+            }`}
+          />
+        )}
+      </div>
+      {phongTo && (
+        <p className="pointer-events-none absolute inset-x-0 bottom-2 text-center text-[11px] text-white/45">
+          Chạm hai lần để thu về
+        </p>
+      )}
+    </div>
+  );
+}
+
 function Lightbox({
   photos,
   album,
@@ -472,11 +775,7 @@ function Lightbox({
 }) {
   const { allowDownload } = useSelection();
   const photo = photos[index];
-  const touchX = useRef<number | null>(null);
   const size = useViewerSize();
-
-  const [loadedId, setLoadedId] = useState<string | null>(null);
-  const ready = loadedId === photo.id;
 
   const go = useCallback(
     (delta: number) => {
@@ -519,18 +818,7 @@ function Lightbox({
   }, [go, onClose]);
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex flex-col bg-[#0d0b0a] select-none"
-      onTouchStart={(e) => {
-        touchX.current = e.touches[0].clientX;
-      }}
-      onTouchEnd={(e) => {
-        if (touchX.current === null) return;
-        const dx = e.changedTouches[0].clientX - touchX.current;
-        if (Math.abs(dx) > 45) go(dx < 0 ? 1 : -1);
-        touchX.current = null;
-      }}
-    >
+    <div className="fixed inset-0 z-50 flex flex-col bg-[#0d0b0a] select-none">
       <header className="flex items-center justify-between gap-4 px-4 py-3 sm:px-6">
         <div className="min-w-0">
           <p className="text-sm text-white/85 tabular-nums">
@@ -550,29 +838,8 @@ function Lightbox({
       </header>
 
       <div className="relative flex min-h-0 flex-1 items-center justify-center" onClick={onClose}>
-        {/* Ảnh nhỏ của lưới đã nằm sẵn trong bộ nhớ trình duyệt — hiện tức khắc
-            làm nền tạm, khách không phải nhìn màn hình đen. */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={duongDanAnh(photo.id, 640)}
-          alt=""
-          aria-hidden
-          onClick={(e) => e.stopPropagation()}
-          className={`absolute inset-0 size-full object-contain blur-[6px] transition-opacity duration-300 ${
-            ready ? "opacity-0" : "opacity-100"
-          }`}
-        />
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          key={photo.id}
-          src={duongDanAnh(photo.id, size)}
-          alt={photo.name}
-          onLoad={() => setLoadedId(photo.id)}
-          onClick={(e) => e.stopPropagation()}
-          className={`absolute inset-0 size-full object-contain transition-opacity duration-200 ${
-            ready ? "opacity-100" : "opacity-0"
-          }`}
-        />
+        {/* Khoá theo tấm: sang tấm khác là khung mới, mức phóng to tự về ban đầu. */}
+        <KhungAnh key={photo.id} photo={photo} size={size} go={go} />
 
         {index > 0 && (
           <button
@@ -631,6 +898,7 @@ type TrangThaiTai = "san-sang" | "dang-tai" | "cho-cham" | "loi";
 function NutTai({ photo }: { photo: ClientPhoto }) {
   const { slug } = useSelection();
   const [trangThai, setTrangThai] = useState<TrangThaiTai>("san-sang");
+  const [phanTram, setPhanTram] = useState(0);
   const tepSan = useRef<File | null>(null);
 
   const giaoTep = useCallback(async (file: File) => {
@@ -680,8 +948,9 @@ function NutTai({ photo }: { photo: ClientPhoto }) {
     }
 
     setTrangThai("dang-tai");
+    setPhanTram(0);
     try {
-      const file = await taiTep(photo.id, photo.name, slug);
+      const file = await taiTep(photo.id, photo.name, slug, undefined, setPhanTram);
       tepSan.current = file;
       await giaoTep(file);
     } catch {
@@ -731,7 +1000,10 @@ function NutTai({ photo }: { photo: ClientPhoto }) {
       aria-label="Tải ảnh này"
       className="grid size-14 place-items-center rounded-full bg-white/10 text-white/90 transition hover:bg-white/20 hover:text-white active:scale-90 disabled:active:scale-100"
     >
-      {dangTai ? (
+      {dangTai && phanTram > 0 ? (
+        /* Có số phần trăm thì hiện số — một tấm gốc ~11MB, khách cần thấy nó đang về. */
+        <span className="text-xs font-semibold tabular-nums">{phanTram}%</span>
+      ) : dangTai ? (
         <svg viewBox="0 0 24 24" className="size-5 animate-spin" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
           <path d="M12 3a9 9 0 1 0 9 9" />
         </svg>

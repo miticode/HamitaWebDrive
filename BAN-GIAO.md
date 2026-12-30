@@ -664,6 +664,27 @@ trong `worker/README.md`.
   01/12: 6). Thử trên 3 dòng giả mã `ZZTHU-GHIBU` (đủ 5 phép chặn + ghi + sửa
   lại + bảng công tính đúng), đã xoá, đo lại 0 dòng.
 
+### Khung xem ảnh phía khách trên điện thoại (31/12)
+
+Anh tự xem trên điện thoại, báo 4 lỗi. Sửa trong `src/app/g/[slug]/PhotoGrid.tsx`:
+- **Phóng to nhảy sang tấm khác** — khung không có phóng to, chụm ngón là
+  trình duyệt phóng cả trang, còn khung vẫn coi lệch ngang 45px là vuốt. Nay
+  khung tự lo phóng (`KhungAnh`): chụm hai ngón tới 4×, kéo một ngón khi đang
+  phóng, chạm hai lần 2,5× / thu về. Chỉ vuốt chuyển tấm khi ảnh vừa khung,
+  một ngón suốt cú chạm, ngang > 1,5 lần dọc. Thử 7 cử chỉ bằng chạm giả.
+- **Phóng to bị mờ** — điện thoại xem bản 1440px (132KB) của ảnh gốc
+  ~5944px. Phóng to nay xin thêm bản 2048px (225KB) — cỡ lớn nhất trong 5 cỡ
+  cố định. Vẫn chưa bằng gốc: muốn nét ở 3–4× phải thêm một cỡ lớn hơn ở cả
+  Worker lẫn `/api/img` (đổi nguyên tắc 8) — CHỜ ANH QUYẾT.
+- **Tải ảnh lâu** — đo 31/12 tấm gốc 11MB: Vercel kiểm quyền 0,55s, Worker
+  chờ kéo TRỌN file từ Drive 1,6–2,1s rồi mới gửi byte đầu (`taiAnh` trong
+  `worker/src/index.ts` dùng `arrayBuffer()`), phần còn lại là đường truyền
+  của khách. iPhone nay hiện % trên nút tải. Cho Worker gửi theo dòng (bớt
+  ~1,5–2s) cần `wrangler deploy` — CHỜ ANH QUYẾT.
+- **Đóng khung không về chỗ tấm vừa xem** — nay vẽ thêm lưới tới tấm đó rồi
+  cuộn nó vào giữa màn hình (tấm đã trong màn hình thì để yên). Thử: lướt tới
+  tấm 150 rồi đóng → lưới 60 → 180 ô, tấm đó nằm giữa màn hình.
+
 ### Soát tài khoản nhân viên trước 01/01/2027 (30/12)
 
 Soát bằng tài khoản Lê Huỳnh Minh Trí (Media), chỉ xem, không bấm ghi.
