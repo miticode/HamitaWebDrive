@@ -693,6 +693,12 @@ Anh tự xem trên điện thoại, báo 4 lỗi. Sửa trong `src/app/g/[slug]/
 - **Đóng khung không về chỗ tấm vừa xem** — nay vẽ thêm lưới tới tấm đó rồi
   cuộn nó vào giữa màn hình (tấm đã trong màn hình thì để yên). Thử: lướt tới
   tấm 150 rồi đóng → lưới 60 → 180 ô, tấm đó nằm giữa màn hình.
+- **Bấm tải lại thì về đầu trang** (anh báo sau đó) — lưới mới vẽ 60 tấm nên
+  trình duyệt không cuộn về chỗ cũ được. Nay ghi tấm đang xem vào
+  `sessionStorage` (khoá `hamita-xem:<đường dẫn>`, chỉ sống trong tab): đang
+  lướt thì nhớ tấm ở đầu màn hình + độ cao, đang mở khung thì nhớ tấm đang xem
+  và mở lại khung. Cuộn về đầu trang thì xoá. Thử: tấm 353 cách đầu 36px →
+  tải lại vẫn 353/36px; khung đang ở tấm 394 → tải lại mở lại 394.
 
 ### Soát tài khoản nhân viên trước 01/01/2027 (30/12)
 

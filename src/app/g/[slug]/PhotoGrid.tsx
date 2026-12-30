@@ -398,6 +398,86 @@ export function PhotoGrid({ photos, album }: { photos: ClientPhoto[]; album: str
     el.scrollIntoView({ block: "center" });
   }, [openPhoto, shown]);
 
+  /*
+    BẤM TẢI LẠI THÌ VỀ ĐÚNG CHỖ CŨ — anh báo 31/12/2026: đang xem (lưới cuộn
+    sâu, hoặc đang mở một tấm) mà bấm tải lại thì về đầu trang.
+
+    Trình duyệt tự cuộn về vị trí cũ không được: sau khi tải lại lưới mới vẽ
+    60 tấm đầu, chỗ cũ chưa tồn tại. Nên tự ghi tấm đang xem vào
+    `sessionStorage` (chỉ sống trong tab đó — đóng tab mở link mới thì vẫn
+    bắt đầu từ đầu như thường), lúc mở lại thì vẽ lưới tới tấm đó, cuộn nó về
+    đúng độ cao cũ, và nếu lúc ấy đang mở khung xem thì mở lại đúng tấm.
+  */
+  const khoaNho = useRef("");
+  const veCho = useRef<{ id: string; top: number } | null>(null);
+  const [daKhoiPhuc, setDaKhoiPhuc] = useState(false);
+  useEffect(() => {
+    if (daKhoiPhuc) return;
+    const khoa = `hamita-xem:${location.pathname}`;
+    khoaNho.current = khoa;
+    let nho: { id?: string; mo?: boolean; top?: number } | null = null;
+    try {
+      nho = JSON.parse(sessionStorage.getItem(khoa) ?? "null");
+    } catch {}
+    const i = nho?.id ? visible.findIndex((p) => p.id === nho.id) : -1;
+    /* eslint-disable react-hooks/set-state-in-effect -- đọc sessionStorage chỉ làm được sau khi lên máy khách, một lần */
+    setDaKhoiPhuc(true);
+    if (i < 0 || !nho) return;
+    setShown((n) => Math.max(n, (Math.floor(i / PAGE) + 1) * PAGE));
+    if (nho.mo) {
+      cuonVe.current = visible[i].id;
+      setOpenPhoto(visible[i]);
+    } else {
+      veCho.current = { id: visible[i].id, top: nho.top ?? 120 };
+    }
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, [daKhoiPhuc, visible]);
+  useEffect(() => {
+    const cho = veCho.current;
+    if (!cho) return;
+    const el = document.querySelector<HTMLElement>(`[data-anh="${CSS.escape(cho.id)}"]`);
+    if (!el) return;
+    veCho.current = null;
+    window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - cho.top);
+  }, [shown, daKhoiPhuc]);
+
+  /* Ghi lại: đang mở khung thì nhớ tấm đang xem; đang lướt lưới thì nhớ tấm ở đầu màn hình. */
+  useEffect(() => {
+    if (!daKhoiPhuc || !khoaNho.current) return;
+    const ghi = (v: { id: string; mo: boolean; top?: number }) => {
+      try {
+        sessionStorage.setItem(khoaNho.current, JSON.stringify(v));
+      } catch {}
+    };
+    if (openPhoto) {
+      ghi({ id: openPhoto.id, mo: true });
+      return;
+    }
+    let hen: ReturnType<typeof setTimeout> | undefined;
+    const doc = () => {
+      const fig = document
+        .elementFromPoint(window.innerWidth / 2, 140)
+        ?.closest<HTMLElement>("figure[data-anh]");
+      if (fig?.dataset.anh) ghi({ id: fig.dataset.anh, mo: false, top: Math.round(fig.getBoundingClientRect().top) });
+      else if (window.scrollY < 200) {
+        try {
+          sessionStorage.removeItem(khoaNho.current);
+        } catch {}
+      }
+    };
+    const khiCuon = () => {
+      clearTimeout(hen);
+      hen = setTimeout(doc, 250);
+    };
+    /* Vừa đóng khung: chờ lưới cuộn về tấm vừa xem rồi mới ghi. */
+    hen = setTimeout(doc, 400);
+    window.addEventListener("scroll", khiCuon, { passive: true });
+    return () => {
+      clearTimeout(hen);
+      window.removeEventListener("scroll", khiCuon);
+    };
+  }, [openPhoto, daKhoiPhuc]);
+
   if (visible.length === 0) {
     return (
       <div className="py-24 text-center">
