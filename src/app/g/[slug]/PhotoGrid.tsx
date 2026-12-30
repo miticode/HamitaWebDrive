@@ -2,6 +2,7 @@
 
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSelection, type ClientList } from "./Selection";
+import { useNutBack } from "./nutBack";
 import { duongDanAnh } from "@/lib/anhXem";
 import {
   coKhayChiaSe,
@@ -101,6 +102,29 @@ function OGhiChu({
   useEffect(() => () => {
     if (hen.current) clearTimeout(hen.current);
   }, []);
+
+  /*
+    Ô bị gỡ khỏi màn hình lúc lời dặn CHƯA LƯU — khách vuốt sang tấm khác
+    (hay đóng khung) khi bàn phím còn mở. Ô biến mất mà không có `blur`, nên
+    trước 31/12/2026 lời đang gõ mất trắng. Nay gửi nốt lúc gỡ.
+  */
+  const conLai = useRef({ nhap, daLuu, unlocked });
+  useEffect(() => {
+    conLai.current = { nhap, daLuu, unlocked };
+  }, [nhap, daLuu, unlocked]);
+  const guiRef = useRef(guiGhiChu);
+  useEffect(() => {
+    guiRef.current = guiGhiChu;
+  }, [guiGhiChu]);
+  useEffect(
+    () => () => {
+      const c = conLai.current;
+      if (c.unlocked && c.nhap.trim() !== c.daLuu.trim()) {
+        guiRef.current(list.id, { id: photo.id, name: photo.name, album }, c.nhap);
+      }
+    },
+    [list.id, photo.id, photo.name, album]
+  );
 
   const coThayDoi = nhap.trim() !== daLuu.trim();
 
@@ -203,7 +227,7 @@ function GhiChuAnh({ photo, album }: { photo: ClientPhoto; album: string }) {
       chua day 200px — khach go loi dan dai mot chut la khong doc lai duoc
       minh vua viet gi.
     */
-    <div className="mb-3 flex w-full max-w-sm flex-col gap-1.5" onClick={(e) => e.stopPropagation()}>
+    <div className="mb-3 flex w-full max-w-sm flex-col gap-1.5 thap:mb-0" onClick={(e) => e.stopPropagation()}>
       {coChon.map((list) => (
         <OGhiChu key={`${photo.id}:${list.id}`} photo={photo} album={album} list={list} />
       ))}
@@ -915,9 +939,33 @@ function Lightbox({
   onIndex: (i: number) => void;
   onClose: () => void;
 }) {
-  const { allowDownload } = useSelection();
+  const { allowDownload, loiLuc } = useSelection();
   const photo = photos[index];
   const size = useViewerSize();
+
+  /* Nút Back của điện thoại đóng khung xem, không rời album (nutBack.ts). */
+  useNutBack(true, onClose);
+
+  /*
+    Lưu hỏng (mạng chập chờn) mà khách đang ở trong khung xem thì dải báo đỏ
+    trên thanh đầu trang bị khung che mất — soát 31/12/2026: thả tim trong
+    khung, lưu hỏng, tim tự tắt mà không một lời nào. Nên báo ngay trong khung,
+    vài giây. Chỉ báo lỗi xảy ra SAU khi mở khung.
+  */
+  const [loiDaThay, setLoiDaThay] = useState(loiLuc);
+  const hienLoi = loiLuc > 0 && loiLuc !== loiDaThay;
+  useEffect(() => {
+    if (!hienLoi) return;
+    const t = setTimeout(() => setLoiDaThay(loiLuc), 6000);
+    return () => clearTimeout(t);
+  }, [hienLoi, loiLuc]);
+
+  /*
+    Chạm nền đen để đóng chỉ dành cho CHUỘT. Trên điện thoại, ảnh ngang chỉ
+    chiếm khúc giữa, trên dưới toàn nền đen: khách chạm hai lần vào đó định
+    phóng to thì cú đầu đóng khung, cú sau rơi xuống lưới và MỞ TẤM KHÁC.
+  */
+  const chamLuc = useRef(0);
 
   const go = useCallback(
     (delta: number) => {
@@ -943,6 +991,16 @@ function Lightbox({
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      /*
+        Đang gõ lời dặn (hay mã) thì phím là của ô nhập: mũi tên dời con trỏ
+        chứ không chuyển tấm — soát 31/12/2026 bấm mũi tên trong ô dặn là
+        nhảy sang tấm sau, lời đang gõ dở mất luôn. Esc chỉ thôi gõ.
+      */
+      const dich = e.target as HTMLElement | null;
+      if (dich && (dich.tagName === "INPUT" || dich.tagName === "TEXTAREA" || dich.isContentEditable)) {
+        if (e.key === "Escape") dich.blur();
+        return;
+      }
       if (e.key === "Escape") onClose();
       if (e.key === "ArrowLeft") go(-1);
       if (e.key === "ArrowRight") go(1);
@@ -961,7 +1019,7 @@ function Lightbox({
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-[#0d0b0a] select-none">
-      <header className="flex items-center justify-between gap-4 px-4 py-3 sm:px-6">
+      <header className="flex items-center justify-between gap-4 px-4 py-3 sm:px-6 thap:absolute thap:inset-x-0 thap:top-0 thap:z-10 thap:bg-gradient-to-b thap:from-black/70 thap:py-1.5">
         <div className="min-w-0">
           <p className="text-sm text-white/85 tabular-nums">
             {index + 1} <span className="text-white/35">/ {photos.length}</span>
@@ -979,7 +1037,16 @@ function Lightbox({
         </button>
       </header>
 
-      <div className="relative flex min-h-0 flex-1 items-center justify-center" onClick={onClose}>
+      <div
+        className="relative flex min-h-0 flex-1 items-center justify-center"
+        onTouchStart={() => {
+          chamLuc.current = Date.now();
+        }}
+        onClick={() => {
+          if (Date.now() - chamLuc.current < 800) return;
+          onClose();
+        }}
+      >
         {/* Khoá theo tấm: sang tấm khác là khung mới, mức phóng to tự về ban đầu. */}
         <KhungAnh key={photo.id} photo={photo} size={size} go={go} />
 
@@ -1009,7 +1076,12 @@ function Lightbox({
         )}
       </div>
 
-      <footer className="flex flex-col items-center px-4 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+      <footer className="flex flex-col items-center px-4 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] thap:absolute thap:inset-x-0 thap:bottom-0 thap:z-10 thap:flex-row thap:justify-center thap:gap-3 thap:bg-gradient-to-t thap:from-black/70 thap:pt-6 thap:pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+        {hienLoi && (
+          <p role="alert" className="mb-2 rounded-full bg-red-500/90 px-3 py-1 text-center text-xs text-white thap:mb-0">
+            Tấm vừa rồi chưa lưu kịp — anh chị xem lại mạng rồi bấm lại giúp Hamita nhé
+          </p>
+        )}
         <GhiChuAnh photo={photo} album={album} />
         <div className="flex items-center justify-center gap-4">
           <SelectButtons photo={photo} album={album} size="lg" />

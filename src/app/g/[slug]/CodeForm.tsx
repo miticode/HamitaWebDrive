@@ -12,10 +12,13 @@ export function CodeForm({
   slug,
   onDone,
   autoFocus = false,
+  banPhimSo = false,
 }: {
   slug: string;
   onDone: () => void;
   autoFocus?: boolean;
+  /** Mã của album toàn chữ số — mở bàn phím số trên điện thoại. */
+  banPhimSo?: boolean;
 }) {
   const router = useRouter();
   const [ma, setMa] = useState("");
@@ -48,6 +51,15 @@ export function CodeForm({
         autoFocus={autoFocus}
         autoComplete="off"
         spellCheck={false}
+        /*
+          Bàn phím điện thoại không được "giúp": iPhone tự viết hoa chữ đầu,
+          tự sửa chính tả biến mã thành một từ có nghĩa. Máy chủ không phân
+          biệt hoa thường, nhưng tự sửa thì đổi hẳn ký tự.
+        */
+        autoCapitalize="characters"
+        autoCorrect="off"
+        inputMode={banPhimSo ? "numeric" : "text"}
+        enterKeyHint="go"
         /*
           KHÔNG viết mã mẫu vào đây.
 

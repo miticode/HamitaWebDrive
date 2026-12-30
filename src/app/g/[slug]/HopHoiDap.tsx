@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { STUDIO } from "@/lib/studio";
 import { danhSachHoiDap } from "@/lib/hoiDap";
+import { useNutBack } from "./nutBack";
 
 /**
  * Khung hỏi đáp nổi ở góc trang album — chỗ khách hỏi khi thắc mắc.
@@ -43,6 +44,7 @@ export function HopHoiDap({
   chiChinh?: boolean;
 }) {
   const [mo, setMo] = useState(false);
+  useNutBack(mo, () => setMo(false));
   /** Câu đang mở. null = chưa mở câu nào, đang xem danh sách. */
   const [dangXem, setDangXem] = useState<number | null>(null);
 

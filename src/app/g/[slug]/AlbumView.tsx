@@ -221,7 +221,11 @@ export function AlbumView({
         <XacNhanXong tenMuc={album.name} hoanThien={hoanThien} />
       </main>
 
-      <CodeDialog />
+      {/*
+        Mã toàn chữ số thì mở bàn phím SỐ trên điện thoại — khách khỏi phải
+        tìm nút chuyển bàn phím. Chỉ báo "mã là số", không lộ mã.
+      */}
+      <CodeDialog banPhimSo={/^\d+$/.test(gallery.accessCode?.trim() ?? "")} />
       <HoiNgayLay tenMuc={album.name} />
 
       <footer className="border-t border-line py-12 text-center">

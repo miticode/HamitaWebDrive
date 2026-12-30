@@ -3,14 +3,16 @@
 import { useEffect } from "react";
 import { CodeForm } from "./CodeForm";
 import { useSelection } from "./Selection";
+import { useNutBack } from "./nutBack";
 
 /**
  * Hỏi mã khi khách bắt đầu chọn ảnh, ở album để chế độ "xem tự do".
  * Xem thì không cần mã, nhưng chọn ảnh thì có — tránh người ngoài chọn bậy
  * vào danh sách in của khách.
  */
-export function CodeDialog() {
+export function CodeDialog({ banPhimSo = false }: { banPhimSo?: boolean }) {
   const { askingCode, closeCode, onUnlocked, slug } = useSelection();
+  useNutBack(askingCode, closeCode);
 
   useEffect(() => {
     if (!askingCode) return;
@@ -44,7 +46,7 @@ export function CodeDialog() {
         </p>
 
         <div className="mt-5">
-          <CodeForm slug={slug} onDone={onUnlocked} autoFocus />
+          <CodeForm slug={slug} onDone={onUnlocked} autoFocus banPhimSo={banPhimSo} />
         </div>
 
         {/* Chữ "nhạt vừa" chứ không "nhạt hẳn": đo 19/12/2026 fg-faint trên nền

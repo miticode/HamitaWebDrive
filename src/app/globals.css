@@ -1,6 +1,14 @@
 @import "tailwindcss";
 
 /*
+  `thap:` — màn hình THẤP, tức điện thoại xoay ngang (cao ~320–430px).
+  Khung xem ảnh dùng để thả thanh trên và hàng nút đè lên mép ảnh: soát
+  31/12/2026 xoay ngang 812×375 thì ảnh chỉ còn 159px cao, nhỏ hơn cả lúc
+  cầm dọc — trong khi khách xoay máy chính là để xem ảnh ngang cho to.
+*/
+@custom-variant thap (@media (max-height: 500px));
+
+/*
   Web ảnh cưới thì ảnh phải là thứ duy nhất có màu.
   Nền trắng ngà rất nhạt, chữ nâu đen, đường kẻ mảnh như sợi chỉ, điểm nhấn
   đồng nhạt — mọi thứ lùi lại phía sau để mắt chỉ dừng ở ảnh.

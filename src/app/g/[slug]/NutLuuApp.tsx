@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useNutBack } from "./nutBack";
 
 /**
  * Sự kiện Chrome bắn ra khi trang đủ điều kiện cài như app.
@@ -252,6 +253,7 @@ function BangChiDan({
   dong: () => void;
 }) {
   const ios = he === "ios";
+  useNutBack(true, dong);
 
   /*
     Đang xem trong Zalo/Facebook thì mọi lời chỉ đường đều chỉ vào nút không

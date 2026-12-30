@@ -31,6 +31,8 @@ type Ctx = {
   slug: string;
   /** Co request nao that bai khong — de bao cho khach biet thay vi im lang. */
   failed: boolean;
+  /** Lúc lần lưu gần nhất thất bại (ms), 0 = chưa hỏng lần nào. Khung xem ảnh dùng để báo. */
+  loiLuc: number;
   /** Dang loc theo danh sach nao (null = xem tat ca). */
   filter: string | null;
   setFilter: (listId: string | null) => void;
@@ -173,6 +175,7 @@ export function SelectionProvider({
   */
   const [selected, setSelected] = useState<Map<string, string | null>>(new Map());
   const [failed, setFailed] = useState(false);
+  const [loiLuc, setLoiLuc] = useState(0);
   const [filter, setFilter] = useState<string | null>(null);
   const [unlocked, setUnlocked] = useState(unlockedBanDau);
   const [baoXongLuc, setBaoXongLuc] = useState(mucXongLuc);
@@ -398,6 +401,7 @@ export function SelectionProvider({
         })
         .catch(() => {
           setFailed(true);
+          setLoiLuc(Date.now());
           // Tra giao dien ve dung trang thai truoc cu bam, kem ghi chu cu.
           datVe(!muon, ghiChuCu);
         })
@@ -435,6 +439,7 @@ export function SelectionProvider({
         })
         .catch(() => {
           setFailed(true);
+          setLoiLuc(Date.now());
           setSelected((prev) => {
             const next = new Map(prev);
             next.set(k, truoc);
@@ -497,6 +502,7 @@ export function SelectionProvider({
         })
         .catch(() => {
           setFailed(true);
+          setLoiLuc(Date.now());
           setBaoXongLuc(truoc);
           setLoaiBao(truocLoai);
           setHanLay(truocHan);
@@ -580,6 +586,7 @@ export function SelectionProvider({
       allowDownload,
       slug,
       failed,
+      loiLuc,
       filter,
       setFilter,
       unlocked,
@@ -665,6 +672,7 @@ export function SelectionProvider({
       toggle,
       guiGhiChu,
       failed,
+      loiLuc,
       filter,
       unlocked,
       askingCode,

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { MUI_GIO, homNayStudio, ngayVietTat, soNgayToiHan } from "@/lib/constants";
 import { useSelection } from "./Selection";
 import { ONgay } from "@/components/ONgayGio";
+import { useNutBack } from "./nutBack";
 
 /**
  * Cửa sổ hỏi NGÀY CẦN LẤY HÌNH, hiện ngay sau khi khách bấm "đã chọn xong"
@@ -41,6 +42,7 @@ const GOI_Y = [
 
 export function HoiNgayLay({ tenMuc }: { tenMuc: string }) {
   const { hoiNgay, dongHoiNgay, chotNgayLay } = useSelection();
+  useNutBack(hoiNgay, dongHoiNgay);
   const [ngay, setNgay] = useState("");
 
   const nay = useMemo(() => homNayStudio(), []);

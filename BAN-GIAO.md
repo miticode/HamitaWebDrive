@@ -664,6 +664,32 @@ trong `worker/README.md`.
   01/12: 6). Thử trên 3 dòng giả mã `ZZTHU-GHIBU` (đủ 5 phép chặn + ghi + sửa
   lại + bảng công tính đúng), đã xoá, đo lại 0 dòng.
 
+### Soát trang khách trên điện thoại (31/12, anh dặn "ưu tiên trải nghiệm khách")
+
+Soát bằng trang thử tạm (ảnh thật YEP, slug giả, lời máy chủ giả ngay trên
+trình duyệt — không ghi gì vào dữ liệu thật), khổ 375×812, 320×568, xoay
+ngang 812×375. Không mở trang bìa album khách thật (cộng lượt xem + đặt
+"xem lần đầu"). Bảy lỗi tìm thấy và đã sửa:
+1. **Nút Back của điện thoại thoát khỏi album** thay vì đóng ảnh/hộp thoại —
+   nay mỗi lớp (khung xem, hộp mã, hỏi ngày lấy, Hỏi Hamita, bảng chỉ cài
+   app) thêm một mục lịch sử, Back đóng lớp trên cùng (`nutBack.ts`). Thử:
+   hai lớp chồng → Back đóng lớp trên trước; cuộn giữ nguyên; tải lại khi
+   khung đang mở rồi Back → một lần là ra.
+2. **Thả tim trong khung xem mà lưu hỏng thì tim tự tắt, không một lời** —
+   dải đỏ trên thanh đầu bị khung che. Nay báo ngay trong khung 6 giây
+   (`loiLuc` trong Selection).
+3. **Chạm nền đen quanh ảnh là đóng khung** — trên điện thoại chạm hai lần
+   vào đó thì cú sau rơi xuống lưới, mở tấm khác. Nay chỉ chuột mới đóng.
+4. **Đang gõ lời dặn mà bấm mũi tên là chuyển tấm**, lời dặn mất.
+5. **Vuốt sang tấm khác lúc lời dặn chưa bấm Lưu thì mất trắng** — nay gửi
+   nốt lúc ô bị gỡ.
+6. **Xoay ngang thì ảnh chỉ cao 159/375px** — nay thanh trên và hàng nút đè
+   lên mép ảnh (biến thể `thap:` trong globals.css), ảnh cao trọn 375px.
+7. **Ô nhập mã luôn mở bàn phím chữ** — nay mã toàn chữ số thì mở bàn phím
+   số; tắt tự viết hoa/tự sửa chữ.
+Chưa kiểm được trên máy này: service worker/thông báo (trình duyệt dựng sẵn
+chặn), bàn phím ảo che hộp nhập mã trên iPhone, trình duyệt trong Zalo.
+
 ### Khung xem ảnh phía khách trên điện thoại (31/12)
 
 Anh tự xem trên điện thoại, báo 4 lỗi. Sửa trong `src/app/g/[slug]/PhotoGrid.tsx`:
