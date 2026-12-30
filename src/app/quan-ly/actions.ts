@@ -34,6 +34,7 @@ import {
   ghepPhong,
   kiemTenDangNhap,
   laVaiTro,
+  LOAI_NV,
   tachPhong,
 } from "@/lib/nhanVienChung";
 
@@ -269,7 +270,7 @@ export type DuLieuNhanVien = {
   tenDangNhap: string;
   soDienThoai: string;
   phongBan: string;
-  chucVu: string;
+  /* Chức vụ đã gộp vào Loại 30/12/2026 — web không đọc, không ghi cột đó nữa (LOAI_NV). */
   loaiNV: string;
   vaiTro: string;
   dangLam: boolean;
@@ -321,6 +322,7 @@ async function kiemDuLieu(
     return { loi: "Vai trò không hợp lệ." };
   }
   if (du.phongBan.length > 200) return { loi: "Phòng ban dài quá." };
+  if (!(LOAI_NV as readonly string[]).includes(du.loaiNV.trim())) return { loi: "Loại nhân viên chưa đúng." };
 
   return {
     sach: {
@@ -330,7 +332,6 @@ async function kiemDuLieu(
       soDienThoai: soDienThoai || null,
       /* Nhiều phòng thì cách nhau dấu phẩy — tachPhong bỏ trùng, bỏ khoảng thừa. */
       phongBan: ghepPhong(tachPhong(du.phongBan)),
-      chucVu: du.chucVu.trim(),
       loaiNV: du.loaiNV.trim(),
       vaiTro: du.vaiTro,
       dangLam: du.dangLam,
@@ -352,7 +353,6 @@ export async function themNhanVienAction(
     data: {
       ...s,
       phongBan: s.phongBan || null,
-      chucVu: s.chucVu || null,
       loaiNV: s.loaiNV || null,
     },
   });
@@ -377,7 +377,6 @@ const TEN_COT: Record<string, string> = {
   tenDangNhap: "tên đăng nhập",
   soDienThoai: "số điện thoại",
   phongBan: "phòng ban",
-  chucVu: "chức vụ",
   loaiNV: "loại",
   vaiTro: "vai trò",
   dangLam: "đang làm",
@@ -409,7 +408,6 @@ export async function suaNhanVienAction(
   const moi = {
     ...s,
     phongBan: s.phongBan || null,
-    chucVu: s.chucVu || null,
     loaiNV: s.loaiNV || null,
   };
 

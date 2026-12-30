@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition, type ReactNode } from "react";
-import { CHUC_VU_GOI_Y, coPhong, ghepPhong, tachPhong } from "@/lib/nhanVienChung";
+import { LOAI_NV, coPhong, ghepPhong, tachPhong } from "@/lib/nhanVienChung";
 import { useRouter } from "next/navigation";
 import {
   capMatKhauAction,
@@ -26,14 +26,12 @@ export function HangNhanVien({
   nv,
   vaoGanNhat,
   dsPhong,
-  dsChucVu,
   laChinhMinh,
   truocNutSua,
 }: {
   nv: NhanVienHang;
   vaoGanNhat: string | null;
   dsPhong: string[];
-  dsChucVu: string[];
   laChinhMinh: boolean;
   /** Công tắc "hiện trên trang giới thiệu" — trang cha dựng, hàng chỉ đặt chỗ. */
   truocNutSua?: ReactNode;
@@ -192,7 +190,6 @@ Tài khoản đăng nhập lại được ngay.`;
             <FormNhanVien
               banDau={nv}
               dsPhong={dsPhong}
-              dsChucVu={dsChucVu}
               laChinhMinh={laChinhMinh}
               onLuu={(du) => suaNhanVienAction(nv.id, du)}
               onXong={() => {
@@ -208,7 +205,7 @@ Tài khoản đăng nhập lại được ngay.`;
 }
 
 /** Nút "Thêm nhân viên" ở đầu trang — cho người mới vào làm sau khi đã rời AppSheet. */
-export function ThemNhanVien({ dsPhong, dsChucVu }: { dsPhong: string[]; dsChucVu: string[] }) {
+export function ThemNhanVien({ dsPhong }: { dsPhong: string[] }) {
   const router = useRouter();
   const [mo, setMo] = useState(false);
   return (
@@ -226,13 +223,11 @@ export function ThemNhanVien({ dsPhong, dsChucVu }: { dsPhong: string[]; dsChucV
               tenDangNhap: "",
               soDienThoai: "",
               phongBan: "",
-              chucVu: "NHÂN VIÊN",
               loaiNV: "Nhân viên",
               vaiTro: "nhan-vien",
               dangLam: true,
             }}
             dsPhong={dsPhong}
-            dsChucVu={dsChucVu}
             laChinhMinh={false}
             onLuu={themNhanVienAction}
             onXong={() => {
@@ -249,14 +244,12 @@ export function ThemNhanVien({ dsPhong, dsChucVu }: { dsPhong: string[]; dsChucV
 function FormNhanVien({
   banDau,
   dsPhong,
-  dsChucVu,
   laChinhMinh,
   onLuu,
   onXong,
 }: {
   banDau: DuLieuNhanVien;
   dsPhong: string[];
-  dsChucVu: string[];
   laChinhMinh: boolean;
   onLuu: (du: DuLieuNhanVien) => Promise<{ loi?: string }>;
   onXong: () => void;
@@ -319,22 +312,6 @@ function FormNhanVien({
       />
       <div className="grid grid-cols-2 gap-3">
         <label className={o}>
-          Chức vụ
-          {/* Gợi ý sẵn nhưng vẫn gõ tay được — cùng nếp ô Phòng ban ngay bên cạnh. */}
-          <input
-            id="nv-chuc-vu"
-            className="input"
-            list="ds-chuc-vu"
-            value={du.chucVu}
-            onChange={(e) => doi("chucVu", e.target.value)}
-          />
-          <datalist id="ds-chuc-vu">
-            {[...new Set([...dsChucVu, ...CHUC_VU_GOI_Y])].map((c) => (
-              <option key={c} value={c} />
-            ))}
-          </datalist>
-        </label>
-        <label className={o}>
           Mã nhân viên
           {/*
             Để trống được: học viên chưa có mã (anh chốt 14/11). Cấp mã chính là
@@ -349,18 +326,21 @@ function FormNhanVien({
             onChange={(e) => doi("maNV", e.target.value)}
           />
         </label>
+        {/* Ô "Chức vụ" đã gộp vào đây 30/12/2026 — xem LOAI_NV. */}
+        <label className={o}>
+          Loại
+          <select id="nv-loai" className="input" value={du.loaiNV} onChange={(e) => doi("loaiNV", e.target.value)}>
+            {LOAI_NV.map((l) => (
+              <option key={l} value={l}>{l}</option>
+            ))}
+          </select>
+        </label>
         <p className="col-span-2 -mt-1 text-xs text-fg-faint">
           Mã nhân viên là khoá ghép với bảng công, bảng lương và đầu việc. Cấp rồi thì đừng đổi.
         </p>
       </div>
-      <div className="grid grid-cols-2 gap-3">
-        <label className={o}>
-          Loại
-          <select id="nv-loai" className="input" value={du.loaiNV} onChange={(e) => doi("loaiNV", e.target.value)}>
-            <option value="Nhân viên">Nhân viên</option>
-            <option value="Cộng tác viên">Cộng tác viên</option>
-          </select>
-        </label>
+      {/* Cả hàng: chữ giải thích mỗi vai trò dài, nửa hàng thì bị cắt trên điện thoại. */}
+      <div className="grid gap-3">
         <label className={o}>
           Vai trò
           <select

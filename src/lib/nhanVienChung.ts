@@ -92,18 +92,25 @@ export function kiemTenDangNhap(ten: string): string | null {
  * gán cho phòng Tư Vấn, quản lý đổi lại được ở mục Nhân viên.
  */
 /**
- * CHỨC VỤ gợi ý sẵn khi thêm hoặc sửa nhân viên — thêm 14/11/2026.
+ * LOẠI nhân viên — ô DUY NHẤT nói người này làm với tiệm theo kiểu gì.
  *
- * Ô chức vụ vẫn là ô gõ tự do (studio có thể có chức vụ mới bất cứ lúc nào);
- * đây chỉ là danh sách gợi ý để chữ không mỗi người gõ một kiểu. Bảng hiện có
- * đúng hai chuỗi: "NHÂN VIÊN" (13 người) và "Studio" (3), giữ nguyên chữ hoa
- * thường như đang lưu để không tách một nhóm thành hai.
+ * Gộp ô "Chức vụ" vào đây 30/12/2026 (anh hỏi "loại và chức vụ khác gì nhau",
+ * rồi bảo gộp). Hai ô chép nguyên từ AppSheet và chồng nghĩa nhau: chức vụ
+ * chỉ có "NHÂN VIÊN" (trùng Loại) và "Studio" (3 người), không chỗ nào trong
+ * code đọc nó. Thứ duy nhất có nghĩa trong ô chức vụ là "Học viên" (anh thêm
+ * 14/11 để phân biệt người mới chưa có mã, thay vì đoán qua việc thiếu mã) —
+ * nay là một loại.
  *
- * "Học viên" thêm theo yêu cầu của anh 14/11: người mới vào tiệm chưa có mã
- * nhân viên, và trước đó không có cách nào phân biệt họ trong dữ liệu — chỉ
- * suy ra bằng việc thiếu mã, mà thiếu mã còn có thể vì quên điền.
+ * Cột `chucVu` trong database GIỮ NGUYÊN, không xoá: web chỉ thôi hiện và
+ * thôi ghi vào nó, nên chữ "Studio" cũ còn đó nếu sau này cần lại.
+ *
+ * Loại không quyết định quyền hay lương — quyền là Vai trò, chấm công là Mã
+ * nhân viên. Trên danh sách nó chỉ thành nhãn nhỏ cạnh tên.
  */
-export const CHUC_VU_GOI_Y = ["NHÂN VIÊN", "Studio", "Học viên"] as const;
+export const LOAI_NV = ["Nhân viên", "Cộng tác viên", "Học viên"] as const;
+
+/** Nhãn ngắn cạnh tên ở danh sách. Nhân viên chính thức thì không gắn gì. */
+export const NHAN_LOAI_NV: Record<string, string> = { "Cộng tác viên": "CTV", "Học viên": "Học viên" };
 
 export const VAI_TRO = ["quan-tri", "sale", "nhan-vien"] as const;
 export type VaiTro = (typeof VAI_TRO)[number];

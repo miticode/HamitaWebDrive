@@ -37,7 +37,7 @@ export default async function ToiPage() {
   const dong: [string, string | null][] = [
     ["Tên đăng nhập", nv.tenDangNhap],
     ["Phòng ban", nv.phongBan],
-    ["Chức vụ", nv.chucVu],
+    ["Loại", nv.loaiNV],
     ["Điện thoại", nv.soDienThoai],
     ["Vai trò", TEN_VAI_TRO[laVaiTro(nv.vaiTro) ? nv.vaiTro : "nhan-vien"]],
   ];

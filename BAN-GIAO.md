@@ -631,6 +631,12 @@ trong `worker/README.md`.
   từng phòng, phòng mới gõ ở ô dưới rồi bấm Thêm). Lưu chung cột `phongBan`,
   cách nhau dấu phẩy. Bộ lọc trang Nhân viên tách từng phòng; quyền xoá album
   dùng `coPhong()` nên "Media, Makeup" vẫn xoá được. Xem nguyên tắc 56.
+- **Gộp "Chức vụ" vào "Loại"** (anh bảo 30/12): Loại nay có Nhân viên / Cộng
+  tác viên / Học viên; ô Chức vụ gỡ khỏi form, danh sách và trang "Tài khoản
+  của tôi". Lý do: không chỗ nào trong code đọc chức vụ, chữ chỉ có "NHÂN
+  VIÊN" (trùng Loại) và "Studio" (2 quản lý + Phạm Thị Tiểu Mi). Cột `chucVu`
+  trong database **giữ nguyên**, web chỉ thôi đọc và ghi. Máy chủ giờ chặn
+  Loại lạ ngoài ba chữ trên. Ô Vai trò chiếm cả hàng để chữ không bị cắt.
 - **Soát giao diện điện thoại** (bản sao tạm các trang nhân viên + /admin, dữ
   liệu thật, người dùng giả — đã xoá): 9 trang ở 320/360/375px không tràn
   ngang, ô nhập đều 16px. Một lỗi đã sửa: trang Hàng chờ hậu kỳ lệch 6px ở

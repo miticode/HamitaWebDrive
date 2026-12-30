@@ -25,7 +25,6 @@ import type { CotBang } from "../_ui/Bang";
 export const COT_NV = {
   ten: { ten: "Tên", chinh: true },
   phongBan: { ten: "Phòng ban" },
-  chucVu: { ten: "Chức vụ" },
   dienThoai: { ten: "Điện thoại" },
   tenDangNhap: { ten: "Tên đăng nhập" },
   taiKhoan: { ten: "Tài khoản" },

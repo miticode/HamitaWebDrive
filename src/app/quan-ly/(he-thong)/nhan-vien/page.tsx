@@ -8,7 +8,7 @@ import { NutDangXuatMoiMay } from "./NutDangXuatMoiMay";
 import { Bang, Hang, O } from "../_ui/Bang";
 import { COT_NV } from "./cot";
 import { OTimTuDong } from "@/components/OTimTuDong";
-import { coPhong, tachPhong } from "@/lib/nhanVienChung";
+import { NHAN_LOAI_NV, coPhong, tachPhong } from "@/lib/nhanVienChung";
 
 export const dynamic = "force-dynamic";
 
@@ -76,9 +76,6 @@ export default async function NhanVienPage({ searchParams }: Props) {
   /* Tách từng phòng của người nhiều phòng — "Phòng Váy, Makeup" là hai chip, không phải chip thứ ba. */
   const dsPhong = tachPhong(tatCa.filter((n) => n.dangLam).map((n) => n.phongBan ?? "").join(","));
   dsPhong.sort((a, b) => a.localeCompare(b, "vi"));
-  /* Chức vụ đang dùng thật — gộp với danh mục gợi ý trong form (mục "Học viên"). */
-  const dsChucVu = [...new Set(tatCa.filter((n) => n.dangLam).map((n) => n.chucVu).filter(Boolean))] as string[];
-  dsChucVu.sort((a, b) => a.localeCompare(b, "vi"));
 
   const link = (thay: Record<string, string>) => {
     const p = new URLSearchParams({ q, phong, tt, ...thay });
@@ -102,7 +99,7 @@ export default async function NhanVienPage({ searchParams }: Props) {
         {quanTri && (
           <div className="flex flex-wrap items-center gap-2">
             <NutDangXuatMoiMay soChuaCoMatKhau={tatCa.filter((n) => n.dangLam && !n.matKhau).length} />
-            <ThemNhanVien dsPhong={dsPhong} dsChucVu={dsChucVu} />
+            <ThemNhanVien dsPhong={dsPhong} />
           </div>
         )}
       </div>
@@ -136,7 +133,6 @@ export default async function NhanVienPage({ searchParams }: Props) {
         cot={[
           COT_NV.ten,
           COT_NV.phongBan,
-          COT_NV.chucVu,
           COT_NV.dienThoai,
           ...(quanTri
             ? [COT_NV.tenDangNhap, COT_NV.taiKhoan, COT_NV.vaoGanNhat, COT_NV.trangGioiThieu, COT_NV.viec]
@@ -148,8 +144,10 @@ export default async function NhanVienPage({ searchParams }: Props) {
           <Hang key={n.id} lop={n.dangLam ? "" : "text-fg-faint"}>
                 <O cot={COT_NV.ten}>
                   <span className="font-medium">{n.ten}</span>
-                  {n.loaiNV === "Cộng tác viên" && (
-                    <span className="ml-2 rounded border border-line px-1.5 py-0.5 text-[11px] text-fg-muted">CTV</span>
+                  {n.loaiNV && NHAN_LOAI_NV[n.loaiNV] && (
+                    <span className="ml-2 rounded border border-line px-1.5 py-0.5 text-[11px] text-fg-muted">
+                      {NHAN_LOAI_NV[n.loaiNV]}
+                    </span>
                   )}
                   {n.vaiTro === "quan-tri" && (
                     <span className="ml-2 rounded border border-accent px-1.5 py-0.5 text-[11px] text-accent">Quản lý</span>
@@ -160,9 +158,6 @@ export default async function NhanVienPage({ searchParams }: Props) {
                 </O>
                 <O cot={COT_NV.phongBan} lop="whitespace-nowrap">
                   {n.phongBan}
-                </O>
-                <O cot={COT_NV.chucVu} lop="whitespace-nowrap">
-                  {n.chucVu}
                 </O>
                 <O cot={COT_NV.dienThoai} lop="whitespace-nowrap tabular-nums">
                   {n.soDienThoai ? (
@@ -182,8 +177,7 @@ export default async function NhanVienPage({ searchParams }: Props) {
                       tenDangNhap: n.tenDangNhap,
                       soDienThoai: n.soDienThoai ?? "",
                       phongBan: n.phongBan ?? "",
-                      chucVu: n.chucVu ?? "",
-                      loaiNV: n.loaiNV ?? "",
+                      loaiNV: n.loaiNV ?? "Nhân viên",
                       vaiTro: n.vaiTro,
                       dangLam: n.dangLam,
                       coMatKhau: n.matKhau !== null,
@@ -191,7 +185,6 @@ export default async function NhanVienPage({ searchParams }: Props) {
                     }}
                     vaoGanNhat={n.dangNhapLuc ? NGAY_GIO.format(n.dangNhapLuc) : null}
                     dsPhong={dsPhong}
-                    dsChucVu={dsChucVu}
                     laChinhMinh={nguoi.id === n.id}
                     truocNutSua={
                       <NutHienTrang
