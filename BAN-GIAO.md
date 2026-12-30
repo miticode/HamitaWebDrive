@@ -690,6 +690,21 @@ ngang 812×375. Không mở trang bìa album khách thật (cộng lượt xem +
 Chưa kiểm được trên máy này: service worker/thông báo (trình duyệt dựng sẵn
 chặn), bàn phím ảo che hộp nhập mã trên iPhone, trình duyệt trong Zalo.
 
+Soát tiếp cùng ngày bốn phần còn lại:
+- **Nút "Gửi link cho người thân": bấm Huỷ ở khay chia sẻ hiện "Chưa chép
+  được…"** (huỷ rơi xuống chép link, mà iPhone đã hết quyền chép) → nay huỷ
+  là thôi. Máy từ chối mở khay thì vẫn chép link. Đã thử cả ba đường.
+- **Link chia sẻ:** không còn link nào trên trang, không hàng thư mục, không
+  nút chia sẻ tiếp, không khối báo xong; thả tim thì hỏi mã. Đúng NT 63.
+- **Hỏi ngày lấy hình:** gợi ý / ô ngày / ngày gấp / Back đóng không gửi /
+  gửi đúng `hanLay` — đều đúng. Nút "Chưa biết ngày" cao 32px → 44px.
+- **Thư mục ảnh đã chỉnh:** "Cần chỉnh lại" → "Thôi, đã ok rồi" gửi đúng
+  loại. **CÒN TREO, chờ anh quyết:** câu hướng dẫn bảo khách "bấm vào tấm
+  đó rồi ghi vào ô dưới ảnh", nhưng ô ghi chỉ hiện SAU KHI THẢ TIM (lời dặn
+  gắn vào dòng chọn ảnh). Đo dữ liệu thật: 1.474 tim / 76 nhà ở thư mục ảnh
+  đã chỉnh, 598 tấm có lời dặn — khách tự mò ra được, nhưng chữ chỉ sai
+  đường. Chưa sửa vì đụng tới nghĩa của tim (đơn in tính theo tim, NT 28).
+
 ### Khung xem ảnh phía khách trên điện thoại (31/12)
 
 Anh tự xem trên điện thoại, báo 4 lỗi. Sửa trong `src/app/g/[slug]/PhotoGrid.tsx`:

@@ -144,7 +144,7 @@ export function HoiNgayLay({ tenMuc }: { tenMuc: string }) {
         <button
           type="button"
           onClick={() => chotNgayLay(null)}
-          className="mt-2 w-full py-2 text-xs text-fg-faint transition hover:text-accent"
+          className="mt-2 min-h-11 w-full text-xs text-fg-faint transition hover:text-accent"
         >
           Chưa biết ngày, để Hamita chủ động
         </button>

@@ -82,8 +82,15 @@ export function NutChiaSe({
           "đã gửi" thì khách yên tâm trong khi chưa gửi cho ai.
         */
         return;
-      } catch {
-        // Khách bấm huỷ, hoặc máy từ chối — rơi xuống chép link bên dưới.
+      } catch (e) {
+        /*
+          Khách BẤM HUỶ thì thôi, không làm gì nữa. Trước 31/12/2026 huỷ cũng
+          rơi xuống chép link — mà lúc khay đã đóng thì iPhone hết cho chép
+          (quyền chép chỉ sống ngay sau cú bấm), nên khách vừa huỷ là thấy
+          ngay dòng "Chưa chép được…" như thể web hỏng.
+          Máy từ chối mở khay (lỗi khác) thì vẫn rơi xuống chép link.
+        */
+        if (e instanceof DOMException && e.name === "AbortError") return;
       }
     }
 
