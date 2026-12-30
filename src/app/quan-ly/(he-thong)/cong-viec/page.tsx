@@ -250,6 +250,13 @@ export default async function CongViecPage({ searchParams }: Props) {
     tắc 55), nên lỗi ấy không hiện ra như lỗi — nó hiện ra như "nhân viên
     thường bỗng thấy việc cả tiệm".
   */
+  /*
+    Số trên các chip lọc đếm theo CÙNG người đang lọc — anh soát tài khoản
+    nhân viên 30/12/2026: bảng hiện 3 việc của Minh Trí mà chip ghi "Quá hạn
+    194", vì số đếm cả việc chưa giao. Đang lọc về một người thì chip nói về
+    người đó.
+  */
+  const locNguoi: Prisma.CongViecWhereInput = loc ? { nguoiPhuTrachMaNV: loc } : {};
   const where: Prisma.CongViecWhereInput = {
     matBenAppSheet: null,
     ...theoTrangThai,
@@ -285,12 +292,14 @@ export default async function CongViecPage({ searchParams }: Props) {
     prisma.congViec.count({
       where: {
         matBenAppSheet: null, trangThai: { not: "Đã làm" }, thoiHan: { lt: nay },
+        ...locNguoi,
         AND: [theoNguoi, theoNhom],
       },
     }),
     prisma.congViec.count({
       where: {
         matBenAppSheet: null, trangThai: { not: "Đã làm" }, thoiHan: nay,
+        ...locNguoi,
         AND: [theoNguoi, theoNhom],
       },
     }),
@@ -298,6 +307,7 @@ export default async function CongViecPage({ searchParams }: Props) {
       where: {
         matBenAppSheet: null, trangThai: { not: "Đã làm" },
         thoiHan: { gte: nay, lte: bayNgayNua },
+        ...locNguoi,
         AND: [theoNguoi, theoNhom],
       },
     }),
@@ -307,7 +317,7 @@ export default async function CongViecPage({ searchParams }: Props) {
       mà kèm vào thì nó chỉ nói lại chính mình.
     */
     prisma.congViec.count({
-      where: { matBenAppSheet: null, ...theoTrangThai, AND: [theoNguoi, locHauKy()] },
+      where: { matBenAppSheet: null, ...theoTrangThai, ...locNguoi, AND: [theoNguoi, locHauKy()] },
     }),
     tenTheoMaNV(),
     /*

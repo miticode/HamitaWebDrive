@@ -52,9 +52,12 @@ export function maKy(nam: number, thang: number): string {
   cảnh báo tự hết. Việc đã bị mở lại (không còn "Đã làm" trong tháng đó) cũng
   tự rơi khỏi danh sách.
 
-  Không thêm cột: lần chốt của kỳ đọc từ nhật ký `chot-ky-luong`. Kỳ chép từ
-  AppSheet không có dòng chốt nào trên web, nên mọi cảnh báo của nó còn hiện
-  tới khi quản lý chốt lại trên web.
+  Không thêm cột: lần chốt của kỳ đọc từ nhật ký `chot-ky-luong`.
+
+  CHỈ KỲ TÍNH TRÊN WEB (`bamAppSheet: null`). Anh chốt 30/12/2026: lương tháng
+  12 vẫn trả theo AppSheet, từ 01/2027 mới tính trên web. Kỳ chép từ AppSheet
+  mang cờ "đã chốt" chỉ để máy tính lương không ghi đè số tiệm đã trả — tiền
+  của kỳ đó AppSheet lo, báo "chưa nằm trong phiếu lương" là báo sai.
 */
 
 /** Kỳ lương "MM/YYYY" của một ngày "YYYY-MM-DD" nếu kỳ đó ĐÃ CHỐT, không thì null. */
@@ -62,8 +65,8 @@ export async function kyDaChotCuaNgay(ngay: string): Promise<string | null> {
   const m = /^(\d{4})-(\d{2})/.exec(ngay);
   if (!m) return null;
   const ky = maKy(Number(m[1]), Number(m[2]));
-  const k = await getPrisma().kyLuong.findFirst({ where: { maAppSheet: ky }, select: { daChot: true } });
-  return k?.daChot ? ky : null;
+  const k = await getPrisma().kyLuong.findFirst({ where: { maAppSheet: ky }, select: { daChot: true, bamAppSheet: true } });
+  return k?.daChot && !k.bamAppSheet ? ky : null;
 }
 
 export type ViecSauChot = {
@@ -131,7 +134,7 @@ export async function docViecSauChot(
 
   /* Kỳ đã mở lại thì không còn là "đã chốt" — tính lương lúc này là tự có. */
   const kyCon = new Set(
-    (await prisma.kyLuong.findMany({ where: { maAppSheet: { in: [...new Set(ung.map((u) => u.ky))] }, daChot: true }, select: { maAppSheet: true } }))
+    (await prisma.kyLuong.findMany({ where: { maAppSheet: { in: [...new Set(ung.map((u) => u.ky))] }, daChot: true, bamAppSheet: null }, select: { maAppSheet: true } }))
       .map((x) => x.maAppSheet!),
   );
   /* Việc đã bị mở lại, hay ngày hoàn thành đã đổi sang tháng khác, thì bỏ. */

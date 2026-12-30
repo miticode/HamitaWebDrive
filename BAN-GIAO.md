@@ -675,10 +675,12 @@ trong `worker/README.md`.
   quan** (mục "Chờ anh duyệt") và đầu trang **Lương** của kỳ đó (từng người,
   từng việc, tổng tiền). Mở lại kỳ → tính lại → chốt lại là cảnh báo tự hết.
   Logic ở `docViecSauChot` (`src/lib/luong.ts`).
-- ⚠ **Kỳ 12/2026 trên web đang "đã chốt"** (chép từ AppSheet 21/12 — mọi kỳ
-  chép từ AppSheet đều mang cờ chốt). 14 ngày qua có 12 việc tháng 12 được
-  tích xong trên web, 1.750.000đ — từ giờ mỗi lượt như vậy sẽ hiện cảnh báo.
-  Anh cần quyết lương tháng 12 trả theo AppSheet hay theo web.
+- Anh chốt 30/12: **lương tháng 12 trả theo AppSheet, từ 01/2027 tính trên
+  web.** Nên cảnh báo CHỈ bật với kỳ tính trên web (`bamAppSheet: null`); kỳ
+  12/2026 chép từ AppSheet (cờ chốt chỉ để chống ghi đè) không báo.
+- ⚠ Rủi ro tháng 1: nếu ai đó vẫn lập kỳ "Lương" tháng 01/2027 bên AppSheet
+  TRƯỚC khi web tính, lần đồng bộ sẽ chép nó về với cờ "đã chốt" và nút tính
+  lương trên web từ chối. Từ tháng 1 đừng lập kỳ lương bên AppSheet nữa.
 - Thử: 4 tình huống (chưa chốt lại / chốt lại / tích lại sau chốt / kỳ đã mở)
   chạy trong một giao dịch rồi HUỶ — nhật ký không xoá tay được. Đo lại: nhật
   ký 2.390 → 2.390, kỳ 12 vẫn chốt.
