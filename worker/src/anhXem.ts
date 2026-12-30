@@ -28,8 +28,15 @@ import { xinVeDrive } from "./drive";
  *
  * Sửa một bên thì phải sửa bên kia: hai đường cùng phục vụ một trang, lệch
  * nhau thì bật/tắt Worker là ảnh đổi kích thước giữa chừng.
+ *
+ * 4096 THÊM 31/12/2026 (anh duyệt): CHỈ dùng khi khách PHÓNG TO trong khung
+ * xem (`KhungAnh` ở PhotoGrid.tsx) — anh báo "zoom lên thấy mờ, vỡ", ảnh
+ * hưởng tới tiệm. Đo trên ảnh gốc 5944px/11MB: Google trả 4096×2731 nặng
+ * 655–765KB (2048 là 220–249KB) — nét gấp đôi mà vẫn nhẹ hơn gốc ~15 lần.
+ * Máy khách chỉ xin 4096 khi cạnh dài của ảnh gốc LỚN HƠN 4096 (nguyên tắc 6:
+ * xin bằng/lớn hơn gốc là Google trả nguyên file gốc).
  */
-const CO_ANH = [320, 640, 960, 1440, 2048] as const;
+const CO_ANH = [320, 640, 960, 1440, 2048, 4096] as const;
 const CO_MAC_DINH = 960;
 
 const MA_ANH = /^[a-zA-Z0-9_-]{10,}$/;

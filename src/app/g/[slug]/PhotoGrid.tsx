@@ -507,12 +507,19 @@ function ScrollTop() {
   Chạm hai lần: phóng 2,5 lần ngay chỗ chạm, chạm hai lần nữa là về.
 
   Mờ: điện thoại xem bản 1440px (nhẹ, 132KB) — phóng 2–3 lần là thiếu điểm
-  ảnh. Phóng to thì khung xin thêm bản 2048px (225KB, cỡ lớn nhất trong 5 cỡ
-  cố định, nguyên tắc 8) và đè lên khi về tới.
+  ảnh. Phóng to thì khung xin thêm một bản lớn và đè lên khi về tới:
+    - 4096px (~700KB) nếu cạnh dài ảnh gốc LỚN HƠN 4096 — anh duyệt thêm cỡ
+      này 31/12/2026 ("khách xem thấy không nét bị vỡ sẽ ảnh hưởng tới tiệm");
+    - còn lại 2048px. Xin bằng/lớn hơn gốc thì Google trả nguyên file gốc
+      nặng hàng chục MB (nguyên tắc 6), nên không xin 4096 cho ảnh nhỏ hơn.
 */
 const PHONG_TOI_DA = 4;
 const PHONG_CHAM_DOI = 2.5;
-const CO_KHI_PHONG = 2048;
+
+function coKhiPhong(photo: ClientPhoto): number {
+  const canhDai = Math.max(photo.width ?? 0, photo.height ?? 0);
+  return canhDai > 4096 ? 4096 : 2048;
+}
 
 function KhungAnh({ photo, size, go }: { photo: ClientPhoto; size: number; go: (d: number) => void }) {
   const goc = useRef<HTMLDivElement>(null);
@@ -707,7 +714,8 @@ function KhungAnh({ photo, size, go }: { photo: ClientPhoto; size: number; go: (
     };
   }, [tiLe]);
 
-  const canTo = xinTo && size < CO_KHI_PHONG;
+  const coTo = coKhiPhong(photo);
+  const canTo = xinTo && size < coTo;
 
   return (
     <div ref={goc} className="absolute inset-0 overflow-hidden" style={{ touchAction: "none" }}>
@@ -739,7 +747,7 @@ function KhungAnh({ photo, size, go }: { photo: ClientPhoto; size: number; go: (
         {canTo && (
           /* eslint-disable-next-line @next/next/no-img-element */
           <img
-            src={duongDanAnh(photo.id, CO_KHI_PHONG)}
+            src={duongDanAnh(photo.id, coTo)}
             alt=""
             aria-hidden
             draggable={false}

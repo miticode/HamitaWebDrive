@@ -117,7 +117,7 @@ khi thật sự sửa đúng chỗ đó.
 - **5.** Kích thước ảnh tính theo CẠNH DÀI, không phải chiều rộng.
 - **6.** Luôn ưu tiên bản dựng sẵn của Google, dùng tham số `=s`.
 - **7.** Không dùng `next/image`.
-- **8.** Chỉ nhận 5 cỡ ảnh cố định.
+- **8.** Chỉ nhận 6 cỡ ảnh cố định (4096 chỉ khi phóng to).
 - **9.** Trang quản lý KHÔNG gọi Drive.
 - **10.** Ảnh bìa do người dùng chọn có cờ `coverPinned`.
 - **11.** Mọi lớp CSS dùng chung phải nằm trong `@layer components`.

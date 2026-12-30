@@ -11,8 +11,11 @@ export const maxDuration = 60;
  * Anh cuoi phan lon la anh doc. Neu gioi han theo chieu rong thi anh doc
  * 2048px se cao toi 3072px — gap doi so diem anh man hinh dien thoai can,
  * tra ve mot tam anh nang gap doi ma khach khong nhin ra khac biet.
+ *
+ * PHAI KHOP `CO_ANH` trong worker/src/anhXem.ts. 4096 them 31/12/2026, chi
+ * dung khi khach phong to trong khung xem anh — xem ghi chu ben Worker.
  */
-const ALLOWED_SIZES = [320, 640, 960, 1440, 2048] as const;
+const ALLOWED_SIZES = [320, 640, 960, 1440, 2048, 4096] as const;
 const DEFAULT_SIZE = 960;
 
 function pickSize(raw: string | null): number {

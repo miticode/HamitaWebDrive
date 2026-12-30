@@ -60,8 +60,18 @@ Xin cỡ **bằng hoặc lớn hơn** ảnh gốc thì Google trả về nguyên
 **7. Không dùng `next/image`.** Vercel giới hạn số ảnh tối ưu mỗi tháng; việc
 resize đã do `/api/img` lo.
 
-**8. Chỉ nhận 5 cỡ ảnh cố định** (320/640/960/1440/2048). Cho truyền cỡ tuỳ ý
+**8. Chỉ nhận 6 cỡ ảnh cố định** (320/640/960/1440/2048/4096). Cho truyền cỡ tuỳ ý
 thì cache vỡ vụn và dễ bị lạm dụng.
+
+*4096 thêm 31/12/2026* (anh duyệt, trước đó là 5 cỡ tới 2048): CHỈ dùng khi
+khách phóng to trong khung xem ảnh — anh xem trên điện thoại thấy phóng to
+mờ, vỡ. Đo ảnh gốc 5944px/11MB: bản 4096 nặng 655–765KB, bản 2048 là
+220–249KB. Máy khách chỉ xin 4096 khi cạnh dài ảnh gốc lớn hơn 4096 (nguyên
+tắc 6). Hai danh sách cỡ phải khớp nhau: `CO_ANH` ở `worker/src/anhXem.ts` và
+`ALLOWED_SIZES` ở `src/app/api/img/[fileId]/route.ts` — và **Worker phải lên
+TRƯỚC web**: web xin `?w=4096` mà Worker cũ làm tròn về 2048 thì trình duyệt
+giữ nhầm bản 2048 dưới địa chỉ đó cả năm (`immutable`).
+Đánh đổi đã nói với anh: album tắt quyền tải thì khách vẫn xem được bản 4096.
 
 **9. Trang quản lý KHÔNG gọi Drive.**
 Ảnh bìa, số ảnh, tên thư mục con đều lưu sẵn trong database, chụp lại lúc tạo
