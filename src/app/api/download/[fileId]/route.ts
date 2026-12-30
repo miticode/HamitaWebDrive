@@ -49,8 +49,12 @@ export async function GET(
   }
 
   const tree = await loadTree(gallery.driveFolderId, gallery.treeMoc ? new Date(gallery.treeMoc) : null);
-  const thuocAlbum = tree.albums.some((a) => a.photos.some((p) => p.id === fileId));
-  if (!thuocAlbum) {
+  let anh: { name: string } | undefined;
+  for (const a of tree.albums) {
+    anh = a.photos.find((p) => p.id === fileId);
+    if (anh) break;
+  }
+  if (!anh) {
     return Response.json({ error: "Ảnh không thuộc album này." }, { status: 404 });
   }
 
@@ -78,7 +82,11 @@ export async function GET(
   */
   if (nenWorker && kyChung && !(await tinhTrangWorker()).het) {
     try {
-      const meta = await getFileMeta(fileId);
+      /*
+        Tên file lấy từ cây album vừa dùng để kiểm quyền ở trên, KHÔNG hỏi lại
+        Drive (bỏ 31/12/2026): trước đây gọi `getFileMeta` chỉ để lấy tên —
+        mỗi lượt bấm tải khách chờ thêm một chuyến Drive (đo nhẹ nhất 0,36s).
+      */
       const han = Date.now() + HAN_DUONG_DAN_MS;
       const ky = createHmac("sha256", kyChung).update(`${fileId}.${han}`).digest("hex");
 
@@ -89,7 +97,7 @@ export async function GET(
       const den = new URL(`/t/${encodeURIComponent(fileId)}`, nenWorker);
       den.searchParams.set("han", String(han));
       den.searchParams.set("ky", ky);
-      den.searchParams.set("ten", meta.name);
+      den.searchParams.set("ten", anh.name);
       return Response.redirect(den.toString(), 302);
     } catch {
       // Drive không trả lời thì rơi xuống đường cũ bên dưới, đừng bắt khách chịu.

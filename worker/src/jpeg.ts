@@ -66,28 +66,41 @@ function huongKhac1(goc: Uint8Array, dauApp1: number, dai: number): boolean {
 }
 
 /**
- * Tra ve file JPEG da bo thong tin may anh, hoac `null` neu file khong dung
- * dinh dang mong doi hoac anh can xoay — luc do nguoi goi giao nguyen ban goc.
+ * Ket qua doc PHAN DAU file (tu 31/12/2026 Worker gui anh theo dong, khong cho
+ * tai tron file tu Drive nua — xem `taiAnh` trong index.ts):
+ *   - `can-them`   : chua toi doan anh nen (SOS), doc them byte roi goi lai
+ *   - `giu-nguyen` : file khong dung dang / anh can xoay -> giao nguyen ban goc
+ *   - `xong`       : `giuLai` la cac doan dau duoc giu, `sos` la vi tri bat dau
+ *                    doan anh nen trong `goc` — tu do tro di chep thang.
  */
-export function boMetadataJpeg(goc: Uint8Array): Uint8Array | null {
-  if (goc.length < 4 || goc[0] !== 0xff || goc[1] !== 0xd8) return null;
+export type DauJpeg =
+  | { loai: "can-them" }
+  | { loai: "giu-nguyen" }
+  | { loai: "xong"; giuLai: Uint8Array[]; sos: number };
+
+/**
+ * Cung DUNG TUNG LUAT voi ban cu (boMetadataJpeg doc tron file), chi khac la
+ * cho nao ban cu "het file ma chua toi SOS -> null" thi o day tra `can-them`,
+ * vi `goc` co the moi la phan dau.
+ */
+export function tachDauJpeg(goc: Uint8Array): DauJpeg {
+  if (goc.length < 4) return { loai: "can-them" };
+  if (goc[0] !== 0xff || goc[1] !== 0xd8) return { loai: "giu-nguyen" };
 
   const giuLai: Uint8Array[] = [goc.subarray(0, 2)];
   let i = 2;
 
   while (i + 1 < goc.length) {
-    if (goc[i] !== 0xff) return null;
+    if (goc[i] !== 0xff) return { loai: "giu-nguyen" };
 
     // Chuoi 0xFF lien tiep la byte dem, dau doan that nam o byte khac 0xFF.
     let viTriMa = i + 1;
     while (goc[viTriMa] === 0xff && viTriMa + 1 < goc.length) viTriMa++;
+    if (goc[viTriMa] === 0xff) return { loai: "can-them" };
     const ma = goc[viTriMa];
 
     // Toi phan anh nen roi thi chep thang phan con lai, khong dong vao nua.
-    if (ma === SOS || ma === EOI) {
-      giuLai.push(goc.subarray(i));
-      return noiLai(giuLai);
-    }
+    if (ma === SOS || ma === EOI) return { loai: "xong", giuLai, sos: i };
 
     if (KHONG_CO_THAN(ma)) {
       i = viTriMa + 1;
@@ -95,22 +108,33 @@ export function boMetadataJpeg(goc: Uint8Array): Uint8Array | null {
     }
 
     const dauThan = viTriMa + 1;
-    if (dauThan + 1 >= goc.length) return null;
+    if (dauThan + 1 >= goc.length) return { loai: "can-them" };
 
     // Hai byte dau la do dai, tinh ca chinh hai byte do.
     const dai = (goc[dauThan] << 8) | goc[dauThan + 1];
     const het = dauThan + dai;
-    if (dai < 2 || het > goc.length) return null;
+    if (dai < 2) return { loai: "giu-nguyen" };
+    if (het > goc.length) return { loai: "can-them" };
 
-    if (ma === APP1 && huongKhac1(goc, dauThan, dai)) return null;
+    if (ma === APP1 && huongKhac1(goc, dauThan, dai)) return { loai: "giu-nguyen" };
     if (ma !== APP1 && ma !== APP13) giuLai.push(goc.subarray(i, het));
     i = het;
   }
 
-  return null;
+  return { loai: "can-them" };
 }
 
-function noiLai(phan: Uint8Array[]): Uint8Array {
+/**
+ * Tra ve file JPEG da bo thong tin may anh, hoac `null` neu file khong dung
+ * dinh dang mong doi hoac anh can xoay — luc do nguoi goi giao nguyen ban goc.
+ */
+export function boMetadataJpeg(goc: Uint8Array): Uint8Array | null {
+  const kq = tachDauJpeg(goc);
+  if (kq.loai !== "xong") return null;
+  return noiLai([...kq.giuLai, goc.subarray(kq.sos)]);
+}
+
+export function noiLai(phan: Uint8Array[]): Uint8Array {
   const tong = phan.reduce((s, p) => s + p.length, 0);
   const ra = new Uint8Array(tong);
   let v = 0;

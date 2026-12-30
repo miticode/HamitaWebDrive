@@ -685,11 +685,18 @@ Anh tự xem trên điện thoại, báo 4 lỗi. Sửa trong `src/app/g/[slug]/
   Nay nhấc tay là chốt kích thước thật (width/height/left/top) cho lớp ảnh,
   `scale` chỉ dùng lúc ngón đang cử động. Chrome máy tính không mắc lỗi này
   nên KHÔNG đo được độ nét trên máy — chỉ anh kiểm được trên iPhone.
-- **Tải ảnh lâu** — đo 31/12 tấm gốc 11MB: Vercel kiểm quyền 0,55s, Worker
-  chờ kéo TRỌN file từ Drive 1,6–2,1s rồi mới gửi byte đầu (`taiAnh` trong
-  `worker/src/index.ts` dùng `arrayBuffer()`), phần còn lại là đường truyền
-  của khách. iPhone nay hiện % trên nút tải. Cho Worker gửi theo dòng (bớt
-  ~1,5–2s) cần `wrangler deploy` — CHỜ ANH QUYẾT.
+- **Tải ảnh lâu** — đo lại kỹ 31/12 (tấm gốc 11MB): **Drive tự nó mất
+  0,84–0,95s mới gửi byte đầu** của file gốc (đo thẳng vào Drive), kéo hết
+  11MB về máy chủ chỉ thêm 0,1–0,3s. Lần đo đầu em đọc nhầm 1,6–2s là do Worker
+  chờ tải trọn file — SAI, phần lớn là Drive chuẩn bị gửi, không bớt được.
+  Đã làm: (1) Worker gửi theo dòng (bản `39c3a79f`): đọc tới đoạn SOS, gỡ
+  EXIF ở đó, chuyển thẳng phần còn lại; byte đầu 1,18–1,29s → 1,03–1,20s; ảnh
+  ra giống từng byte bản cũ (3 ảnh thật × 18 kiểu cắt mẩu, cùng sha1 qua
+  mạng thật), vẫn có Content-Length (`FixedLengthStream`) để iPhone hiện %.
+  (2) `/api/download` bỏ lượt hỏi Drive lấy tên file — tên có sẵn trong cây
+  album vừa dùng để kiểm quyền. (3) iPhone hiện % trên nút tải. Phần còn lại
+  là mạng 4G của khách tải 11MB — muốn nhanh hơn nữa chỉ có giao file nhỏ
+  hơn bản gốc, đó là quyết định của anh.
 - **Đóng khung không về chỗ tấm vừa xem** — nay vẽ thêm lưới tới tấm đó rồi
   cuộn nó vào giữa màn hình (tấm đã trong màn hình thì để yên). Thử: lướt tới
   tấm 150 rồi đóng → lưới 60 → 180 ô, tấm đó nằm giữa màn hình.

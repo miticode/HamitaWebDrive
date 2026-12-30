@@ -1,4 +1,4 @@
-import { boMetadataJpeg } from "./jpeg";
+import { noiLai, tachDauJpeg, type DauJpeg } from "./jpeg";
 import { xinVeDrive } from "./drive";
 import { xemAnh } from "./anhXem";
 
@@ -106,7 +106,7 @@ function chepLaiKemChoPhep(res: Response, req: Request, env: Env): Response {
 }
 
 /** Giao bản gốc cho khách tải về — đường dẫn phải mang chữ ký còn hạn của Vercel. */
-async function taiAnh(req: Request, env: Env): Promise<Response> {
+async function taiAnh(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   const url = new URL(req.url);
   const fileId = url.pathname.replace(/^\/t\//, "");
   const han = url.searchParams.get("han") ?? "";
@@ -139,23 +139,95 @@ async function taiAnh(req: Request, env: Env): Promise<Response> {
     return new Response("Không lấy được ảnh từ Drive.", { status: drive.status === 404 ? 404 : 502 });
   }
 
-  const goc = new Uint8Array(await drive.arrayBuffer());
   /*
-    Gỡ thông tin máy ảnh y như Vercel vẫn làm. Trả null nghĩa là file không
-    đúng dạng mong đợi hoặc là ảnh cần xoay — lúc đó giao nguyên bản gốc, thà
-    để lại thông tin máy ảnh còn hơn giao một tấm nằm ngang.
+    GỬI THEO DÒNG, KHÔNG CHỜ TRỌN FILE (anh duyệt 31/12/2026, "cho tải ảnh
+    nhanh hơn").
+
+    Bản cũ `await drive.arrayBuffer()`: kéo HẾT 11MB từ Drive về Cloudflare
+    rồi mới gửi byte đầu cho khách — đo 31/12 khách chờ 1,6–2,1 giây mới thấy
+    byte đầu. Mà thông tin máy ảnh cần gỡ chỉ nằm ở PHẦN ĐẦU file JPEG (trước
+    đoạn ảnh nén SOS, thường vài chục KB). Nên chỉ đọc tới SOS, gỡ ở đó, rồi
+    chuyển thẳng phần còn lại sang khách trong lúc Drive vẫn đang gửi.
+
+    Luật gỡ giữ nguyên (`tachDauJpeg` là ruột của `boMetadataJpeg` cũ): file
+    lạ hoặc ảnh cần xoay thì giao nguyên bản gốc, thà để lại thông tin máy ảnh
+    còn hơn giao một tấm nằm ngang.
   */
-  const sach = boMetadataJpeg(goc) ?? goc;
+  const nguon = drive.body;
+  if (!nguon) return new Response("Không lấy được ảnh từ Drive.", { status: 502 });
+  const doc = nguon.getReader();
+
+  let dau: Uint8Array = new Uint8Array(0);
+  let kq: DauJpeg = { loai: "can-them" };
+  for (;;) {
+    kq = tachDauJpeg(dau);
+    if (kq.loai !== "can-them") break;
+    // Phần đầu dài bất thường (ảnh lạ) thì thôi không gỡ, giao nguyên.
+    if (dau.length > DAU_TOI_DA) {
+      kq = { loai: "giu-nguyen" };
+      break;
+    }
+    const { done, value } = await doc.read();
+    if (done) {
+      kq = { loai: "giu-nguyen" };
+      break;
+    }
+    dau = noiLai([dau, value]);
+  }
+
+  const phanDau = kq.loai === "xong" ? noiLai([...kq.giuLai, dau.subarray(kq.sos)]) : dau;
+  const daBo = dau.length - phanDau.length;
+
+  /*
+    Giữ Content-Length để nút tải trên iPhone hiện được phần trăm. Drive có
+    báo cỡ file thì cỡ mới = cỡ gốc trừ phần vừa gỡ; `FixedLengthStream` của
+    Cloudflare gửi kèm đúng con số đó. Drive không báo (hoặc nén đường truyền,
+    con số không còn là cỡ thật) thì gửi không kèm cỡ — vẫn tải được, chỉ mất
+    phần trăm.
+  */
+  const coGoc = Number(drive.headers.get("content-length"));
+  const biNen = Boolean(drive.headers.get("content-encoding"));
+  const coMoi = Number.isFinite(coGoc) && coGoc > 0 && !biNen ? coGoc - daBo : 0;
 
   const h = new Headers({
     "Content-Type": drive.headers.get("content-type") ?? "image/jpeg",
-    "Content-Length": String(sach.length),
     "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(ten)}`,
     // Đường dẫn có chữ ký hết hạn nên KHÔNG cho ai giữ lại ngoài máy khách.
     "Cache-Control": "private, max-age=3600",
   });
-  return new Response(req.method === "HEAD" ? null : sach, { headers: h });
+
+  if (req.method === "HEAD") {
+    ctx.waitUntil(doc.cancel().catch(() => {}));
+    if (coMoi) h.set("Content-Length", String(coMoi));
+    return new Response(null, { headers: h });
+  }
+
+  const ong: { readable: ReadableStream; writable: WritableStream } = coMoi
+    ? new FixedLengthStream(coMoi)
+    : new TransformStream();
+  const ghi = ong.writable.getWriter();
+  ctx.waitUntil(
+    (async () => {
+      try {
+        await ghi.write(phanDau);
+        for (;;) {
+          const { done, value } = await doc.read();
+          if (done) break;
+          await ghi.write(value);
+        }
+        await ghi.close();
+      } catch (loi) {
+        // Drive đứt giữa chừng hoặc khách huỷ: dừng cả hai đầu, không treo.
+        await ghi.abort(loi).catch(() => {});
+        await doc.cancel().catch(() => {});
+      }
+    })(),
+  );
+  return new Response(ong.readable, { headers: h });
 }
+
+/** Đọc tối đa chừng này byte đầu để tìm chỗ bắt đầu ảnh nén; quá thì giao nguyên. */
+const DAU_TOI_DA = 4 * 1024 * 1024;
 
 /*
   Đặt tên rồi mới xuất, thay vì xuất thẳng một vật vô danh: Cloudflare chỉ cần
@@ -174,7 +246,7 @@ const worker = {
       gọi bằng `fetch` nên thiếu nó thì ngay cả câu "đường dẫn hết hạn" trình
       duyệt cũng không đưa được tới nơi, khách chỉ thấy lỗi chung chung.
     */
-    if (duong.startsWith("/t/")) return chepLaiKemChoPhep(await taiAnh(req, env), req, env);
+    if (duong.startsWith("/t/")) return chepLaiKemChoPhep(await taiAnh(req, env, ctx), req, env);
     if (duong.startsWith("/i/")) return xemAnh(req, env, ctx);
 
     /*
