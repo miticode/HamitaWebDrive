@@ -1,6 +1,6 @@
 import { getPrisma } from "./db";
 import { boDau } from "./constants";
-import { TEN_VAI_TRO, laVaiTro } from "./nhanVienChung";
+import { TEN_VAI_TRO, laVaiTro, tachPhong } from "./nhanVienChung";
 
 /**
  * Khu "Đội ngũ" trên trang giới thiệu và ảnh đại diện nhân viên — anh yêu cầu
@@ -23,9 +23,16 @@ import { TEN_VAI_TRO, laVaiTro } from "./nhanVienChung";
  */
 const THU_TU_PHONG = ["ban lanh dao", "media", "makeup", "tu van", "phong vay"];
 
+/**
+ * Người nhiều phòng ("Phòng Váy, Makeup") đứng ở phòng xếp TRƯỚC NHẤT trong số
+ * đó — một người chỉ hiện một lần trên trang, nên phải chọn một chỗ.
+ */
 function hangPhong(phongBan: string): number {
-  const i = THU_TU_PHONG.indexOf(boDau(phongBan).trim());
-  return i < 0 ? THU_TU_PHONG.length : i;
+  const hang = tachPhong(phongBan).map((p) => {
+    const i = THU_TU_PHONG.indexOf(boDau(p).trim());
+    return i < 0 ? THU_TU_PHONG.length : i;
+  });
+  return hang.length ? Math.min(...hang) : THU_TU_PHONG.length;
 }
 
 /** Cỡ tối đa của ảnh đại diện sau khi trình duyệt nén (byte). */
@@ -77,7 +84,7 @@ export async function docDoiNgu(): Promise<ThanhVien[]> {
   return ds.map((n) => ({
     id: n.id,
     ten: n.ten,
-    phongBan: n.phongBan?.trim() || TEN_VAI_TRO[laVaiTro(n.vaiTro) ? n.vaiTro : "nhan-vien"],
+    phongBan: tachPhong(n.phongBan).join(" · ") || TEN_VAI_TRO[laVaiTro(n.vaiTro) ? n.vaiTro : "nhan-vien"],
     gioiThieu: n.gioiThieu?.trim() || null,
     anhLuc: n.anh ? n.anh.capNhatLuc.getTime() : null,
   }));
@@ -182,7 +189,7 @@ export async function doiThuTuDoiNgu(nhanVienId: string, len: boolean): Promise<
     Media → Makeup → Tư vấn → Phòng váy), đẩy một người sang phòng khác thì
     ngoài trang không thấy gì đổi mà studio lại tưởng nút hỏng.
   */
-  if (boDau(ds[i].phongBan ?? "") !== boDau(ds[j].phongBan ?? "")) return {};
+  if (hangPhong(ds[i].phongBan ?? "") !== hangPhong(ds[j].phongBan ?? "")) return {};
   [ds[i], ds[j]] = [ds[j], ds[i]];
   await prisma.$transaction(ds.map((x, k) => prisma.nhanVien.update({ where: { id: x.id }, data: { thuTuHien: k } })));
   return {};

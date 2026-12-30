@@ -2876,6 +2876,15 @@ người đang cầm mật khẩu tạm chưa đổi. So phòng ban bằng `boDa
 biệt hoa thường — trong bảng nhân viên chữ mỗi nơi một kiểu. Đo 28/09: 9/15
 người xoá được (7 Media + 2 quản lý).
 
+*Từ 30/12/2026 một người có thể thuộc NHIỀU phòng* ("Phòng Váy, Makeup" —
+cùng cột `phongBan`, cách nhau dấu phẩy). Mọi phép kiểm quyền theo phòng phải
+đi qua `coPhong()` trong `nhanVienChung.ts`; so `boDau(phongBan) === "media"`
+cả chuỗi như bản cũ là người "Media, Makeup" mất quyền xoá mà không ai hay.
+Không đổi cột sang mảng: bảng công và bảng lương CHỤP chữ phòng ban theo từng
+ngày, chỗ đó chỉ cần một dòng chữ để hiện. Trang giới thiệu (nguyên tắc 54)
+xếp người nhiều phòng vào phòng đứng trước nhất trong thứ tự cố định, vì một
+người chỉ hiện một lần.
+
 **55. Danh sách nhân viên: quản lý + sale, KHÔNG cho nhân viên thường**
 (anh chốt 25/09/2026). Bảng đó có số điện thoại, ngày vào làm, phòng ban của
 cả tiệm — thông tin cá nhân của đồng nghiệp chứ không phải thứ ai cũng cần mở

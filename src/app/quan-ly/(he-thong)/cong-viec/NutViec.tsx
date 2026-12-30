@@ -147,7 +147,7 @@ export function NutViec({
             xong nhìn như nhau. Bản tông tối tự có qua `[data-sac]`.
           */
           data-sac={nguoiPhuTrachMaNV ? "nhan-su" : undefined}
-          className={`input btn-gon w-auto min-w-28 ${
+          className={`input btn-gon w-auto min-w-28 max-w-full ${
             nguoiPhuTrachMaNV
               ? "border-[var(--sac-vien)] bg-[var(--sac-nhat)] font-semibold text-[var(--sac)]"
               : ""
@@ -189,7 +189,7 @@ export function NutViec({
           title={viSao}
           aria-label="Trạng thái việc"
           onChange={(e) => chay(() => doiTrangThaiViecAction(id, e.target.value))}
-          className={`input btn-gon w-auto min-w-28 font-medium ${MAU_TRANG_THAI[tt] ?? ""}`}
+          className={`input btn-gon w-auto min-w-28 max-w-full font-medium ${MAU_TRANG_THAI[tt] ?? ""}`}
         >
           {tt === "" && <option value="">— {trangThai ?? "chưa rõ"} —</option>}
           {/*

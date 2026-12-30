@@ -316,7 +316,7 @@ export default async function HangChoHauKyPage({ searchParams }: Props) {
                 */
                 <div
                   key={h.id}
-                  className="card p-4 transition hover:border-line-strong hover:shadow-[var(--shadow-lift)]"
+                  className="card min-w-0 p-4 transition hover:border-line-strong hover:shadow-[var(--shadow-lift)]"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <Link

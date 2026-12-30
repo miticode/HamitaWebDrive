@@ -1,6 +1,6 @@
 import { isAdmin } from "@/lib/auth";
-import { boDau } from "@/lib/constants";
 import { laQuanTri, layNguoiDung } from "@/lib/phienNhanVien";
+import { coPhong } from "@/lib/nhanVienChung";
 
 /**
  * Ai MỞ ĐƯỢC trang quản lý album (/admin) và các đường API của nó.
@@ -58,5 +58,6 @@ export async function quyenXoaAlbum(): Promise<boolean> {
   const nguoi = await layNguoiDung();
   if (laQuanTri(nguoi)) return true;
   if (!nguoi || nguoi.doiMatKhau) return false;
-  return boDau(nguoi.phongBan ?? "") === "media";
+  /* Người nhiều phòng ("Media, Makeup") vẫn là người phòng Media. */
+  return coPhong(nguoi.phongBan, "media");
 }

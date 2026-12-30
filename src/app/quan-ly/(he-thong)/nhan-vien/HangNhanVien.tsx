@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition, type ReactNode } from "react";
-import { CHUC_VU_GOI_Y } from "@/lib/nhanVienChung";
+import { CHUC_VU_GOI_Y, coPhong, ghepPhong, tachPhong } from "@/lib/nhanVienChung";
 import { useRouter } from "next/navigation";
 import {
   capMatKhauAction,
@@ -312,20 +312,12 @@ function FormNhanVien({
           />
         </label>
       </div>
+      <ChonPhong
+        giaTri={du.phongBan}
+        dsPhong={dsPhong}
+        onDoi={(v) => doi("phongBan", v)}
+      />
       <div className="grid grid-cols-2 gap-3">
-        <label className={o}>
-          Phòng ban
-          <input
-            id="nv-phong"
-            className="input"
-            list="ds-phong-ban"
-            value={du.phongBan}
-            onChange={(e) => doi("phongBan", e.target.value)}
-          />
-          <datalist id="ds-phong-ban">
-            {dsPhong.map((p) => <option key={p} value={p} />)}
-          </datalist>
-        </label>
         <label className={o}>
           Chức vụ
           {/* Gợi ý sẵn nhưng vẫn gõ tay được — cùng nếp ô Phòng ban ngay bên cạnh. */}
@@ -435,5 +427,83 @@ function HopNoi({
         <div className="mt-4">{children}</div>
       </div>
     </div>
+  );
+}
+
+/**
+ * Chọn MỘT HOẶC NHIỀU phòng ban (anh yêu cầu 30/12/2026: một người có thể vừa
+ * làm phòng váy vừa làm makeup). Bấm chip để bật/tắt; phòng mới chưa ai có thì
+ * gõ vào ô bên dưới rồi bấm Thêm.
+ *
+ * Nút chứ không phải ô gõ "Váy, Makeup": gõ tay thì mỗi người một kiểu chữ,
+ * bộ lọc và quyền theo phòng (xoá album = phòng Media) so không khớp.
+ */
+function ChonPhong({
+  giaTri,
+  dsPhong,
+  onDoi,
+}: {
+  giaTri: string;
+  dsPhong: string[];
+  onDoi: (v: string) => void;
+}) {
+  const [moi, setMoi] = useState("");
+  const dangChon = tachPhong(giaTri);
+  /* Phòng đang gán cho người này mà danh sách chung chưa có (người cuối cùng của phòng đã nghỉ) vẫn phải hiện. */
+  const tatCa = tachPhong([...dsPhong, ...dangChon].join(","));
+  const bat = (p: string) =>
+    onDoi(coPhong(giaTri, p) ? ghepPhong(dangChon.filter((x) => !coPhong(x, p))) : ghepPhong([...dangChon, p]));
+  const them = () => {
+    const gon = moi.trim();
+    if (!gon) return;
+    if (!coPhong(giaTri, gon)) onDoi(ghepPhong([...dangChon, gon]));
+    setMoi("");
+  };
+
+  return (
+    <fieldset className="grid gap-1.5 text-xs text-fg-muted">
+      <legend className="mb-1">
+        Phòng ban <span className="text-fg-faint">— chọn được nhiều phòng</span>
+      </legend>
+      <div className="flex flex-wrap gap-2">
+        {tatCa.map((p) => {
+          const on = coPhong(giaTri, p);
+          return (
+            <button
+              key={p}
+              type="button"
+              aria-pressed={on}
+              onClick={() => bat(p)}
+              className={`min-h-9 rounded-full border px-3 py-1.5 text-sm transition ${
+                on
+                  ? "border-accent bg-accent-soft text-accent"
+                  : "border-line-strong text-fg-muted hover:border-fg-muted"
+              }`}
+            >
+              {on ? "✓ " : ""}
+              {p}
+            </button>
+          );
+        })}
+      </div>
+      <div className="flex gap-2">
+        <input
+          id="nv-phong-moi"
+          className="input min-w-0 flex-1"
+          placeholder="Phòng khác chưa có ở trên"
+          value={moi}
+          onChange={(e) => setMoi(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              them();
+            }
+          }}
+        />
+        <button type="button" className="btn shrink-0" onClick={them} disabled={!moi.trim()}>
+          Thêm
+        </button>
+      </div>
+    </fieldset>
   );
 }

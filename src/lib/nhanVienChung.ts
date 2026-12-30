@@ -6,6 +6,8 @@
  * Không nhập Prisma ở đây: file này chạy được ở mọi nơi, kể cả máy khách.
  */
 
+import { boDau } from "./constants";
+
 /**
  * Độ dài tối thiểu của mật khẩu nhân viên tự đặt.
  *
@@ -14,6 +16,39 @@
  * khách là vỡ bản dựng.
  */
 export const DO_DAI_TOI_THIEU = 8;
+
+/**
+ * MỘT NGƯỜI NHIỀU PHÒNG BAN (anh yêu cầu 30/12/2026: "vừa làm phòng váy vừa
+ * làm makeup").
+ *
+ * Vẫn là cột chữ `phongBan` cũ, các phòng cách nhau bằng dấu phẩy
+ * ("Phòng Váy, Makeup"), chứ không đổi sang mảng: bảng công và bảng lương
+ * CHỤP phòng ban theo từng ngày (bảng tháng 3 phải ghi đúng phòng hồi tháng 3),
+ * chỗ đó chỉ cần một dòng chữ để hiện, đổi kiểu là phải chuyển cả hai bảng.
+ *
+ * Bù lại, chỗ nào RA QUYẾT ĐỊNH theo phòng ban (xoá album = phòng Media) phải
+ * đi qua `coPhong()` — so `boDau(phongBan) === "media"` cả chuỗi như trước là
+ * người "Media, Makeup" mất quyền mà không ai hay.
+ */
+export function tachPhong(s: string | null | undefined): string[] {
+  const ra: string[] = [];
+  for (const p of String(s ?? "").split(/[,;]/)) {
+    const gon = p.trim().replace(/\s+/g, " ");
+    if (gon && !ra.some((x) => boDau(x) === boDau(gon))) ra.push(gon);
+  }
+  return ra;
+}
+
+/** Danh sách phòng → chữ lưu vào cột. Rỗng thì chuỗi rỗng. */
+export function ghepPhong(ds: readonly string[]): string {
+  return tachPhong(ds.join(",")).join(", ");
+}
+
+/** Người có thuộc phòng này không — so không dấu, không phân biệt hoa thường. */
+export function coPhong(phongBan: string | null | undefined, phong: string): boolean {
+  const can = boDau(phong).trim();
+  return tachPhong(phongBan).some((p) => boDau(p) === can);
+}
 
 /**
  * "+84 912 345 678", "0912.345.678", "84912345678" → "0912345678".

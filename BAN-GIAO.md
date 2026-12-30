@@ -625,6 +625,27 @@ trong `worker/README.md`.
 - **Còn treo:** "tổng giờ thiếu" vẫn cộng cả ngày "Nghỉ làm" của AppSheet
   (7 dòng × 8 giờ tháng 12) — lỗi có từ trước, chưa sửa vì anh chưa yêu cầu.
 
+### Một người nhiều phòng ban + soát trước ngày Media dùng web (30/12)
+
+- **Nhiều phòng ban:** form sửa nhân viên thành các nút chọn (bấm bật/tắt
+  từng phòng, phòng mới gõ ở ô dưới rồi bấm Thêm). Lưu chung cột `phongBan`,
+  cách nhau dấu phẩy. Bộ lọc trang Nhân viên tách từng phòng; quyền xoá album
+  dùng `coPhong()` nên "Media, Makeup" vẫn xoá được. Xem nguyên tắc 56.
+- **Soát giao diện điện thoại** (bản sao tạm các trang nhân viên + /admin, dữ
+  liệu thật, người dùng giả — đã xoá): 9 trang ở 320/360/375px không tràn
+  ngang, ô nhập đều 16px. Một lỗi đã sửa: trang Hàng chờ hậu kỳ lệch 6px ở
+  320px vì ô chọn người dài theo tên dài nhất (`max-w-full` + `min-w-0`).
+- **Còn treo, anh cần quyết:**
+  - **Quên bấm ra ca thì web KHÔNG có đường ghi bù.** Chỉ `vaoCa`/`raCa` ghi
+    được bảng ChamCong; chữ nhắc "báo quản lý để ghi bù" hiện chưa có nút nào
+    cho quản lý bấm. Đo 01/11–29/12: 47/106 lượt chấm web không có giờ ra, 37
+    lượt trong đó được AppSheet đỡ cùng ngày. Bỏ AppSheet là mất lưới đó.
+  - **Nguyễn Tấn Đạt (Media) chưa có mã nhân viên** → không chấm công được
+    trên web (tháng 12 cũng 0 lượt ở cả hai bên). Nhận việc thì vẫn được (khoá
+    theo tên đăng nhập).
+  - Trang /admin trên điện thoại: album đầu tiên nằm dưới ~1,5 màn hình bộ lọc
+    (tháng + chip mã). Dùng được, chỉ dài.
+
 ### Vì sao album "tải nhiều" — đo 29/12
 
 - **Phần lớn là lệch phép tính**: thẻ album chia lượt tải cho số ảnh CÒN trên

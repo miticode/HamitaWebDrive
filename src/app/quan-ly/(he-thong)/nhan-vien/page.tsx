@@ -8,6 +8,7 @@ import { NutDangXuatMoiMay } from "./NutDangXuatMoiMay";
 import { Bang, Hang, O } from "../_ui/Bang";
 import { COT_NV } from "./cot";
 import { OTimTuDong } from "@/components/OTimTuDong";
+import { coPhong, tachPhong } from "@/lib/nhanVienChung";
 
 export const dynamic = "force-dynamic";
 
@@ -51,7 +52,8 @@ export default async function NhanVienPage({ searchParams }: Props) {
   const ds = tatCa.filter(
     (n) =>
       (tt === "tat-ca" || (tt === "da-nghi" ? !n.dangLam : n.dangLam)) &&
-      (!phong || n.phongBan === phong) &&
+      /* Người nhiều phòng hiện ở MỌI phòng của họ. */
+      (!phong || coPhong(n.phongBan, phong)) &&
       (!tim ||
         boDauThuong(n.ten).includes(tim) ||
         (n.soDienThoai ?? "").includes(tim)),
@@ -71,7 +73,8 @@ export default async function NhanVienPage({ searchParams }: Props) {
     )
     .map((n) => n.id);
 
-  const dsPhong = [...new Set(tatCa.filter((n) => n.dangLam).map((n) => n.phongBan).filter(Boolean))] as string[];
+  /* Tách từng phòng của người nhiều phòng — "Phòng Váy, Makeup" là hai chip, không phải chip thứ ba. */
+  const dsPhong = tachPhong(tatCa.filter((n) => n.dangLam).map((n) => n.phongBan ?? "").join(","));
   dsPhong.sort((a, b) => a.localeCompare(b, "vi"));
   /* Chức vụ đang dùng thật — gộp với danh mục gợi ý trong form (mục "Học viên"). */
   const dsChucVu = [...new Set(tatCa.filter((n) => n.dangLam).map((n) => n.chucVu).filter(Boolean))] as string[];

@@ -31,8 +31,10 @@ import { quyenAlbumNguyHiem } from "@/lib/quyenAlbum";
 import {
   chuanSoDienThoai,
   chuanTenDangNhap,
+  ghepPhong,
   kiemTenDangNhap,
   laVaiTro,
+  tachPhong,
 } from "@/lib/nhanVienChung";
 
 export type KetQua = { loi?: string; ok?: string };
@@ -318,6 +320,7 @@ async function kiemDuLieu(
   if (!laVaiTro(du.vaiTro)) {
     return { loi: "Vai trò không hợp lệ." };
   }
+  if (du.phongBan.length > 200) return { loi: "Phòng ban dài quá." };
 
   return {
     sach: {
@@ -325,7 +328,8 @@ async function kiemDuLieu(
       maNV: maNV || null,
       tenDangNhap,
       soDienThoai: soDienThoai || null,
-      phongBan: du.phongBan.trim(),
+      /* Nhiều phòng thì cách nhau dấu phẩy — tachPhong bỏ trùng, bỏ khoảng thừa. */
+      phongBan: ghepPhong(tachPhong(du.phongBan)),
       chucVu: du.chucVu.trim(),
       loaiNV: du.loaiNV.trim(),
       vaiTro: du.vaiTro,
