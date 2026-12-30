@@ -673,9 +673,12 @@ Anh tự xem trên điện thoại, báo 4 lỗi. Sửa trong `src/app/g/[slug]/
   phóng, chạm hai lần 2,5× / thu về. Chỉ vuốt chuyển tấm khi ảnh vừa khung,
   một ngón suốt cú chạm, ngang > 1,5 lần dọc. Thử 7 cử chỉ bằng chạm giả.
 - **Phóng to bị mờ** — điện thoại xem bản 1440px (132KB) của ảnh gốc
-  ~5944px. Phóng to nay xin thêm bản 2048px (225KB) — cỡ lớn nhất trong 5 cỡ
-  cố định. Vẫn chưa bằng gốc: muốn nét ở 3–4× phải thêm một cỡ lớn hơn ở cả
-  Worker lẫn `/api/img` (đổi nguyên tắc 8) — CHỜ ANH QUYẾT.
+  ~5944px. Phóng to nay xin thêm bản lớn: **4096px** (655–785KB) khi cạnh
+  dài ảnh gốc > 4096, còn lại 2048px. Anh duyệt thêm cỡ 4096 (nguyên tắc 8
+  nay là 6 cỡ). Worker lên 31/12 (bản `c39afbd6`, kèm commit dọn lint 24/11
+  chưa từng deploy — chỉ đặt tên vật xuất) TRƯỚC web. Ngay sau deploy
+  Cloudflare chạy lẫn hai bản ~30 giây (một lượt `?w=4096` ra bản 2048, đã bị
+  giữ ở cache Cloudflare vài giây rồi tự thay); sau đó 3 tấm × 3 lần đều đúng.
 - **Tải ảnh lâu** — đo 31/12 tấm gốc 11MB: Vercel kiểm quyền 0,55s, Worker
   chờ kéo TRỌN file từ Drive 1,6–2,1s rồi mới gửi byte đầu (`taiAnh` trong
   `worker/src/index.ts` dùng `arrayBuffer()`), phần còn lại là đường truyền
