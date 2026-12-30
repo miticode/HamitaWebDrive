@@ -679,6 +679,12 @@ Anh tự xem trên điện thoại, báo 4 lỗi. Sửa trong `src/app/g/[slug]/
   chưa từng deploy — chỉ đặt tên vật xuất) TRƯỚC web. Ngay sau deploy
   Cloudflare chạy lẫn hai bản ~30 giây (một lượt `?w=4096` ra bản 2048, đã bị
   giữ ở cache Cloudflare vài giây rồi tự thay); sau đó 3 tấm × 3 lần đều đúng.
+  **Vẫn mờ sau khi có 4096** (anh chụp màn hình iPhone 31/12): lỗi do khung
+  phóng bằng `transform: scale` + `will-change` — Safari vẽ ảnh một lần ở cỡ
+  màn hình rồi kéo giãn bức đã vẽ, nguồn 4096 cũng bị thu về ~1125px trước.
+  Nay nhấc tay là chốt kích thước thật (width/height/left/top) cho lớp ảnh,
+  `scale` chỉ dùng lúc ngón đang cử động. Chrome máy tính không mắc lỗi này
+  nên KHÔNG đo được độ nét trên máy — chỉ anh kiểm được trên iPhone.
 - **Tải ảnh lâu** — đo 31/12 tấm gốc 11MB: Vercel kiểm quyền 0,55s, Worker
   chờ kéo TRỌN file từ Drive 1,6–2,1s rồi mới gửi byte đầu (`taiAnh` trong
   `worker/src/index.ts` dùng `arrayBuffer()`), phần còn lại là đường truyền

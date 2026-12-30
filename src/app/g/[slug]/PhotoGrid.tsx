@@ -539,6 +539,22 @@ function KhungAnh({ photo, size, go }: { photo: ClientPhoto; size: number; go: (
     if (!el) return;
     /* Vị trí hiện tại của ảnh: cỡ phóng và độ dời so với giữa khung. */
     const st = { s: 1, x: 0, y: 0 };
+    /*
+      Vị trí đã CHỐT vào kích thước thật của lớp ảnh (xem `chot`).
+
+      VÌ SAO PHẢI CHỐT (anh báo 31/12: tải bản 4096 về rồi mà phóng to vẫn
+      mờ): `transform: scale()` không vẽ lại ảnh — trình duyệt vẽ lớp ảnh MỘT
+      lần ở cỡ vừa màn hình (~1125 điểm ảnh ngang trên iPhone) rồi kéo giãn
+      chính bức đã vẽ đó. Safari còn giải mã ảnh lớn theo cỡ được vẽ, nên bản
+      4096 cũng bị thu về ~1125 trước khi bị giãn. Nguồn nét mấy cũng mờ.
+
+      Nên chỉ dùng `scale` LÚC NGÓN TAY ĐANG CỬ ĐỘNG (cho mượt); nhấc tay là
+      đặt thẳng width/height/left/top của lớp ảnh theo cỡ đang xem, bỏ
+      transform — trình duyệt vẽ lại ảnh ở đúng cỡ, hết mờ. Cử động kế tiếp
+      dùng transform TƯƠNG ĐỐI so với vị trí đã chốt, nên không giật.
+    */
+    const c = { s: 1, x: 0, y: 0 };
+    let hen: ReturnType<typeof setTimeout> | undefined;
     type CheDo = "khong" | "vuot" | "keo" | "chum";
     let cheDo: CheDo = "khong";
     let haiNgon = false;
@@ -566,15 +582,48 @@ function KhungAnh({ photo, size, go }: { photo: ClientPhoto; size: number; go: (
       const by = Math.max(0, (ah * s - h) / 2);
       return { x: Math.max(-bx, Math.min(bx, x)), y: Math.max(-by, Math.min(by, y)) };
     };
+    const chot = () => {
+      clearTimeout(hen);
+      hen = undefined;
+      const l = lop.current;
+      if (!l) return;
+      l.style.transition = "none";
+      l.style.transform = "";
+      if (st.s === 1 && st.x === 0 && st.y === 0) {
+        l.style.width = l.style.height = l.style.left = l.style.top = "";
+      } else {
+        const { w, h } = khung();
+        l.style.width = `${w * st.s}px`;
+        l.style.height = `${h * st.s}px`;
+        l.style.left = `${(w - w * st.s) / 2 + st.x}px`;
+        l.style.top = `${(h - h * st.s) / 2 + st.y}px`;
+      }
+      c.s = st.s;
+      c.x = st.x;
+      c.y = st.y;
+    };
+    /* muot = nhả tay: trượt êm tới chỗ, rồi chốt vào kích thước thật. */
     const ve = (muot: boolean) => {
       const l = lop.current;
       if (!l) return;
+      const k = st.s / c.s;
+      const tx = st.x - c.x;
+      const ty = st.y - c.y;
       l.style.transition = muot ? "transform 220ms ease-out" : "none";
-      l.style.transform =
-        st.s === 1 && st.x === 0 && st.y === 0 ? "" : `translate3d(${st.x}px, ${st.y}px, 0) scale(${st.s})`;
+      l.style.transform = k === 1 && tx === 0 && ty === 0 ? "" : `translate3d(${tx}px, ${ty}px, 0) scale(${k})`;
+      clearTimeout(hen);
+      if (muot) hen = setTimeout(chot, 240);
       const to = st.s > 1.05;
       setPhongTo(to);
       if (to) setXinTo(true);
+    };
+    /* Xoay máy: khung đổi cỡ, số đã chốt theo khung cũ — đưa về vừa khung. */
+    const doiCo = () => {
+      st.s = 1;
+      st.x = 0;
+      st.y = 0;
+      chot();
+      setPhongTo(false);
     };
     const mocMoi = (t: Touch) => {
       bd = { x: t.clientX, y: t.clientY, t: Date.now() };
@@ -583,6 +632,8 @@ function KhungAnh({ photo, size, go }: { photo: ClientPhoto; size: number; go: (
     };
 
     const batDau = (e: TouchEvent) => {
+      /* Ngón mới đặt xuống giữa lúc ảnh đang trượt về chỗ: chốt ngay cho khớp. */
+      if (hen) chot();
       if (e.touches.length >= 2) {
         e.preventDefault();
         haiNgon = true;
@@ -705,7 +756,10 @@ function KhungAnh({ photo, size, go }: { photo: ClientPhoto; size: number; go: (
     el.addEventListener("touchend", xong, tuyChon);
     el.addEventListener("touchcancel", xong, tuyChon);
     el.addEventListener("gesturestart", chanCuChi, tuyChon);
+    window.addEventListener("resize", doiCo);
     return () => {
+      clearTimeout(hen);
+      window.removeEventListener("resize", doiCo);
       el.removeEventListener("touchstart", batDau);
       el.removeEventListener("touchmove", di);
       el.removeEventListener("touchend", xong);
@@ -719,7 +773,7 @@ function KhungAnh({ photo, size, go }: { photo: ClientPhoto; size: number; go: (
 
   return (
     <div ref={goc} className="absolute inset-0 overflow-hidden" style={{ touchAction: "none" }}>
-      <div ref={lop} className="absolute inset-0 will-change-transform">
+      <div ref={lop} className="absolute inset-0">
         {/* Ảnh nhỏ của lưới đã nằm sẵn trong bộ nhớ trình duyệt — hiện tức khắc
             làm nền tạm, khách không phải nhìn màn hình đen. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -729,8 +783,8 @@ function KhungAnh({ photo, size, go }: { photo: ClientPhoto; size: number; go: (
           aria-hidden
           draggable={false}
           onClick={(e) => e.stopPropagation()}
-          className={`absolute inset-0 size-full object-contain blur-[6px] transition-opacity duration-300 ${
-            ready ? "opacity-0" : "opacity-100"
+          className={`absolute inset-0 size-full object-contain blur-[6px] transition-[opacity,visibility] duration-300 ${
+            ready ? "invisible opacity-0" : "opacity-100"
           }`}
         />
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -740,9 +794,9 @@ function KhungAnh({ photo, size, go }: { photo: ClientPhoto; size: number; go: (
           draggable={false}
           onLoad={() => setReady(true)}
           onClick={(e) => e.stopPropagation()}
-          className={`absolute inset-0 size-full object-contain transition-opacity duration-200 ${
+          className={`absolute inset-0 size-full object-contain transition-[opacity,visibility] duration-200 ${
             ready ? "opacity-100" : "opacity-0"
-          }`}
+          } ${canTo && toOk ? "invisible" : ""}`}
         />
         {canTo && (
           /* eslint-disable-next-line @next/next/no-img-element */
