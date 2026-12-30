@@ -34,6 +34,116 @@ export function maKy(nam: number, thang: number): string {
   return `${String(thang).padStart(2, "0")}/${nam}`;
 }
 
+/*
+  VIỆC TÍCH XONG VÀO KỲ LƯƠNG ĐÃ CHỐT — anh chọn 30/12/2026 ("2": giữ cách
+  tính, chỉ cảnh báo rõ).
+
+  Lỗ: tiền công việc có mặt tính theo NGÀY BUỔI CHỤP (actionsViec.ts, anh chốt
+  21/12). Khách chụp trước, lập hợp đồng sau — đo 2026: 55/1.110 hợp đồng có
+  buổi chụp trước ngày lập, trễ trung vị 3 ngày, lâu nhất 33 — thì việc được
+  tích "Đã làm" khi kỳ của ngày chụp có thể đã chốt. Tiền rơi vào kỳ đã chốt:
+  phiếu đã chốt không có nó, kỳ sau cũng không cộng, và trước bản này web im
+  lặng.
+
+  Cách làm: lúc tích, nếu kỳ đã chốt thì ghi một dòng nhật ký
+  `viec-vao-ky-da-chot` (kèm kỳ, người làm, tiền). Trang Lương của kỳ đó và
+  Tổng quan của quản lý đọc lại các dòng ấy. Dòng nào ghi TRƯỚC lần chốt gần
+  nhất của kỳ thì coi là đã xử lý — quản lý mở lại kỳ, tính lại, chốt lại là
+  cảnh báo tự hết. Việc đã bị mở lại (không còn "Đã làm" trong tháng đó) cũng
+  tự rơi khỏi danh sách.
+
+  Không thêm cột: lần chốt của kỳ đọc từ nhật ký `chot-ky-luong`. Kỳ chép từ
+  AppSheet không có dòng chốt nào trên web, nên mọi cảnh báo của nó còn hiện
+  tới khi quản lý chốt lại trên web.
+*/
+
+/** Kỳ lương "MM/YYYY" của một ngày "YYYY-MM-DD" nếu kỳ đó ĐÃ CHỐT, không thì null. */
+export async function kyDaChotCuaNgay(ngay: string): Promise<string | null> {
+  const m = /^(\d{4})-(\d{2})/.exec(ngay);
+  if (!m) return null;
+  const ky = maKy(Number(m[1]), Number(m[2]));
+  const k = await getPrisma().kyLuong.findFirst({ where: { maAppSheet: ky }, select: { daChot: true } });
+  return k?.daChot ? ky : null;
+}
+
+export type ViecSauChot = {
+  viecId: string;
+  ky: string;
+  maNV: string | null;
+  viec: string;
+  ngay: string;
+  tien: number;
+  luc: Date;
+};
+
+/**
+ * Việc tích xong vào kỳ đã chốt mà CHƯA được tính lại. Không truyền kỳ thì
+ * lấy mọi kỳ (cho Tổng quan). Một việc tích nhiều lần chỉ tính lần mới nhất.
+ */
+export async function docViecSauChot(
+  ky?: string,
+  /* Nhận client từ ngoài để kịch bản thử chạy trong một giao dịch rồi huỷ — nhật ký không được xoá tay. */
+  prisma: Pick<ReturnType<typeof getPrisma>, "nhatKy" | "kyLuong" | "congViec"> = getPrisma(),
+): Promise<ViecSauChot[]> {
+  const nk = await prisma.nhatKy.findMany({
+    where: { hanhDong: "viec-vao-ky-da-chot", ...(ky ? { chiTiet: { path: ["ky"], equals: ky } } : {}) },
+    select: { luc: true, doiTuongId: true, chiTiet: true },
+    orderBy: { luc: "desc" },
+    take: 500,
+  });
+  if (!nk.length) return [];
+
+  /* "12/2026" và "1/2027" (dòng chốt ghi tháng không đệm số 0) → "01/2027". */
+  const chuan = (s: unknown) => {
+    const m = /^(\d{1,2})\/(\d{4})$/.exec(String(s ?? ""));
+    return m ? maKy(Number(m[2]), Number(m[1])) : "";
+  };
+  const chotGanNhat = new Map<string, Date>();
+  for (const c of await prisma.nhatKy.findMany({
+    where: { hanhDong: "chot-ky-luong" },
+    select: { luc: true, chiTiet: true },
+    orderBy: { luc: "desc" },
+  })) {
+    const k = chuan((c.chiTiet as { ky?: unknown } | null)?.ky);
+    if (k && !chotGanNhat.has(k)) chotGanNhat.set(k, c.luc);
+  }
+
+  const daThay = new Set<string>();
+  const ung: ViecSauChot[] = [];
+  for (const d of nk) {
+    const ct = (d.chiTiet ?? {}) as Record<string, unknown>;
+    const k = String(ct.ky ?? "");
+    if (!d.doiTuongId || daThay.has(d.doiTuongId)) continue;
+    daThay.add(d.doiTuongId);
+    const chot = chotGanNhat.get(k);
+    if (chot && chot >= d.luc) continue;
+    ung.push({
+      viecId: d.doiTuongId,
+      ky: k,
+      maNV: ct.maNV ? String(ct.maNV) : null,
+      viec: String(ct.viec ?? "Việc"),
+      ngay: String(ct.ngay ?? ""),
+      tien: Number(ct.tien) || 0,
+      luc: d.luc,
+    });
+  }
+  if (!ung.length) return [];
+
+  /* Kỳ đã mở lại thì không còn là "đã chốt" — tính lương lúc này là tự có. */
+  const kyCon = new Set(
+    (await prisma.kyLuong.findMany({ where: { maAppSheet: { in: [...new Set(ung.map((u) => u.ky))] }, daChot: true }, select: { maAppSheet: true } }))
+      .map((x) => x.maAppSheet!),
+  );
+  /* Việc đã bị mở lại, hay ngày hoàn thành đã đổi sang tháng khác, thì bỏ. */
+  const conXong = new Map(
+    (await prisma.congViec.findMany({
+      where: { id: { in: ung.map((u) => u.viecId) }, trangThai: "Đã làm" },
+      select: { id: true, ngayHoanThanh: true },
+    })).map((v) => [v.id, v.ngayHoanThanh ?? ""]),
+  );
+  return ung.filter((u) => kyCon.has(u.ky) && (conXong.get(u.viecId) ?? "").slice(0, 7) === u.ngay.slice(0, 7));
+}
+
 /** "2026-11" — dạng dùng để lọc cột ngày kiểu chuỗi. */
 function thangISO(nam: number, thang: number): string {
   return `${nam}-${String(thang).padStart(2, "0")}`;

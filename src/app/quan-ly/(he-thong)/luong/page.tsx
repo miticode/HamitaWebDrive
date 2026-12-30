@@ -3,7 +3,7 @@ import { getPrisma } from "@/lib/db";
 import { MUI_GIO, homNayStudio, tien } from "@/lib/constants";
 import { batBuocDangNhap, laQuanTri } from "@/lib/phienNhanVien";
 import { khoaCuaToi, tenNV, tenTheoMaNV } from "@/lib/hopDongMayChu";
-import { docDanhGiaKy, docLuongCung, maKy, tienTheoNgay } from "@/lib/luong";
+import { docDanhGiaKy, docLuongCung, docViecSauChot, maKy, tienTheoNgay } from "@/lib/luong";
 import { TienTungNgay } from "./TienTungNgay";
 import { NutChotKy, NutTinhLuong, SuaTien } from "./NutLuong";
 import { NutGhiThuongPhat, NutXoaThuongPhat, SuaLuongCung } from "./ThuongPhat";
@@ -111,7 +111,7 @@ export default async function LuongPage({ searchParams }: Props) {
   const khoaToi = khoaCuaToi(nguoi);
 
   const prisma = getPrisma();
-  const [kyLuong, dong, bangTen, tienNgay, danhGia, luongCung] = await Promise.all([
+  const [kyLuong, dong, bangTen, tienNgay, danhGia, luongCung, sauChot] = await Promise.all([
     prisma.kyLuong.findFirst({ where: { maAppSheet: ky } }),
     prisma.luongNhanVien.findMany({
       where: {
@@ -132,6 +132,8 @@ export default async function LuongPage({ searchParams }: Props) {
     /* Thưởng/phạt và lương cứng: số nhạy cảm, chỉ đọc khi là quản lý. */
     quanTri ? docDanhGiaKy(nam, thang) : [],
     quanTri ? docLuongCung() : [],
+    /* Việc tích xong SAU khi kỳ này chốt — anh chọn 30/12/2026, xem `docViecSauChot`. */
+    quanTri ? docViecSauChot(ky) : [],
   ]);
 
   const daChot = !!kyLuong?.daChot;
@@ -171,6 +173,34 @@ export default async function LuongPage({ searchParams }: Props) {
           </>
         )}
       </div>
+
+      {/*
+        Cảnh báo đứng TRƯỚC mọi con số: phiếu đã chốt bên dưới thiếu đúng số
+        tiền này, đọc phiếu trước rồi mới thấy cảnh báo là trả lương sai rồi.
+      */}
+      {sauChot.length > 0 && (
+        <div id="viec-sau-chot" className="mt-5 scroll-mt-20 rounded-md border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+          <p className="font-medium">
+            {sauChot.length} việc tích xong sau khi kỳ này chốt —{" "}
+            <span className="tabular-nums">{tien(sauChot.reduce((s, v) => s + v.tien, 0))}đ</span> chưa nằm
+            trong phiếu lương.
+          </p>
+          <ul className="mt-2 grid gap-1">
+            {sauChot.map((v) => (
+              <li key={v.viecId} className="flex flex-wrap gap-x-2 tabular-nums">
+                <span className="font-medium">{tenNV(bangTen, v.maNV) ?? "Chưa rõ người"}</span>
+                <span>· {v.viec}</span>
+                <span>· chụp {v.ngay.slice(8, 10)}/{v.ngay.slice(5, 7)}</span>
+                <span>· {tien(v.tien)}đ</span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-xs">
+            Muốn trả trong kỳ này: bấm <b>Mở lại kỳ</b> → <b>Tính lại kỳ này</b> → <b>Chốt kỳ</b>. Chốt lại
+            xong thì cảnh báo này tự hết.
+          </p>
+        </div>
+      )}
 
       {tienNgay && <TienTungNgay du={tienNgay} thang={thang} nam={nam} />}
 

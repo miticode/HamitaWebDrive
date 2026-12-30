@@ -5,7 +5,8 @@ import { getPrisma } from "@/lib/db";
 import { layNguoiDung, laQuanTri } from "@/lib/phienNhanVien";
 import { ghiNhatKy } from "@/lib/nhatKy";
 import { khoaCuaToi } from "@/lib/hopDongMayChu";
-import { MUI_GIO } from "@/lib/constants";
+import { MUI_GIO, tien } from "@/lib/constants";
+import { kyDaChotCuaNgay } from "@/lib/luong";
 import { TRANG_THAI_VIEC } from "@/lib/hopDongChung";
 import { capNhatTrangThaiBuoi } from "@/lib/trangThaiBuoi";
 import { anhTheoHopDong, laViecTheoTam } from "@/lib/soTamHauKy";
@@ -226,7 +227,7 @@ export async function doiTrangThaiViecAction(
   soTam?: number,
   /** Số tấm trong gói album, người làm gõ — CHỈ dùng khi album chưa đặt gói. */
   goiTay?: number,
-): Promise<{ loi: string } | { ok: true } | { canSoTam: CanSoTam }> {
+): Promise<{ loi: string } | { ok: true; canhBao?: string } | { canSoTam: CanSoTam }> {
   const nguoi = await nguoiDangDung();
   if (!nguoi) return { loi: "Phiên đăng nhập đã hết, anh chị đăng nhập lại giúp em." };
   if (!(TRANG_THAI_VIEC as readonly string[]).includes(trangThai)) {
@@ -448,6 +449,40 @@ export async function doiTrangThaiViecAction(
   if (buoiMoi) {
     revalidatePath("/quan-ly/lich");
     revalidatePath("/quan-ly/hop-dong", "layout");
+  }
+
+  /*
+    KỲ LƯƠNG CỦA NGÀY NÀY ĐÃ CHỐT? — anh chọn 30/12/2026: giữ cách tính theo
+    ngày buổi, chỉ cảnh báo rõ. Xem `docViecSauChot` trong luong.ts.
+
+    Ghi một dòng nhật ký riêng (không nhét vào dòng `doi-trang-thai-viec` ở
+    trên): trang Lương và Tổng quan lọc đúng loại này, khỏi phải lục hết mọi
+    lần đổi trạng thái. Tiền 0đ thì thôi — không có gì để trả mà báo.
+  */
+  if (trangThai === "Đã làm" && ngayXong) {
+    const kyChot = await kyDaChotCuaNgay(ngayXong);
+    const tienViec = (tam !== null ? tam * viec.donGia : viec.thanhTien) + (vuot ? vuot.so * DON_GIA_TAM_VUOT_GOI_AB : 0);
+    if (kyChot && tienViec > 0) {
+      await ghiNhatKy({
+        nguoi: { id: nguoi.id, ten: nguoi.ten },
+        hanhDong: "viec-vao-ky-da-chot",
+        doiTuong: "CongViec",
+        doiTuongId: id,
+        chiTiet: {
+          ky: kyChot,
+          maNV: nhanVe ?? viec.nguoiPhuTrachMaNV,
+          viec: viec.loai ?? "Việc",
+          ngay: ngayXong,
+          tien: tienViec,
+        },
+      });
+      revalidatePath("/quan-ly/luong");
+      revalidatePath("/quan-ly");
+      return {
+        ok: true,
+        canhBao: `Việc này tính vào lương tháng ${kyChot} — kỳ đó đã chốt, nên ${tien(tienViec)}đ chưa nằm trong phiếu lương. Web đã báo quản lý.`,
+      };
+    }
   }
   return { ok: true };
 }

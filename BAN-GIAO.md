@@ -664,6 +664,25 @@ trong `worker/README.md`.
   01/12: 6). Thử trên 3 dòng giả mã `ZZTHU-GHIBU` (đủ 5 phép chặn + ghi + sửa
   lại + bảng công tính đúng), đã xoá, đo lại 0 dòng.
 
+### Cảnh báo tiền công rơi vào kỳ lương đã chốt (30/12)
+
+- Bối cảnh: khách chụp trước, lập hợp đồng sau (2026: 55/1.110 hợp đồng, trễ
+  trung vị 3 ngày, lâu nhất 33). Tiền công việc có mặt tính theo NGÀY CHỤP,
+  nên tích "Đã làm" muộn có thể rơi vào kỳ đã chốt → không phiếu nào trả.
+  Anh chọn **giữ cách tính, chỉ cảnh báo** (không dồn sang kỳ đang mở).
+- Tích "Đã làm" mà kỳ của ngày đó đã chốt: người tích thấy câu báo ngay dưới ô
+  trạng thái; web ghi nhật ký `viec-vao-ky-da-chot`. Quản lý thấy ở **Tổng
+  quan** (mục "Chờ anh duyệt") và đầu trang **Lương** của kỳ đó (từng người,
+  từng việc, tổng tiền). Mở lại kỳ → tính lại → chốt lại là cảnh báo tự hết.
+  Logic ở `docViecSauChot` (`src/lib/luong.ts`).
+- ⚠ **Kỳ 12/2026 trên web đang "đã chốt"** (chép từ AppSheet 21/12 — mọi kỳ
+  chép từ AppSheet đều mang cờ chốt). 14 ngày qua có 12 việc tháng 12 được
+  tích xong trên web, 1.750.000đ — từ giờ mỗi lượt như vậy sẽ hiện cảnh báo.
+  Anh cần quyết lương tháng 12 trả theo AppSheet hay theo web.
+- Thử: 4 tình huống (chưa chốt lại / chốt lại / tích lại sau chốt / kỳ đã mở)
+  chạy trong một giao dịch rồi HUỶ — nhật ký không xoá tay được. Đo lại: nhật
+  ký 2.390 → 2.390, kỳ 12 vẫn chốt.
+
 ### Vì sao album "tải nhiều" — đo 29/12
 
 - **Phần lớn là lệch phép tính**: thẻ album chia lượt tải cho số ảnh CÒN trên

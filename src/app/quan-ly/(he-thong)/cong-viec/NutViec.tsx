@@ -59,15 +59,18 @@ export function NutViec({
   const router = useRouter();
   const [dangChay, start] = useTransition();
   const [loi, setLoi] = useState<string | null>(null);
+  /* Tích xong vào kỳ lương đã chốt (30/12/2026) — câu báo ở lại tới lần bấm sau. */
+  const [canhBao, setCanhBao] = useState<string | null>(null);
   /* Việc hậu kỳ theo tấm vừa chọn "Đã làm": máy chủ hỏi số tấm — xem `CanSoTam`. */
   const [hoiTam, setHoiTam] = useState<CanSoTam | null>(null);
   const [soTam, setSoTam] = useState("");
   /* Photoshop album mà album chưa đặt gói: người làm gõ số tấm của gói. */
   const [goiGo, setGoiGo] = useState("");
 
-  const chay = (viec: () => Promise<{ loi: string } | { ok: true } | { canSoTam: CanSoTam }>) =>
+  const chay = (viec: () => Promise<{ loi: string } | { ok: true; canhBao?: string } | { canSoTam: CanSoTam }>) =>
     start(async () => {
       setLoi(null);
+      setCanhBao(null);
       const kq = await viec();
       if ("loi" in kq) {
         setLoi(kq.loi);
@@ -80,6 +83,7 @@ export function NutViec({
         return;
       }
       setHoiTam(null);
+      if ("canhBao" in kq && kq.canhBao) setCanhBao(kq.canhBao);
       router.refresh();
     });
   const tamSo = Number(soTam);
@@ -311,6 +315,7 @@ export function NutViec({
         </div>
       )}
       {loi && <span className="text-xs text-red-700">{loi}</span>}
+      {canhBao && <span className="max-w-md text-xs font-medium text-amber-800">{canhBao}</span>}
     </div>
   );
 }

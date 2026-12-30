@@ -17,7 +17,7 @@ import { NhacViec } from "./NhacViec";
 import { NutThongBaoNV } from "./NutThongBaoNV";
 import { ViecSapToi } from "./ViecSapToi";
 import { congNgay, docNhacCuaToi } from "@/lib/nhacNhanVien";
-import { tienTheoNgay } from "@/lib/luong";
+import { docViecSauChot, tienTheoNgay } from "@/lib/luong";
 import { sacCuaDuong, mucCuaDuong } from "./_ui/sac";
 import { BieuTuong } from "./BieuTuong";
 
@@ -132,6 +132,7 @@ export default async function TongQuanPage() {
     albumChuaGhep,
     denHen,
     mauBuoi,
+    sauChot,
   ] = await Promise.all([
     nguoi.maNV ? luotHomNay(nguoi.maNV, caiDat) : Promise.resolve(null),
     prisma.congViec.count({
@@ -219,6 +220,8 @@ export default async function TongQuanPage() {
        gán màu, nên rẻ — nhưng phải dùng CHUNG bảng này với trang Lịch, không
        đặt bảng màu thứ hai, kẻo một buổi cưới hai trang hai màu. */
     docMauTheoBuoi(),
+    /* Việc tích xong vào kỳ lương đã chốt (30/12/2026) — chỉ quản lý cần biết. */
+    quanTri ? docViecSauChot() : Promise.resolve([]),
   ]);
 
   /* Chấm công: ba trạng thái, mỗi trạng thái một câu khác nhau. */
@@ -467,6 +470,19 @@ export default async function TongQuanPage() {
                 muc={chiCho > 0 ? "nhe" : "yen"}
               />
             </div>
+            {sauChot.length > 0 && (
+              /* Câu nối thẳng tới kỳ đầu tiên đang thiếu — thường chỉ có một kỳ. */
+              <p className="mt-3 text-sm font-medium text-amber-800">
+                <Link
+                  href={`/quan-ly/luong?ky=${sauChot[0].ky.slice(3)}-${sauChot[0].ky.slice(0, 2)}#viec-sau-chot`}
+                  className="underline underline-offset-2"
+                >
+                  {sauChot.length} việc tích xong vào kỳ lương đã chốt
+                </Link>{" "}
+                ({[...new Set(sauChot.map((v) => v.ky))].join(", ")}) —{" "}
+                {tien(sauChot.reduce((s, v) => s + v.tien, 0))}đ chưa nằm trong phiếu lương.
+              </p>
+            )}
             {chuaCoMatKhau > 0 && (
               <p className="mt-3 text-sm text-fg-muted">
                 <Link href="/quan-ly/nhan-vien" className="text-accent underline underline-offset-2">
