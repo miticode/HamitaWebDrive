@@ -2,8 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { ghiLenKho } from "@/lib/khoAnh";
-import { layNguoiDung } from "@/lib/phienNhanVien";
-import { docCaiDatCham, raCa, vaoCa } from "@/lib/chamCong";
+import { laQuanTri, layNguoiDung } from "@/lib/phienNhanVien";
+import { docCaiDatCham, ghiBuGioRa, raCa, vaoCa } from "@/lib/chamCong";
+import { ghiNhatKy } from "@/lib/nhatKy";
 
 /**
  * Chấm công — vào ca, ra ca. Thêm 13/11/2026 (`KE-HOACH-CRM.md` đợt 4).
@@ -90,5 +91,43 @@ export async function raCaAction(viTri: string | null): Promise<{ loi: string } 
   if ("loi" in kq) return kq;
 
   revalidatePath("/quan-ly/cham-cong");
+  return { ok: true };
+}
+
+/**
+ * Quản lý ghi bù giờ ra cho buổi nhân viên quên bấm — xem `ghiBuGioRa`.
+ *
+ * CHỈ QUẢN LÝ, và không nhận người đang cầm mật khẩu tạm (cùng luật với lập
+ * hợp đồng): giờ ra là thứ quyết định công và lương của người khác.
+ *
+ * Khác vào ca / ra ca, việc này CÓ ghi nhật ký: hiếm (vài lần một tháng), và
+ * là sửa công của người khác — đúng loại việc mà sau này cần biết ai làm.
+ */
+export async function ghiBuGioRaAction(id: string, gio: string): Promise<{ loi: string } | { ok: true }> {
+  const nguoi = await layNguoiDung();
+  if (!laQuanTri(nguoi) || !nguoi || nguoi.doiMatKhau) {
+    return { loi: "Chỉ quản lý mới ghi bù giờ ra được." };
+  }
+  const caiDat = await docCaiDatCham();
+  const kq = await ghiBuGioRa(id, gio, nguoi.ten, caiDat);
+  if ("loi" in kq) return kq;
+
+  await ghiNhatKy({
+    nguoi,
+    hanhDong: "ghi-bu-gio-ra",
+    doiTuong: "ChamCong",
+    doiTuongId: id,
+    chiTiet: {
+      maNV: kq.maNV,
+      ngay: kq.ngay,
+      gioRaCu: kq.gioRaCu?.toISOString() ?? null,
+      gioRa: kq.gioRa.toISOString(),
+      soGio: kq.soGio,
+      soNgayCong: kq.soNgayCong,
+    },
+  });
+  revalidatePath("/quan-ly/cham-cong");
+  revalidatePath("/quan-ly/luong");
+  revalidatePath("/quan-ly");
   return { ok: true };
 }

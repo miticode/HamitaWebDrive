@@ -61,6 +61,8 @@ export type HanhDong =
   /* Nhân sự — đợt 5 (13/11/2026). Chấm công CỐ Ý không ghi nhật ký: 25 người
      × 2 lần/ngày là 1.500 dòng mỗi tháng, nhật ký sẽ ngập. */
   | "gui-don-tu"
+  /** Quản lý ghi hộ giờ ra cho buổi nhân viên quên bấm (30/12/2026). Hiếm, đáng ghi. */
+  | "ghi-bu-gio-ra"
   | "duyet-don-tu"
   | "tu-choi-don-tu"
   | "tinh-luong"
@@ -223,6 +225,7 @@ export const CHU_HANH_DONG: Record<HanhDong, string> = {
   "sua-hop-dong": "Sửa hợp đồng",
   "xoa-hop-dong": "Xoá hợp đồng",
   "gui-don-tu": "Gửi đơn từ",
+  "ghi-bu-gio-ra": "Ghi bù giờ ra ca",
   "duyet-don-tu": "Duyệt đơn từ",
   "tu-choi-don-tu": "Không duyệt đơn từ",
   "tinh-luong": "Tính lương",

@@ -2,9 +2,10 @@ import Link from "next/link";
 import { MUI_GIO } from "@/lib/constants";
 import { batBuocDangNhap, laQuanTri } from "@/lib/phienNhanVien";
 import { tenNV, tenTheoMaNV } from "@/lib/hopDongMayChu";
-import { bangCongThang, docCaiDatCham, luotHomNay } from "@/lib/chamCong";
+import { bangCongThang, docCaiDatCham, luotHomNay, luotQuenRa } from "@/lib/chamCong";
 import { chuNoiCham, gioVN } from "@/lib/chamCongChung";
 import { BamCham } from "./BamCham";
+import { GhiBuGioRa } from "./GhiBuGioRa";
 import { Bang, Hang, O, type CotBang } from "../_ui/Bang";
 
 export const dynamic = "force-dynamic";
@@ -20,6 +21,14 @@ const COT = {
   thieuGio: { ten: "Thiếu giờ", phai: true },
   ngoaiTiem: { ten: "Ngoài tiệm", phai: true },
   quenRa: { ten: "Quên bấm ra", phai: true },
+} satisfies Record<string, CotBang>;
+
+/* Khối "Quên bấm ra ca" — quản lý ghi bù (30/12/2026). */
+const COT_QUEN = {
+  nhanVien: { ten: "Nhân viên", chinh: true },
+  ngay: { ten: "Ngày" },
+  gioVao: { ten: "Vào ca", phai: true },
+  ghiBu: { ten: "Giờ ra", rong: true },
 } satisfies Record<string, CotBang>;
 
 type Props = { searchParams: Promise<{ thang?: string }> };
@@ -57,11 +66,13 @@ export default async function ChamCongPage({ searchParams }: Props) {
   const thang = /^\d{4}-\d{2}$/.test(sp.thang ?? "") ? sp.thang! : thangNay();
 
   const caiDat = await docCaiDatCham();
-  const [homNay, bang, bangTen] = await Promise.all([
+  const [homNay, bang, bangTen, quenRa] = await Promise.all([
     nguoi.maNV ? luotHomNay(nguoi.maNV, caiDat) : Promise.resolve(null),
     quanTri ? bangCongThang(thang, caiDat) : Promise.resolve([]),
     quanTri ? tenTheoMaNV() : Promise.resolve(new Map<string, string>()),
+    quanTri ? luotQuenRa(thang) : Promise.resolve([]),
   ]);
+  const chuaGhi = quenRa.filter((l) => !l.gioRa).length;
 
   const daVao = !!homNay?.gioVao;
   const daRa = !!homNay?.gioRa;
@@ -254,6 +265,51 @@ export default async function ChamCongPage({ searchParams }: Props) {
             những buổi chụp ngoài. Toạ độ ở đây để biết người ta ở đâu, không
             dùng để từ chối ai chấm công.
           </p>
+        </section>
+      )}
+
+      {/*
+        QUÊN BẤM RA CA — quản lý ghi bù (anh yêu cầu 30/12/2026). Xem
+        `ghiBuGioRa` trong src/lib/chamCong.ts. Chỉ ngày đã qua, chỉ dòng web,
+        bỏ những ngày AppSheet đã có công. Lượt đã ghi bù vẫn nằm đây để sửa
+        lại nếu ghi nhầm; lượt nhân viên tự bấm ra thì không bao giờ hiện.
+      */}
+      {quanTri && (
+        <section className="mt-10" id="quen-ra">
+          <h2 className="font-display text-xl font-semibold">
+            Quên bấm ra ca{" "}
+            <span className={`tabular-nums ${chuaGhi ? "text-amber-800" : "text-fg-faint"}`}>
+              {chuaGhi}
+            </span>
+          </h2>
+          <p className="mt-1 text-sm text-fg-muted">
+            Tháng {thangSo}/{nam}. Chưa ghi giờ ra thì buổi đó tính 0 công. Ghi xong, bảng công và
+            phiếu lương tự tính lại; nhân viên hết bị nhắc.
+          </p>
+          <Bang lop="mt-4" cot={Object.values(COT_QUEN)} trong="Tháng này không ai quên bấm ra ca.">
+            {quenRa.map((l) => {
+              const ten = tenNV(bangTen, l.maNV) ?? l.maNV;
+              const ngayNgan = `${l.ngay.slice(8, 10)}/${l.ngay.slice(5, 7)}`;
+              return (
+                <Hang key={l.id}>
+                  <O cot={COT_QUEN.nhanVien}>{ten}</O>
+                  <O cot={COT_QUEN.ngay} lop="tabular-nums whitespace-nowrap">{ngayNgan}</O>
+                  <O cot={COT_QUEN.gioVao} lop="tabular-nums">{gioVN(l.gioVao, MUI_GIO)}</O>
+                  <O cot={COT_QUEN.ghiBu}>
+                    <GhiBuGioRa
+                      id={l.id}
+                      ten={ten}
+                      ngay={ngayNgan}
+                      gioVaoIso={l.gioVao.toISOString()}
+                      gioRaSan={l.gioRa ? gioVN(l.gioRa, MUI_GIO) : ""}
+                      caiDat={{ gioBatDau: caiDat.gioBatDau, gioKetThuc: caiDat.gioKetThuc, gioNghiGiuaBuoi: caiDat.gioNghiGiuaBuoi }}
+                    />
+                    {l.gioRa && l.ghiChu && <p className="mt-1 text-xs text-fg-faint">{l.ghiChu}</p>}
+                  </O>
+                </Hang>
+              );
+            })}
+          </Bang>
         </section>
       )}
     </div>

@@ -207,6 +207,136 @@ export async function raCa(
 }
 
 /**
+ * GHI BÙ GIỜ RA CA — quản lý ghi hộ buổi nhân viên quên bấm (anh yêu cầu
+ * 30/12/2026, trước ngày phòng Media bỏ AppSheet).
+ *
+ * Vì sao cần: xưa nay lượt quên bấm trên web được AppSheet đỡ — đo 01/11–29/12
+ * có 47/106 lượt web không có giờ ra, 37 lượt trong đó người ta chấm bên
+ * AppSheet cùng ngày. Bỏ AppSheet là ngày quên bấm thành 0 công, mà trước bản
+ * này chỉ `vaoCa`/`raCa` ghi được bảng công: chữ nhắc "báo quản lý để ghi bù"
+ * không có nút nào cho quản lý bấm.
+ *
+ * Ba điều phải giữ:
+ * - **Chỉ dòng web, chỉ ngày ĐÃ QUA.** Hôm nay người ta có thể còn đang làm;
+ *   dòng chép từ AppSheet thì không bao giờ sửa (nguyên tắc 68).
+ * - **Ngày đã có dòng AppSheet thì không hiện**: `motDongMoiNgay` giữ bản
+ *   AppSheet, ghi bù dòng web cũng không đổi được công của ngày đó.
+ * - **Dấu vết ở ngay trên dòng**: `ghiChu` mở đầu bằng `GHI_BU`, kèm tên người
+ *   ghi — đọc bảng công là biết giờ ra nào người đó tự bấm, giờ nào quản lý
+ *   ghi hộ. Dòng mang dấu này thì quản lý SỬA LẠI được (ghi nhầm giờ); dòng
+ *   nhân viên tự bấm ra thì không — đó là giờ thật, không ai sửa.
+ */
+export const GHI_BU = "Quản lý ghi bù giờ ra";
+
+export type LuotQuenRa = {
+  id: string;
+  maNV: string;
+  ngay: string;
+  gioVao: Date;
+  /** Có nếu quản lý đã ghi bù rồi — hiện để sửa lại khi ghi nhầm. */
+  gioRa: Date | null;
+  ghiChu: string | null;
+};
+
+/** Lượt quên bấm ra ca (và lượt đã ghi bù) trong một tháng "YYYY-MM". */
+export async function luotQuenRa(thang: string): Promise<LuotQuenRa[]> {
+  const prisma = getPrisma();
+  const homNay = homNayStudio();
+  const ds = await prisma.chamCong.findMany({
+    where: {
+      matBenAppSheet: null,
+      bamAppSheet: null,
+      ngay: { startsWith: thang, lt: homNay },
+      gioVao: { not: null },
+      NOT: { trangThai: "Nghỉ làm" },
+      OR: [{ gioRa: null }, { ghiChu: { startsWith: GHI_BU } }],
+    },
+    select: { id: true, maNV: true, ngay: true, gioVao: true, gioRa: true, ghiChu: true },
+    orderBy: [{ ngay: "desc" }, { maNV: "asc" }],
+  });
+  if (!ds.length) return [];
+
+  /* Ngày nào bên AppSheet đã có dòng của người đó thì bỏ — xem chú thích trên. */
+  const coAppSheet = new Set(
+    (
+      await prisma.chamCong.findMany({
+        where: { NOT: { bamAppSheet: null }, ngay: { in: [...new Set(ds.map((d) => d.ngay!))] } },
+        select: { maNV: true, ngay: true },
+      })
+    ).map((d) => `${(d.maNV ?? "").toLowerCase()}|${d.ngay}`),
+  );
+  return ds
+    .filter((d) => d.maNV && d.ngay && d.gioVao && !coAppSheet.has(`${d.maNV.toLowerCase()}|${d.ngay}`))
+    .map((d) => ({ id: d.id, maNV: d.maNV!, ngay: d.ngay!, gioVao: d.gioVao!, gioRa: d.gioRa, ghiChu: d.ghiChu }));
+}
+
+/**
+ * Ghi (hoặc sửa lại) giờ ra cho một lượt quên bấm. `gio` là "HH:MM" theo giờ
+ * studio, cùng ngày với giờ vào — đo 06–12/2026 chưa có ca nào ra sau nửa đêm.
+ */
+export async function ghiBuGioRa(
+  id: string,
+  gio: string,
+  nguoiGhi: string,
+  caiDat: CaiDatCham,
+): Promise<{ loi: string } | { ok: true; maNV: string; ngay: string; gioRaCu: Date | null; gioRa: Date; soGio: number; soNgayCong: number }> {
+  const m = /^(\d{2}):(\d{2})$/.exec(gio.trim());
+  if (!m || Number(m[1]) > 23 || Number(m[2]) > 59) return { loi: "Giờ ra chưa đúng (ví dụ 18:00)." };
+
+  const prisma = getPrisma();
+  const d = await prisma.chamCong.findUnique({
+    where: { id },
+    select: { maNV: true, ngay: true, gioVao: true, gioRa: true, ghiChu: true, bamAppSheet: true, matBenAppSheet: true, trangThai: true },
+  });
+  if (!d || !d.maNV || !d.ngay) return { loi: "Không tìm thấy lượt chấm này." };
+  if (d.bamAppSheet || d.matBenAppSheet) return { loi: "Lượt này chép từ AppSheet — web không sửa." };
+  if (!d.gioVao) return { loi: "Lượt này chưa có giờ vào nên không ghi giờ ra được." };
+  if (d.ngay >= homNayStudio()) return { loi: "Chỉ ghi bù cho ngày đã qua — hôm nay nhân viên tự bấm ra ca." };
+  const daGhiBu = !!d.ghiChu?.startsWith(GHI_BU);
+  if (d.gioRa && !daGhiBu) return { loi: "Nhân viên đã tự bấm ra ca rồi — giờ đó không sửa." };
+
+  /* Giờ studio là UTC+7 cố định (Việt Nam không đổi giờ mùa hè). */
+  const gioRa = new Date(`${d.ngay}T${m[1]}:${m[2]}:00+07:00`);
+  if (Number.isNaN(gioRa.getTime())) return { loi: "Giờ ra chưa đúng (ví dụ 18:00)." };
+  if (gioRa.getTime() <= d.gioVao.getTime()) {
+    return { loi: `Giờ ra phải sau giờ vào (${gioChuoi(d.gioVao)}).` };
+  }
+
+  const soGio = tinhSoGio(d.gioVao, gioRa, caiDat.gioNghiGiuaBuoi);
+  const soNgayCong = tinhNgayCong(soGio, caiDat.gioBatDau, caiDat.gioKetThuc, caiDat.gioNghiGiuaBuoi);
+  /*
+    updateMany kèm điều kiện thay cho update trơn: giữa lúc quản lý mở trang và
+    bấm ghi, chẳng may dòng đã được ai đó ghi giờ ra thì không đè lên.
+  */
+  const kq = await prisma.chamCong.updateMany({
+    where: { id, ...(daGhiBu ? { ghiChu: d.ghiChu } : { gioRa: null }) },
+    data: {
+      gioRa,
+      soGio,
+      soNgayCong,
+      ghiChu: `${GHI_BU} — ${nguoiGhi}, ${lucGhi(new Date())}`,
+    },
+  });
+  if (kq.count === 0) return { loi: "Lượt này vừa được ghi giờ ra — tải lại trang để xem." };
+  return { ok: true, maNV: d.maNV, ngay: d.ngay, gioRaCu: d.gioRa, gioRa, soGio, soNgayCong };
+}
+
+/** "30/12 22:54" theo giờ studio. */
+function lucGhi(d: Date): string {
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat("en-GB", { timeZone: MUI_GIO, day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false })
+      .formatToParts(d)
+      .map((x) => [x.type, x.value]),
+  );
+  return `${p.day}/${p.month} ${p.hour}:${p.minute}`;
+}
+
+function gioChuoi(d: Date): string {
+  const p = phutTheoGioStudio(d);
+  return `${String(Math.floor(p / 60)).padStart(2, "0")}:${String(p % 60).padStart(2, "0")}`;
+}
+
+/**
  * MỘT NGƯỜI MỘT NGÀY CHỈ ĐẾM MỘT LẦN.
  *
  * Trong lúc chạy song song (anh cho tiệm dùng thử 13/11/2026), ai chấm cả bên

@@ -642,15 +642,27 @@ trong `worker/README.md`.
   ngang, ô nhập đều 16px. Một lỗi đã sửa: trang Hàng chờ hậu kỳ lệch 6px ở
   320px vì ô chọn người dài theo tên dài nhất (`max-w-full` + `min-w-0`).
 - **Còn treo, anh cần quyết:**
-  - **Quên bấm ra ca thì web KHÔNG có đường ghi bù.** Chỉ `vaoCa`/`raCa` ghi
-    được bảng ChamCong; chữ nhắc "báo quản lý để ghi bù" hiện chưa có nút nào
-    cho quản lý bấm. Đo 01/11–29/12: 47/106 lượt chấm web không có giờ ra, 37
-    lượt trong đó được AppSheet đỡ cùng ngày. Bỏ AppSheet là mất lưới đó.
+  - ~~Quên bấm ra ca thì web không có đường ghi bù~~ — **đã làm 30/12**, xem
+    mục ngay dưới.
   - **Nguyễn Tấn Đạt (Media) chưa có mã nhân viên** → không chấm công được
     trên web (tháng 12 cũng 0 lượt ở cả hai bên). Nhận việc thì vẫn được (khoá
     theo tên đăng nhập).
   - Trang /admin trên điện thoại: album đầu tiên nằm dưới ~1,5 màn hình bộ lọc
     (tháng + chip mã). Dùng được, chỉ dài.
+
+### Quản lý ghi bù giờ ra ca (30/12)
+
+- Trang Chấm công, dưới bảng công cả tiệm: khối **"Quên bấm ra ca"** (chỉ quản
+  lý). Mỗi lượt một ô giờ + nút "Ghi giờ ra"; gõ giờ là hiện ngay số giờ và số
+  công sẽ ghi, bấm thì hỏi xác nhận. Ghi nhật ký `ghi-bu-gio-ra`, kèm dấu
+  "Quản lý ghi bù giờ ra — tên, lúc" ở cột `ghiChu` của dòng.
+- Luật: chỉ dòng web, chỉ ngày đã qua, bỏ ngày AppSheet đã có công (ghi cũng
+  vô ích vì `motDongMoiNgay` giữ bản AppSheet). Lượt đã ghi bù thì sửa lại
+  được; lượt nhân viên tự bấm ra thì không ai sửa. Ca qua nửa đêm chưa hỗ trợ
+  — đo 06–12/2026 có 0 ca như vậy.
+- Đo lúc làm: tháng 12 còn **10 lượt** cần ghi bù (29/12: 3 lượt, 15/12: 1,
+  01/12: 6). Thử trên 3 dòng giả mã `ZZTHU-GHIBU` (đủ 5 phép chặn + ghi + sửa
+  lại + bảng công tính đúng), đã xoá, đo lại 0 dòng.
 
 ### Vì sao album "tải nhiều" — đo 29/12
 
