@@ -193,14 +193,15 @@ export default async function DonTuPage({ searchParams }: Props) {
 
       {/*
         Nói rõ đơn ĐÃ DUYỆT thì người gửi không tự huỷ được — tránh việc họ đi
-        tìm nút huỷ rồi tưởng web hỏng. Đơn đã duyệt là căn cứ cho bảng công và
-        bảng lương, muốn bỏ thì quản lý chuyển trạng thái để còn dấu vết.
+        tìm nút huỷ rồi tưởng web hỏng. Bản cũ còn ghi "quản lý chuyển sang Không
+        duyệt" — nhưng `duyetDonAction` chỉ nhận đơn Đang tạo, nên câu đó sai; sửa
+        30/12/2026 cùng lúc duyệt đơn nghỉ tự ghi công (`ghiCongNgayNghi`).
       */}
       <p className="mt-2 text-xs leading-relaxed text-fg-faint">
-        Đơn đã gửi chỉ huỷ được khi còn <span className="text-fg-muted">{DON_DANG_TAO}</span>. Đơn đã
-        duyệt là căn cứ cho bảng công và bảng lương — muốn bỏ thì nhờ quản lý
-        chuyển sang <span className="text-fg-muted">{DON_KHONG_DUYET}</span>, để còn
-        dấu vết ai đổi ý lúc nào. Đơn mang trạng thái{" "}
+        Đơn đã gửi chỉ huỷ được khi còn <span className="text-fg-muted">{DON_DANG_TAO}</span>. Đơn xin
+        nghỉ được duyệt thì web tự ghi vào bảng công: nghỉ có lương 1 công, nghỉ không lương
+        0 công. Đơn đã duyệt hay <span className="text-fg-muted">{DON_KHONG_DUYET}</span> thì không
+        đổi lại được trên web. Đơn mang trạng thái{" "}
         <span className="text-fg-muted">{DON_DA_DUYET}</span> từ AppSheet thì xử bên đó.
       </p>
     </div>

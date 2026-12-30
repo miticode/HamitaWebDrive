@@ -664,6 +664,28 @@ trong `worker/README.md`.
   01/12: 6). Thử trên 3 dòng giả mã `ZZTHU-GHIBU` (đủ 5 phép chặn + ghi + sửa
   lại + bảng công tính đúng), đã xoá, đo lại 0 dòng.
 
+### Soát tài khoản nhân viên trước 01/01/2027 (30/12)
+
+Soát bằng tài khoản Lê Huỳnh Minh Trí (Media), chỉ xem, không bấm ghi.
+- **Duyệt đơn xin nghỉ nay TỰ GHI CÔNG** như AppSheet (đo 66/66 đơn đã duyệt
+  bên đó đều có dòng): hưởng lương → "Đi làm" 1 công 8 giờ 08:30–18:00; không
+  lương → "Nghỉ làm" 0 công. Cùng một giao dịch với đổi trạng thái đơn. Ngày đó
+  đã có dòng AppSheet hoặc người đó đã tự bấm vào ca thì KHÔNG đè, quản lý
+  thấy hộp thoại báo. "Nghỉ buổi chiều" không tự ghi (chỉ 2 đơn trong lịch sử,
+  đều không lương — chưa có mẫu). Ngày nghỉ đã ghi công thì nút Ra ca từ chối.
+  Logic: `ghiCongNgayNghi` (`src/lib/chamCong.ts`). Thử 5 tình huống trong giao
+  dịch rồi huỷ: 6.674 → 6.674 dòng.
+- Còn treo: đơn đã duyệt / không duyệt **không đổi lại được** trên web (câu cũ
+  ở trang Đơn từ nói được — sai, đã sửa câu). "Xin ứng lương" vẫn chưa tự vào
+  tạm ứng của phiếu lương — gõ tay.
+- **Sửa mã Lê Minh Thư** `lmt296` → `Lmt2906` (gõ thiếu số 0 lúc tạo 29/12;
+  mã thật có 69 ngày công, 72 đầu việc). Sao lưu ở `data/sao-luu/`, nhật ký
+  "Tris (theo lệnh anh Tùng)". Cả tiệm không còn mã lệch nào khác.
+- Chip lọc trang Đầu việc nay đếm theo người đang lọc (trước: bảng 3, chip 194).
+- Chưa giải quyết, chờ anh: 191 việc chưa giao đã quá hạn (166 có tiền,
+  26.255.000đ; 18 việc "Xưởng in" 2.128.000đ) — nhân viên tự nhận rồi tích là
+  tiền vào lương họ.
+
 ### Cảnh báo tiền công rơi vào kỳ lương đã chốt (30/12)
 
 - Bối cảnh: khách chụp trước, lập hợp đồng sau (2026: 55/1.110 hợp đồng, trễ

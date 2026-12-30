@@ -201,7 +201,15 @@ export function NutDuyetDon({ id }: { id: string }) {
       }
       const kq = await duyetDonAction(id, dongY, ghiChu);
       if ("loi" in kq) setLoi(kq.loi);
-      else router.refresh();
+      else {
+        /*
+          Đơn đã duyệt nhưng web KHÔNG ghi công (ngày đó người ta đã tự chấm,
+          hoặc có dòng AppSheet) — báo bằng hộp thoại vì dòng đơn sắp đổi
+          trạng thái, mất nút này, câu báo đặt ở đây sẽ biến theo.
+        */
+        if (kq.boQuaCong) alert(`Đã duyệt đơn. ${kq.boQuaCong}`);
+        router.refresh();
+      }
     });
 
   return (

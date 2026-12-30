@@ -1,4 +1,5 @@
 import { getPrisma } from "@/lib/db";
+import type { Prisma } from "@/generated/prisma/client";
 import { homNayStudio, MUI_GIO } from "@/lib/constants";
 import {
   gioChuanMotNgay,
@@ -187,9 +188,13 @@ export async function raCa(
 
   const d = await prisma.chamCong.findFirst({
     where: { maNV: { equals: maNV, mode: "insensitive" }, ngay, matBenAppSheet: null, bamAppSheet: null },
-    select: { id: true, gioVao: true },
+    select: { id: true, gioVao: true, ghiChu: true },
   });
   if (!d?.gioVao) return { loi: "Chưa bấm vào ca hôm nay nên chưa ra ca được." };
+  /* Ngày nghỉ có đơn đã duyệt — công đã ghi sẵn, bấm ra ca là đè mất (xem `ghiCongNgayNghi`). */
+  if ((d.ghiChu ?? "").startsWith(DAU_NGHI_PHEP)) {
+    return { loi: "Hôm nay anh chị có đơn nghỉ đã duyệt — công ngày nghỉ đã ghi sẵn, không cần bấm ra ca." };
+  }
 
   const luc = new Date();
   const soGio = tinhSoGio(d.gioVao, luc, caiDat.gioNghiGiuaBuoi);
@@ -322,6 +327,87 @@ export async function ghiBuGioRa(
 }
 
 /** "30/12 22:54" theo giờ studio. */
+/*
+  CÔNG CỦA NGÀY NGHỈ CÓ ĐƠN ĐÃ DUYỆT — anh yêu cầu 30/12/2026.
+
+  Soát tài khoản nhân viên trước 01/01/2027 (ngày web bắt đầu tính lương) thấy
+  nút Duyệt trên web chỉ đổi trạng thái đơn, không ghi gì vào bảng công — nghỉ
+  có lương mà bảng lương không cộng ngày đó. AppSheet thì tự ghi: đo đủ 66/66
+  đơn xin nghỉ đã duyệt từ 09/2026 đều có một dòng chấm công cùng ngày, đúng
+  một khuôn:
+
+    hưởng lương     → "Đi làm",   1 công, 8 giờ, 08:30–18:00
+    không hưởng     → "Nghỉ làm", 0 công, 0 giờ, 08:30–18:00
+    ghi chú         → "Xin nghỉ ngày: MM/DD/YYYY"
+
+  Web ghi y khuôn đó (giờ lấy từ Thông tin studio), ghi chú mở đầu bằng
+  `DAU_NGHI_PHEP` để `raCa` nhận ra mà không cho bấm đè.
+
+  KHÔNG ĐÈ GIỜ THẬT: ngày đó đã có dòng chép từ AppSheet, hay người đó đã tự
+  bấm vào ca trên web (nghỉ rồi lại đi làm), thì để nguyên và báo lại cho quản
+  lý — đè lên là xoá mất giờ làm thật.
+
+  Chỉ "Xin nghỉ". "Nghỉ buổi chiều" không tự ghi: cả lịch sử chỉ có 2 đơn,
+  đều không lương, chưa có mẫu nào cho nửa ngày có lương để làm theo — buổi
+  sáng người đó vẫn tự bấm vào/ra như thường.
+*/
+export const DAU_NGHI_PHEP = "Xin nghỉ ngày";
+
+type ChoGhiCong = Pick<ReturnType<typeof getPrisma>, "chamCong" | "nhanVien">;
+
+export async function ghiCongNgayNghi(
+  maNV: string,
+  ngay: string,
+  huongLuong: boolean,
+  nguoiDuyet: string,
+  caiDat: CaiDatCham,
+  db: ChoGhiCong = getPrisma(),
+): Promise<{ ghi: string } | { boQua: string }> {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ngay);
+  if (!m) return { boQua: "Ngày trên đơn chưa đúng nên web không ghi công." };
+  const ngayVN = `${m[3]}/${m[2]}/${m[1]}`;
+
+  const cu = await db.chamCong.findMany({
+    where: { maNV: { equals: maNV, mode: "insensitive" }, ngay, matBenAppSheet: null },
+    select: { id: true, gioVao: true, ghiChu: true, bamAppSheet: true },
+  });
+  if (cu.some((c) => c.bamAppSheet)) {
+    return { boQua: `Ngày ${ngayVN} đã có dòng chấm công chép từ AppSheet — web giữ nguyên, không ghi công nghỉ.` };
+  }
+  const tuBam = cu.find((c) => c.gioVao && !(c.ghiChu ?? "").startsWith(DAU_NGHI_PHEP));
+  if (tuBam) {
+    return { boQua: `Ngày ${ngayVN} người này đã tự bấm vào ca — web giữ nguyên giờ thật, không ghi công nghỉ.` };
+  }
+
+  const gioVao = new Date(`${ngay}T${caiDat.gioBatDau ?? "08:30"}:00+07:00`);
+  const gioRa = new Date(`${ngay}T${caiDat.gioKetThuc ?? "18:00"}:00+07:00`);
+  if (!(gioRa > gioVao)) return { boQua: "Giờ làm trong Thông tin studio chưa đúng nên web không ghi công." };
+  const nv = await db.nhanVien.findFirst({
+    where: { maNV: { equals: maNV, mode: "insensitive" } },
+    select: { phongBan: true },
+  });
+
+  /* Ghi kiểu rõ ràng: object rời không bị TypeScript soát cột thừa, gõ sai tên cột là chỉ nổ lúc chạy. */
+  const data: Prisma.ChamCongUncheckedCreateInput = {
+    maNV,
+    phongBan: nv?.phongBan ?? null,
+    ngay,
+    gioVao,
+    gioRa,
+    soGio: huongLuong ? (caiDat.gioChuan ?? tinhSoGio(gioVao, gioRa, caiDat.gioNghiGiuaBuoi)) : 0,
+    /* Một ngày nghỉ có lương là trọn MỘT công — không tính theo giờ như ngày đi làm. */
+    soNgayCong: huongLuong ? 1 : 0,
+    trangThai: huongLuong ? "Đi làm" : "Nghỉ làm",
+    trangThaiVao: null,
+    viTri: null,
+    ghiChu: `${DAU_NGHI_PHEP}: ${ngayVN} (${huongLuong ? "hưởng lương" : "không hưởng lương"}) — ${nguoiDuyet} duyệt đơn`,
+  };
+  const deLen = cu.find((c) => !c.bamAppSheet);
+  if (deLen) await db.chamCong.update({ where: { id: deLen.id }, data });
+  else await db.chamCong.create({ data });
+  return { ghi: huongLuong ? `Đã ghi 1 công cho ngày ${ngayVN} (nghỉ có lương).` : `Đã ghi ngày ${ngayVN} là nghỉ không lương (0 công).` };
+}
+
 function lucGhi(d: Date): string {
   const p = Object.fromEntries(
     new Intl.DateTimeFormat("en-GB", { timeZone: MUI_GIO, day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false })

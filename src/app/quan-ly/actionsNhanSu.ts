@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { getPrisma } from "@/lib/db";
 import { homNayStudio } from "@/lib/constants";
 import { ghiNhatKy } from "@/lib/nhatKy";
+import { docCaiDatCham, ghiCongNgayNghi } from "@/lib/chamCong";
 import { henGuiNhanVien, ngayTin } from "@/lib/pushNhanVien";
 import { laQuanTri, layNguoiDung } from "@/lib/phienNhanVien";
 import {
@@ -110,33 +111,51 @@ export async function duyetDonAction(
   id: string,
   dongY: boolean,
   ghiChu: string,
-): Promise<{ loi: string } | { ok: true }> {
+): Promise<{ loi: string } | { ok: true; boQuaCong?: string }> {
   const nguoi = await quanLy();
   if (!nguoi) return { loi: "Chỉ quản lý mới duyệt được đơn." };
 
   const prisma = getPrisma();
   const d = await prisma.donTu.findUnique({
     where: { id },
-    select: { trangThai: true, maNV: true, loaiDon: true, ngayYeuCau: true },
+    select: { trangThai: true, maNV: true, loaiDon: true, loaiNghi: true, ngayYeuCau: true },
   });
   if (!d) return { loi: "Đơn này không còn." };
   if (d.trangThai !== DON_DANG_TAO) return { loi: "Đơn này đã được xử lý rồi." };
 
-  await prisma.donTu.update({
-    where: { id },
-    data: {
-      trangThai: dongY ? DON_DA_DUYET : DON_KHONG_DUYET,
-      nguoiDuyetMaNV: nguoi.maNV,
-      ngayDuyet: homNayStudio(),
-      ghiChu: ghiChu.trim() || null,
-    },
+  /*
+    DUYỆT ĐƠN XIN NGHỈ THÌ GHI LUÔN CÔNG NGÀY ĐÓ — anh yêu cầu 30/12/2026,
+    làm giống AppSheet. Xem `ghiCongNgayNghi` trong chamCong.ts.
+
+    Đổi trạng thái đơn và ghi công trong MỘT giao dịch: hỏng giữa chừng thì
+    cả hai cùng không có, chứ không để lại đơn "đã duyệt" mà bảng công thiếu
+    ngày. Đổi trạng thái kèm điều kiện "còn Đang tạo" — hai quản lý cùng bấm
+    thì chỉ một lượt ghi được.
+  */
+  const caiDat = dongY && d.loaiDon === "Xin nghỉ" ? await docCaiDatCham() : null;
+  const kq = await prisma.$transaction(async (tx) => {
+    const doi = await tx.donTu.updateMany({
+      where: { id, trangThai: DON_DANG_TAO },
+      data: {
+        trangThai: dongY ? DON_DA_DUYET : DON_KHONG_DUYET,
+        nguoiDuyetMaNV: nguoi.maNV,
+        ngayDuyet: homNayStudio(),
+        ghiChu: ghiChu.trim() || null,
+      },
+    });
+    if (doi.count === 0) return null;
+    if (!caiDat || !d.maNV || !d.ngayYeuCau) return { khong: true as const };
+    return ghiCongNgayNghi(d.maNV, d.ngayYeuCau, d.loaiNghi === "Hưởng lương", nguoi.ten, caiDat, tx);
   });
+  if (kq === null) return { loi: "Đơn này vừa được người khác xử lý rồi." };
+  const cong = "ghi" in kq ? kq.ghi : "boQua" in kq ? kq.boQua : null;
 
   await ghiNhatKy({
     nguoi: { id: nguoi.id, ten: nguoi.ten },
     hanhDong: dongY ? "duyet-don-tu" : "tu-choi-don-tu",
     doiTuong: "DonTu",
     doiTuongId: id,
+    ...(cong ? { chiTiet: { maNV: d.maNV ?? "", ngay: d.ngayYeuCau ?? "", bangCong: cong } } : {}),
   });
 
   /* Báo người làm đơn — anh yêu cầu 24/12/2026. Kèm lời quản lý ghi, nếu có. */
@@ -144,11 +163,17 @@ export async function duyetDonAction(
   const loi = ghiChu.trim();
   henGuiNhanVien(d.maNV, {
     tieuDe: `Đơn ${(d.loaiDon ?? "từ").toLowerCase()} ${dongY ? "đã được duyệt" : "không được duyệt"}`,
-    loi: [ngay ? `Ngày ${ngay}` : null, loi || null].filter(Boolean).join(" — ") || `${nguoi.ten} vừa xét đơn của anh chị.`,
+    loi:
+      [ngay ? `Ngày ${ngay}` : null, loi || null, "ghi" in kq ? kq.ghi : null].filter(Boolean).join(" — ") ||
+      `${nguoi.ten} vừa xét đơn của anh chị.`,
     duongDan: "/quan-ly/don-tu",
   });
   revalidatePath("/quan-ly/don-tu");
-  return { ok: true };
+  if (cong) {
+    revalidatePath("/quan-ly/cham-cong");
+    revalidatePath("/quan-ly/luong");
+  }
+  return "boQua" in kq ? { ok: true, boQuaCong: String(kq.boQua) } : { ok: true };
 }
 
 /* ── Lương ───────────────────────────────────────────────────────────── */
