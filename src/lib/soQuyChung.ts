@@ -20,20 +20,22 @@ import { laNgayThat } from "@/lib/hopDongChung";
  */
 export const HINH_THUC_CHI = ["Tiền mặt", "Chuyển Khoản"] as const;
 
-/** Khoản chi hay gõ nhất bên AppSheet — chỉ để gợi ý, vẫn gõ tự do được. */
-export const KHOAN_CHI_HAY_DUNG = [
-  "Trả lương",
-  "Lấy váy",
-  "Trang phục",
-  "Mua hàng",
-  "Đồ concept",
-  "Thiết bị",
-  "Mặt bằng",
-  "Giặt đồ",
-  "Tạm ứng",
-  "Phí phim trường",
-  "Chi phí in ảnh",
-  "Chi phí khác",
+/**
+ * Khoản chi lập trên web CHỈ được chọn một trong sáu loại này (anh Tùng chốt
+ * 31/12/2026). Trước đó ô này gõ tự do có gợi ý, nhưng bên AppSheet cột này
+ * đã có 139 cách viết cho vài chục khoản thật — gõ tự do thì sổ không cộng
+ * theo loại được. Chi tiết cụ thể ghi vào ô "Diễn giải".
+ *
+ * Dòng cũ chép từ AppSheet vẫn giữ nguyên tên khoản cũ — danh sách này chỉ
+ * chặn phiếu MỚI lập trên web, không đụng dữ liệu đã có.
+ */
+export const KHOAN_CHI = [
+  "Mặt Bằng",
+  "Thiết Bị",
+  "Trang Phục",
+  "Hợp Đồng",
+  "MKT",
+  "Đạo Cụ - Bối Cảnh",
 ] as const;
 
 /**
@@ -101,8 +103,10 @@ export function kiemChi(du: DuLieuChi): { loi: string } | DongChiMoi {
     gì. Không để web đẻ thêm dòng như vậy nữa.
   */
   const khoanChi = String(du.khoanChi ?? "").trim();
-  if (!khoanChi) return { loi: "Phải ghi khoản chi là gì." };
-  if (khoanChi.length > 120) return { loi: "Khoản chi dài quá." };
+  if (!khoanChi) return { loi: "Phải chọn khoản chi là gì." };
+  if (!(KHOAN_CHI as readonly string[]).includes(khoanChi)) {
+    return { loi: "Khoản chi phải là một trong sáu loại có sẵn." };
+  }
 
   const taiKhoan = String(du.taiKhoan ?? "").trim();
   if (hinhThuc !== "Tiền mặt" && !taiKhoan) {

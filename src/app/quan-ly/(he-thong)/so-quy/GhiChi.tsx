@@ -3,7 +3,7 @@
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { duyetChiAction, themChiAction, xoaChiAction } from "../../actionsSoQuy";
-import { HINH_THUC_CHI, KHOAN_CHI_HAY_DUNG } from "@/lib/soQuyChung";
+import { HINH_THUC_CHI, KHOAN_CHI } from "@/lib/soQuyChung";
 import { ONgay } from "@/components/ONgayGio";
 import { OSo } from "@/components/OSo";
 
@@ -96,24 +96,25 @@ export function NutGhiChi({ taiKhoanCu, homNay }: { taiKhoanCu: string[]; homNay
         <label className="mt-4 block">
           <span className="eyebrow">Chi vào khoản gì</span>
           {/*
-            Gõ tự do nhưng CÓ GỢI Ý: bên AppSheet cột này có 139 cách viết khác
-            nhau cho chừng vài chục khoản thật, vì ai cũng gõ tay. Danh sách
-            gợi ý kéo mọi người về cùng một cách viết mà không chặn ai cả —
-            khoản mới vẫn gõ được.
+            CHỈ CHỌN, không gõ: sáu loại cố định (`KHOAN_CHI`), máy chủ cũng
+            chặn loại khác. Để trống lúc đầu để người lập phải chọn thật,
+            không lỡ tay ghi nhầm vào loại đứng đầu danh sách.
           */}
-          <input
+          <select
             name="khoanChi"
-            list="khoan-chi-goi-y"
             required
-            maxLength={120}
-            placeholder="Trả lương, Lấy váy, Mặt bằng…"
+            defaultValue=""
             className="mt-1.5 min-h-11 w-full rounded-lg border border-line-strong bg-bg-raised px-3 text-sm"
-          />
-          <datalist id="khoan-chi-goi-y">
-            {KHOAN_CHI_HAY_DUNG.map((k) => (
-              <option key={k} value={k} />
+          >
+            <option value="" disabled>
+              Chọn một khoản…
+            </option>
+            {KHOAN_CHI.map((k) => (
+              <option key={k} value={k}>
+                {k}
+              </option>
             ))}
-          </datalist>
+          </select>
         </label>
 
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
