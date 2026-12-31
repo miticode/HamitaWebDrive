@@ -660,3 +660,63 @@ export async function buoiTheoBang(
   }
   return ra;
 }
+
+/**
+ * GẮN BUỔI CHO VIỆC WEB CÒN NẰM NGOÀI BUỔI — anh báo 31/12/2026: hợp đồng
+ * Sông Tứ - Ngọc Diệu, bốn việc của gói ảnh cổng (Chụp hình cổng, Hair,
+ * Makeup, Stylist) nằm "Không thuộc buổi nào", còn buổi "Chụp hình cổng"
+ * 01/01 thì "chưa có đầu việc nào".
+ *
+ * Nguyên nhân: web chỉ gắn buổi MỘT LẦN, lúc sinh việc (đồng bộ 28/12). Lúc
+ * đó buổi đầu của hợp đồng chưa ghép được với tên "Chụp hình cổng" của gói,
+ * nên việc sinh ra không buổi. Sau đó buổi được sửa (đồng bộ 23:09 có "lịch
+ * sửa", anh sửa lịch 23:26) — việc đã sinh không đi theo, và trang hợp đồng
+ * coi việc web không buổi là hậu kỳ.
+ *
+ * Nay chạy lại phép gắn sau mỗi lần LƯU LỊCH và mỗi lần ĐỒNG BỘ, nhưng chỉ
+ * đụng đúng chỗ an toàn:
+ *  · chỉ việc web sinh (không mã AppSheet), không phải phát sinh, chưa "Đã làm";
+ *  · chỉ việc ĐANG KHÔNG CÓ BUỔI — việc đã gắn buổi (kể cả do người tự dời)
+ *    thì để yên;
+ *  · ghép đúng MỘT việc tính lại (cùng dòng dịch vụ, cùng tên) mà việc đó có
+ *    buổi. Việc hậu kỳ (bảng khai "làm sau") tính ra không buổi nên không đụng.
+ *
+ * `tuNgay`: chỉ gắn vào buổi từ ngày này trở đi (đồng bộ dùng hôm nay, để
+ * không lật lại việc của những buổi đã qua). Đo 31/12: cả web có 5 việc ghép
+ * được, 4 của Sông Tứ và 1 của buổi 19/12 đã qua.
+ */
+export async function ganBuoiChoViecChuaGan(
+  hopDongIds: string[] | null,
+  tuNgay?: string,
+): Promise<{ id: string; loai: string | null; lichChupId: string; thoiHan: string | null }[]> {
+  const prisma = getPrisma();
+  const viec = await prisma.congViec.findMany({
+    where: {
+      ...(hopDongIds ? { hopDongId: { in: hopDongIds } } : { hopDongId: { not: null } }),
+      maAppSheet: null,
+      laPhatSinh: false,
+      matBenAppSheet: null,
+      lichChupId: null,
+      OR: [{ trangThai: null }, { trangThai: { not: "Đã làm" } }],
+    },
+    select: { id: true, hopDongId: true, chiTietId: true, loai: true },
+  });
+  if (viec.length === 0) return [];
+  const tinh = await tinhDauViecNhieu([...new Set(viec.map((v) => v.hopDongId as string))]);
+  const gan: { id: string; loai: string | null; lichChupId: string; thoiHan: string | null }[] = [];
+  for (const v of viec) {
+    const ung = (tinh.get(v.hopDongId as string) ?? []).filter(
+      (x) => x.chiTietId === v.chiTietId && chuanTen(x.loai) === chuanTen(v.loai),
+    );
+    if (ung.length !== 1 || !ung[0].lichChupId) continue;
+    if (tuNgay && (!ung[0].thoiHan || ung[0].thoiHan < tuNgay)) continue;
+    gan.push({ id: v.id, loai: v.loai, lichChupId: ung[0].lichChupId, thoiHan: ung[0].thoiHan });
+  }
+  for (const g of gan) {
+    await prisma.congViec.update({
+      where: { id: g.id },
+      data: { lichChupId: g.lichChupId, ...(g.thoiHan ? { thoiHan: g.thoiHan } : {}) },
+    });
+  }
+  return gan;
+}

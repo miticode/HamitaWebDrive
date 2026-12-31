@@ -22,6 +22,7 @@ import { docLoaiBuoi } from "@/lib/loaiBuoi";
 import { docBaDanhMuc } from "@/lib/danhMuc";
 import { docMaAlbum } from "@/lib/docMaAlbum";
 import { docTaiKhoan } from "@/lib/studioNoiBo";
+import { ganBuoiChoViecChuaGan } from "@/lib/sinhDauViec";
 import { lapHopDongMoi, maNguoiLap, type NguoiLap } from "@/lib/taoHopDong";
 import {
   LY_DO_TRONG_NGAY,
@@ -658,6 +659,13 @@ export async function luuLichAction(
     doiTuongId: hopDongId,
     chiTiet: { ten: hd.tenKhach, soBuoi: sach.length },
   });
+
+  /*
+    Buổi vừa sửa (đổi tên, đổi ngày, thêm buổi) thì việc web còn nằm ngoài
+    buổi được gắn lại theo bảng đầu việc của gói — xem `ganBuoiChoViecChuaGan`.
+    Việc đã có buổi thì không đụng.
+  */
+  await ganBuoiChoViecChuaGan([hopDongId]);
 
   const nguoiGon = { id: nguoi.id || null, ten: nguoi.ten };
 

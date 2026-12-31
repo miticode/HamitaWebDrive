@@ -6,7 +6,8 @@ import { loaiTuAppSheet } from "@/lib/dichVuChung";
 import { tachTrangThai } from "@/lib/hopDongChung";
 import { ghiMoc } from "@/lib/moc";
 import { ghiNhatKy } from "@/lib/nhatKy";
-import { sinhDauViecKhiDongBo, type SoSinhViec } from "@/lib/sinhDauViec";
+import { ganBuoiChoViecChuaGan, sinhDauViecKhiDongBo, type SoSinhViec } from "@/lib/sinhDauViec";
+import { homNayStudio } from "@/lib/constants";
 import { congLaiTienHopDongLech, type TienCongLai } from "@/lib/suaHopDong";
 import { chuyenNhanhCacHopDongXongChup } from "@/lib/trangThaiBuoi";
 
@@ -1009,6 +1010,13 @@ export async function dongBoAppSheet(
     đổi gì thì không bị chép, còn có đổi thì rơi vào nhóm "giữ bản web".
   */
   const sangTiec = ghi ? await chuyenNhanhCacHopDongXongChup({ id: null, ten: nguoiTen }) : 0;
+
+  /*
+    Lịch bên AppSheet đổi (tên buổi, ngày) thì việc web sinh trước đó còn nằm
+    ngoài buổi được gắn lại — chỉ buổi từ hôm nay trở đi, không lật lại buổi
+    đã qua. Xem `ganBuoiChoViecChuaGan` (anh báo 31/12/2026, Sông Tứ - Ngọc Diệu).
+  */
+  if (ghi) await ganBuoiChoViecChuaGan(null, homNayStudio());
 
   const kq: KetQuaDongBo = {
     che,
