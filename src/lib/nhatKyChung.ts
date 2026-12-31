@@ -78,6 +78,7 @@ export type HanhDong =
   | "doi-trang-thai-viec"
   /** Đổi tên / tiền công của đầu việc — lần đầu 23/12/2026 (hợp đồng Hà Châu). */
   | "sua-dau-viec"
+  | "tach-viec"
   | "sua-lich-chup"
   | "them-viec-lich"
   | "sua-viec-lich"
@@ -247,6 +248,7 @@ export const CHU_HANH_DONG: Record<HanhDong, string> = {
   "giao-dau-viec": "Giao đầu việc",
   "doi-trang-thai-viec": "Đổi trạng thái đầu việc",
   "sua-dau-viec": "Sửa đầu việc",
+  "tach-viec": "Tách đầu việc",
   "sua-lich-chup": "Sửa lịch chụp",
   "them-viec-lich": "Thêm việc vào lịch",
   "sua-viec-lich": "Sửa việc trên lịch",

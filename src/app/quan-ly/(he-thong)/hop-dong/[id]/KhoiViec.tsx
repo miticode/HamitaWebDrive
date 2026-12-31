@@ -2,6 +2,7 @@ import { tien } from "@/lib/constants";
 import { ngayVN } from "@/lib/hopDongChung";
 import { NutViec, type NhanVienGon } from "../../cong-viec/NutViec";
 import { NutPhatSinh, NutXoaPhatSinh, type LoaiPhatSinh } from "./NutPhatSinh";
+import { NutTachViec } from "./NutTachViec";
 import { TenViec } from "../../_ui/TenViec";
 
 /*
@@ -49,6 +50,11 @@ export type ViecHopDong = {
   thuKhach: number | null;
   /** Thợ ghi tay mấy giờ tới mấy giờ — anh yêu cầu 02/12/2026. */
   ghiChu: string | null;
+  /**
+   * Số phần tách được (≥ 2) thì hiện nút Tách — anh chọn 01/01/2027.
+   * null = không tách được hoặc người xem không phải quản lý.
+   */
+  tachDuoc?: number | null;
 };
 
 export type BuoiGon = {
@@ -231,6 +237,7 @@ function Khoi({
                   maToi={maToi}
                 />
                 {v.laPhatSinh && <NutXoaPhatSinh id={v.id} />}
+                {v.tachDuoc ? <NutTachViec id={v.id} soLuong={v.tachDuoc} /> : null}
                 {/* Việc trong gói mới đẻ phát sinh được — xem phép chặn ở action. */}
                 {!v.laPhatSinh && (
                   <NutPhatSinh

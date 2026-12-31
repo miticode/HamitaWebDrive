@@ -9,6 +9,7 @@ import { MUI_GIO, tien } from "@/lib/constants";
 import { kyDaChotCuaNgay } from "@/lib/luong";
 import { TRANG_THAI_VIEC } from "@/lib/hopDongChung";
 import { capNhatTrangThaiBuoi } from "@/lib/trangThaiBuoi";
+import { tachViec } from "@/lib/tachViec";
 import { anhTheoHopDong, laViecTheoTam } from "@/lib/soTamHauKy";
 import {
   DON_GIA_TAM_VUOT_GOI_AB,
@@ -484,5 +485,45 @@ export async function doiTrangThaiViecAction(
       };
     }
   }
+  return { ok: true };
+}
+
+/**
+ * TÁCH MỘT PHẦN CỦA ĐẦU VIỆC RA THÀNH VIỆC RIÊNG — anh chọn 01/01/2027.
+ *
+ * Dòng dịch vụ số lượng 2 trở lên (gói chụp Tết cho con và mẹ, makeup khách
+ * tiệc ba người…) sinh MỘT việc mang tiền gấp số lượng: "Chụp 2 × 100.000đ".
+ * Con chụp trước, mẹ chụp sau, hai thợ khác nhau thì không giao được — một
+ * việc chỉ có một người.
+ *
+ * Mỗi lần bấm tách đúng 1 phần: việc gốc còn (số lượng − 1), việc mới số
+ * lượng 1, cùng tên, cùng đơn giá, cùng buổi, CHƯA GIAO AI. Tổng tiền không
+ * đổi. Không tự tách lúc sinh việc vì phần lớn dòng như vậy một thợ làm hết
+ * (đo 2026: 156/1.550 dòng dịch vụ có số lượng ≥ 2) — tự tách là bảng việc dài
+ * gấp mấy lần cho không ai cần.
+ *
+ * Chặn: chỉ quản lý; không phải phát sinh; chưa "Đã làm" (tiền đã vào lương
+ * theo người làm); không phải việc tính theo tấm (số lượng ở đó là số tấm,
+ * tách ra vô nghĩa); số lượng phải là số nguyên ≥ 2.
+ */
+export async function tachViecAction(id: string): Promise<{ loi: string } | { ok: true }> {
+  const nguoi = await nguoiDangDung();
+  if (!nguoi) return { loi: "Phiên đăng nhập đã hết, anh chị đăng nhập lại giúp em." };
+  if (!laQuanTri(nguoi)) return { loi: "Chỉ quản lý mới tách việc được." };
+
+  const kq = await tachViec(id);
+  if ("loi" in kq) return kq;
+  const v = kq.viec;
+
+  await ghiNhatKy({
+    nguoi: { id: nguoi.id, ten: nguoi.ten },
+    hanhDong: "tach-viec",
+    doiTuong: "CongViec",
+    doiTuongId: id,
+    chiTiet: { viec: v.loai ?? "", khach: v.tenKhach ?? "", tu: v.soLuong, con: v.soLuong - 1, donGia: v.donGia },
+  });
+  if (v.hopDongId) revalidatePath(`/quan-ly/hop-dong/${v.hopDongId}`);
+  revalidatePath("/quan-ly/cong-viec");
+  revalidatePath("/quan-ly/lich");
   return { ok: true };
 }

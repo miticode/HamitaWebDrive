@@ -67,6 +67,12 @@ export function chuTienCong(
   if (laPhotoshop(v.loai) && anhChon && anhChon > 0 && tong > 0) {
     return `${tien(tong)}đ · khách chọn ${anhChon} tấm ≈ ${tien(Math.round(tong / anhChon))}đ/tấm`;
   }
+  /*
+    Số lượng ≥ 2 (dòng dịch vụ cho hai người…) thì nói rõ là mấy phần — anh
+    chọn 01/01/2027 cho nút Tách: nhìn "200.000đ" trần không ai biết đó là
+    hai phần, mỗi phần giao được một thợ.
+  */
+  if (Number.isInteger(v.soLuong) && v.soLuong > 1) return `${v.soLuong} × ${tien(v.donGia)}đ = ${tien(tong)}đ`;
   return `${tien(tong)}đ`;
 }
 

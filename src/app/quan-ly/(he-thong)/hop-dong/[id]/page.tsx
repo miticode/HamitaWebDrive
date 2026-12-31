@@ -28,7 +28,7 @@ import { TieuDeKhoi } from "./TieuDeKhoi";
 import { buoiCungTenGoi, laViecHauKy } from "@/lib/viecLich";
 import { BieuTuong } from "../../BieuTuong";
 import { anhTheoHopDong } from "@/lib/soTamHauKy";
-import { chuTienCong, kieuGoiDichVu, type KieuGoi } from "@/lib/tienTheoTam";
+import { chuTienCong, kieuGoiDichVu, laViecTheoTam, type KieuGoi } from "@/lib/tienTheoTam";
 import { Bang, Hang, O, type CotBang } from "../../_ui/Bang";
 
 export const dynamic = "force-dynamic";
@@ -866,6 +866,16 @@ export default async function ChiTietHopDongPage({ params }: Props) {
               /* Tiền thu khách cũng chỉ quản lý, cùng lẽ với tiền công. */
               thuKhach: quanTri ? v.thuKhach : null,
             ghiChu: v.ghiChu,
+              /* Nút Tách — cùng phép chặn với `tachViecAction`, máy chủ kiểm lại. */
+              tachDuoc:
+                quanTri &&
+                !v.laPhatSinh &&
+                v.trangThai !== "Đã làm" &&
+                Number.isInteger(v.soLuong) &&
+                v.soLuong >= 2 &&
+                !laViecTheoTam(v)
+                  ? v.soLuong
+                  : null,
             }))}
             nhanVien={dsNhanVien
               .filter((n) => quanTri || khoaNguoi(n) === khoaCuaToi(nguoi))
