@@ -1,6 +1,7 @@
 import { getPrisma } from "@/lib/db";
 import { xoaTrenKho } from "@/lib/khoAnh";
 import { maNguoiLap, type NguoiLap } from "@/lib/taoHopDong";
+import { docTaiKhoan } from "@/lib/studioNoiBo";
 import { CHO_DUYET, kiemChi, trangThaiChi, type DuLieuChi } from "@/lib/soQuyChung";
 
 /**
@@ -21,6 +22,20 @@ export async function themChi(
 ): Promise<{ loi: string } | { ok: true; id: string }> {
   const kq = kiemChi(du);
   if ("loi" in kq) return kq;
+
+  /*
+    Chuyển khoản thì tài khoản phải nằm trong danh sách ở trang Thông tin
+    studio — form chỉ cho chọn từ đó, máy chủ chặn thêm lần nữa (nguyên tắc 3).
+  */
+  if (kq.taiKhoan) {
+    const tt = await getPrisma().thongTinStudio.findUnique({
+      where: { id: "studio" },
+      select: { soTaiKhoan: true },
+    });
+    if (!docTaiKhoan(tt?.soTaiKhoan).includes(kq.taiKhoan)) {
+      return { loi: "Tài khoản chi phải chọn trong danh sách ở trang Thông tin studio." };
+    }
+  }
 
   const maNV = maNguoiLap(nguoi);
   const dong = await getPrisma().chiTieu.create({

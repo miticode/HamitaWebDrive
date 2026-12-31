@@ -7,6 +7,7 @@ import { ngayVN } from "@/lib/hopDongChung";
 import { tenNV, tenTheoMaNV } from "@/lib/hopDongMayChu";
 import { chiTheoKhoan, docSoQuy } from "@/lib/soQuy";
 import { CHO_DUYET, HINH_THUC_CHI } from "@/lib/soQuyChung";
+import { docTaiKhoan } from "@/lib/studioNoiBo";
 import { Chip } from "../Chip";
 import { BangDongBo } from "../hop-dong/BangDongBo";
 import { NutChi, NutGhiChi } from "./GhiChi";
@@ -77,7 +78,7 @@ export default async function SoQuyPage({ searchParams }: Props) {
   };
 
   const prisma = getPrisma();
-  const [ds, soChoDuyet, bangTen, tongKet, theoKhoan, taiKhoanNhom] = await Promise.all([
+  const [ds, soChoDuyet, bangTen, tongKet, theoKhoan, thongTin] = await Promise.all([
     prisma.chiTieu.findMany({
       where,
       orderBy: [{ ngayChi: { sort: "desc", nulls: "last" } }, { taoLuc: "desc" }],
@@ -87,38 +88,18 @@ export default async function SoQuyPage({ searchParams }: Props) {
     tenTheoMaNV(),
     docSoQuy(`${thang}-01`, `${thang}-31`),
     chiTheoKhoan(`${thang}-01`, `${thang}-31`, 8),
-    /* Tài khoản đã từng dùng — để gợi ý trong ô nhập, khỏi gõ sai số. */
-    prisma.chiTieu.groupBy({ by: ["taiKhoan"], _count: { _all: true } }),
+    prisma.thongTinStudio.findUnique({ where: { id: "studio" }, select: { soTaiKhoan: true } }),
   ]);
 
   /*
-    Gộp các cách viết chỉ khác nhau chữ hoa chữ thường, giữ lại cách viết được
-    dùng NHIỀU NHẤT.
+    Ô "Chi từ tài khoản" là Ô CHỌN, lấy đúng danh sách ở trang Thông tin studio
+    (anh yêu cầu 31/12/2026) — cùng nguồn với ô "vào tài khoản nào" của form
+    lập hợp đồng. Tiệm mở thêm tài khoản thì thêm ở trang đó, hai form có ngay.
 
-    Đo trên dữ liệu thật 13/11/2026: cột này có 8 giá trị, trong đó
-    "tech" / "Tech" / "Hami Tech" / "Hami tech" là bốn cách viết của cùng một
-    tài khoản. Gợi ý mà đưa cả bốn thì chính nó làm sổ lộn xộn thêm — đúng cái
-    nó sinh ra để ngăn.
-
-    Chỉ gộp ở Ô GỢI Ý thôi, KHÔNG sửa dữ liệu đã ghi: dọn chữ hoa chữ thường
-    trong bảng là việc của đợt 7, làm bây giờ là lúc đối chiếu hai bên không
-    khớp nữa (xem chú thích ở model ChiTieu).
+    Trước đó ô này gõ tự do, gợi ý lấy từ các cách viết cũ trong sổ — và sổ
+    có tới bốn cách viết cho cùng một tài khoản Tech. Dòng cũ giữ nguyên.
   */
-  const theoChuThuong = new Map<string, { ten: string; lan: number }>();
-  for (const t of taiKhoanNhom) {
-    if (!t.taiKhoan) continue;
-    const khoa = t.taiKhoan.toLowerCase().replace(/\s+/g, " ").trim();
-    const da = theoChuThuong.get(khoa);
-    if (!da) theoChuThuong.set(khoa, { ten: t.taiKhoan, lan: t._count._all });
-    else {
-      if (t._count._all > da.lan) da.ten = t.taiKhoan;
-      da.lan += t._count._all;
-    }
-  }
-  const taiKhoanCu = [...theoChuThuong.values()]
-    .sort((a, b) => b.lan - a.lan)
-    .map((t) => t.ten)
-    .slice(0, 12);
+  const taiKhoanStudio = docTaiKhoan(thongTin?.soTaiKhoan);
 
   const link = (thay: Record<string, string>) => {
     const p = new URLSearchParams({ thang, ht, tt: choDuyet ? "cho-duyet" : "", ...thay });
@@ -138,7 +119,7 @@ export default async function SoQuyPage({ searchParams }: Props) {
             Sổ quỹ
           </h1>
         </div>
-        {duocGhi && <NutGhiChi taiKhoanCu={taiKhoanCu} homNay={homNayStudio()} />}
+        {duocGhi && <NutGhiChi taiKhoan={taiKhoanStudio} homNay={homNayStudio()} />}
       </div>
       <BangDongBo quanTri={quanTri} />
 

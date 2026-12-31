@@ -14,7 +14,7 @@ import { OSo } from "@/components/OSo";
  * tách ra ba tệp chỉ làm khó tìm hơn.
  */
 
-export function NutGhiChi({ taiKhoanCu, homNay }: { taiKhoanCu: string[]; homNay: string }) {
+export function NutGhiChi({ taiKhoan, homNay }: { taiKhoan: string[]; homNay: string }) {
   const router = useRouter();
   const [mo, setMo] = useState(false);
   const [loi, setLoi] = useState<string | null>(null);
@@ -138,17 +138,27 @@ export function NutGhiChi({ taiKhoanCu, homNay }: { taiKhoanCu: string[]; homNay
           {hinhThuc !== "Tiền mặt" && (
             <label className="block">
               <span className="eyebrow">Chi từ tài khoản</span>
-              <input
+              {/* Danh sách lấy ở trang Thông tin studio — chỉ chọn, không gõ. */}
+              <select
                 name="taiKhoan"
-                list="tai-khoan-goi-y"
                 required
+                defaultValue=""
                 className="mt-1.5 min-h-11 w-full rounded-lg border border-line-strong bg-bg-raised px-3 text-sm"
-              />
-              <datalist id="tai-khoan-goi-y">
-                {taiKhoanCu.map((t) => (
-                  <option key={t} value={t} />
+              >
+                <option value="" disabled>
+                  {taiKhoan.length ? "Chọn tài khoản…" : "Chưa có tài khoản nào"}
+                </option>
+                {taiKhoan.map((t) => (
+                  <option key={t} value={t}>
+                    {t}
+                  </option>
                 ))}
-              </datalist>
+              </select>
+              {taiKhoan.length === 0 && (
+                <span className="mt-1 block text-xs text-amber-800">
+                  Thêm số tài khoản ở trang Thông tin studio trước đã.
+                </span>
+              )}
             </label>
           )}
         </div>
