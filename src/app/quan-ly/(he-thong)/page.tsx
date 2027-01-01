@@ -8,14 +8,16 @@ import { DON_DANG_TAO } from "@/lib/donTuChung";
 import { CHO_DUYET } from "@/lib/soQuyChung";
 import { DA_CHOT } from "@/lib/khachTiemNangChung";
 import { SU_CO_DA_XONG } from "@/lib/suCoChung";
-import { docCaiDatCham, luotHomNay } from "@/lib/chamCong";
+import { docCaiDatCham, luotHomNay, luotQuenRa } from "@/lib/chamCong";
+import { TEN_VIEC_VUOT_GOI } from "@/lib/tienTheoTam";
 import { demChuaGhep } from "@/lib/ghepAlbum";
-import { khoaCuaToi } from "@/lib/hopDongMayChu";
+import { khoaCuaToi, tenNV, tenTheoMaNV } from "@/lib/hopDongMayChu";
 import { docMauTheoBuoi, mauTheoBuoi } from "@/lib/loaiBuoi";
 import { LichHomNay } from "./LichHomNay";
 import { NhacViec } from "./NhacViec";
 import { NutThongBaoNV } from "./NutThongBaoNV";
 import { ViecSapToi } from "./ViecSapToi";
+import { ViecQuanLy, type DongViecQL } from "./ViecQuanLy";
 import { congNgay, docNhacCuaToi } from "@/lib/nhacNhanVien";
 import { docViecSauChot, tienTheoNgay } from "@/lib/luong";
 import { sacCuaDuong, mucCuaDuong } from "./_ui/sac";
@@ -236,6 +238,77 @@ export default async function TongQuanPage() {
     chưa, dấu "có việc của anh chị" cần danh sách buổi hôm nay. Bốn câu trong
     lượt này vẫn chạy song song với nhau.
   */
+  /*
+    VIỆC CỦA QUẢN LÝ + TIỆM HÔM NAY — anh yêu cầu 02/01/2027. Chạy song song
+    với lượt hỏi thứ hai bên dưới (khởi động trước, chờ sau), chỉ cho quản lý.
+
+    Quên ra ca: đầu tháng (tới ngày 10) xét cả tháng trước — lương tháng trước
+    chốt vào mấy ngày này, một lượt quên chưa ghi bù là một ngày 0 công lọt
+    vào phiếu lương. Không lùi quá 01/2027: tới hết 2026 AppSheet vẫn là nơi
+    chấm công chính, dòng web quên ra ca trước đó không ai ghi bù nữa (anh
+    dặn 01/01/2027 "bỏ qua tất cả những gì ở năm cũ").
+  */
+  const THANG_BAT_DAU_WEB = "2027-01";
+  const thangNayChuoi = homNay.slice(0, 7);
+  const thangTruoc = new Date(Date.UTC(Number(homNay.slice(0, 4)), Number(homNay.slice(5, 7)) - 2, 1))
+    .toISOString()
+    .slice(0, 7);
+  const cacThangQuen =
+    Number(homNay.slice(8, 10)) <= 10 && thangTruoc >= THANG_BAT_DAU_WEB ? [thangNayChuoi, thangTruoc] : [thangNayChuoi];
+  const phatSinhCho: Prisma.CongViecWhereInput = {
+    matBenAppSheet: null,
+    laPhatSinh: true,
+    loai: { not: TEN_VIEC_VUOT_GOI },
+    trangThai: { not: "Đã làm" },
+  };
+  const quanLyP = quanTri
+    ? Promise.all([
+        prisma.congViec.findMany({
+          where: phatSinhCho,
+          select: {
+            id: true, loai: true, thanhTien: true, nguoiPhuTrachMaNV: true, hopDongId: true, thoiHan: true,
+            hopDong: { select: { tenKhach: true } },
+            lichChup: { select: { ngay: true } },
+          },
+          orderBy: { taoLuc: "asc" },
+          take: 5,
+        }),
+        prisma.congViec.count({ where: phatSinhCho }),
+        Promise.all(cacThangQuen.map((t) => luotQuenRa(t))).then((ds) => ds.flat().filter((l) => !l.gioRa)),
+        /* Việc trong gói (không tính phát sinh) ở buổi hôm nay và ngày mai mà chưa có người. */
+        prisma.congViec.count({
+          where: {
+            matBenAppSheet: null,
+            laPhatSinh: false,
+            trangThai: { not: "Đã làm" },
+            ...viecChuaGiao,
+            lichChup: { ngay: { in: [homNay, ngayMai] } },
+          },
+        }),
+        prisma.donTu.findMany({
+          where: {
+            matBenAppSheet: null,
+            trangThai: "Đã duyệt",
+            ngayYeuCau: homNay,
+            loaiDon: { in: ["Xin nghỉ", "Nghỉ buổi chiều"] },
+          },
+          select: { maNV: true, loaiDon: true },
+        }),
+        prisma.chamCong.findMany({
+          where: { matBenAppSheet: null, bamAppSheet: null, ngay: homNay, gioVao: { not: null } },
+          select: { maNV: true, gioRa: true },
+        }),
+        coTien
+          ? prisma.phieuThu.aggregate({
+              where: { matBenAppSheet: null, ngayThu: homNay, trangThai: { not: CHO_DUYET } },
+              _sum: { soTien: true },
+              _count: { _all: true },
+            })
+          : Promise.resolve(null),
+        tenTheoMaNV(),
+      ])
+    : null;
+
   const bayNgayToi = congNgay(homNay, 7);
   const [namNay, thangNay] = homNay.split("-").map(Number);
   const viecSapToiWhere: Prisma.CongViecWhereInput = {
@@ -282,6 +355,52 @@ export default async function TongQuanPage() {
     */
     nguoi.maNV ? tienTheoNgay(nguoi.maNV, namNay, thangNay) : Promise.resolve(null),
   ]);
+  const ql = quanLyP ? await quanLyP : null;
+  let dongQL: DongViecQL[] = [];
+  let nghiHomNay: string[] = [];
+  let diLam = { vao: 0, dangLam: 0 };
+  if (ql) {
+    const [, , quen, chuaGiaoBuoi, nghi, cham, , bangTen] = ql;
+    const nguoiQuen = new Set(quen.map((l) => l.maNV.toLowerCase())).size;
+    nghiHomNay = nghi.map((d) => (tenNV(bangTen, d.maNV) ?? d.maNV ?? "?") + (d.loaiDon === "Nghỉ buổi chiều" ? " (chiều)" : ""));
+    const vao = new Set(cham.map((c) => (c.maNV ?? "").toLowerCase()));
+    diLam = { vao: vao.size, dangLam: new Set(cham.filter((c) => !c.gioRa).map((c) => (c.maNV ?? "").toLowerCase())).size };
+    const thangQuen = quen.length ? quen.map((l) => l.ngay.slice(0, 7)).sort()[0] : thangNayChuoi;
+    dongQL = [
+      { href: "/quan-ly/don-tu", so: donCho, chu: "Duyệt đơn từ" },
+      { href: "/quan-ly/phieu-thu?tt=cho-duyet", so: thuCho, chu: "Duyệt phiếu thu" },
+      { href: "/quan-ly/so-quy?tt=cho-duyet", so: chiCho, chu: "Duyệt khoản chi" },
+      {
+        href: `/quan-ly/cham-cong?thang=${thangQuen}#quen-ra`,
+        so: quen.length,
+        chu: "Ghi bù giờ ra",
+        phu: `${nguoiQuen} người quên bấm ra ca, những ngày đó đang 0 công`,
+      },
+      {
+        href: "/quan-ly/lich",
+        so: chuaGiaoBuoi,
+        chu: "Giao người cho việc",
+        phu: "ở buổi chụp hôm nay và ngày mai, chưa có ai nhận",
+      },
+      ...(sauChot.length
+        ? [
+            {
+              href: `/quan-ly/luong?ky=${sauChot[0].ky.slice(3)}-${sauChot[0].ky.slice(0, 2)}#viec-sau-chot`,
+              so: sauChot.length,
+              chu: "Xem việc vào kỳ lương đã chốt",
+              phu: `${tien(sauChot.reduce((s, v) => s + v.tien, 0))}đ chưa nằm trong phiếu lương (${[...new Set(sauChot.map((v) => v.ky))].join(", ")})`,
+            },
+          ]
+        : []),
+      { href: "/quan-ly/su-co", so: suCoTreo, chu: "Xử lý sự cố", phu: "đang treo chưa xong" },
+      {
+        href: "/quan-ly/nhan-vien",
+        so: chuaCoMatKhau,
+        chu: "Cấp mật khẩu",
+        phu: "người đang làm mà chưa đăng nhập được",
+      },
+    ].filter((d) => d.so > 0);
+  }
   const buoiCuaToi = new Set(viecBuoiHomNay.flatMap((v) => (v.lichChupId ? [v.lichChupId] : [])));
   const hopDongCuaToiHomNay = new Set(
     viecBuoiHomNay.flatMap((v) => (!v.lichChupId && v.hopDongId ? [v.hopDongId] : [])),
@@ -380,15 +499,23 @@ export default async function TongQuanPage() {
             chưa gắn hợp đồng — gắn rồi thì trang hợp đồng mới thấy khách chọn ảnh tới đâu.
           </p>
         )}
-        {suCoTreo > 0 && (
-          <p className="mt-3 text-sm text-fg-muted">
-            <Link href="/quan-ly/su-co" className="text-accent underline underline-offset-2">
-              {suCoTreo} sự cố
-            </Link>{" "}
-            đang treo chưa xử lý xong.
-          </p>
-        )}
       </section>
+
+      {ql && (
+        <ViecQuanLy
+          phatSinh={ql[0].map((v) => ({
+            id: v.id,
+            loai: v.loai,
+            thanhTien: v.thanhTien,
+            tenNguoi: v.nguoiPhuTrachMaNV ? (tenNV(ql[7], v.nguoiPhuTrachMaNV) ?? v.nguoiPhuTrachMaNV) : null,
+            tenKhach: v.hopDong?.tenKhach ?? null,
+            hopDongId: v.hopDongId,
+            ngay: v.lichChup?.ngay ?? v.thoiHan,
+          }))}
+          soPhatSinh={ql[1]}
+          dong={dongQL}
+        />
+      )}
 
       <NhacViec nhac={nhac} />
       {/* Mời bật thông báo đẩy — tự ẩn khi máy đã bật hoặc bấm "Để sau". */}
@@ -440,65 +567,47 @@ export default async function TongQuanPage() {
         </div>
 
         <div className="grid content-start gap-8">
-        {/* ── Việc chờ quản lý quyết ──────────────────────────────────── */}
         {/*
-            KHÔNG bọc khối này trong `.card`.
-
-            Đã thử và đo 01/12: lồng thẻ số vào trong một thẻ lớn thì ở CHẾ ĐỘ
-            TỐI nền thẻ con (--bg-raised #24211d) trùng khít nền thẻ cha, chỉ
-            còn đường viền --line (#2c2824) để phân biệt — tức gần như không
-            phân biệt được. Bản sáng không lộ vì trắng #fff nổi rõ trên #f6f3ee.
-
-            Để phẳng thì thẻ số nổi thẳng trên nền trang, đúng như trước đây,
-            và vẫn gom thành khối nhờ nhãn `eyebrow` phía trên.
+          Khối "Chờ anh duyệt" cũ (ba thẻ số) đã gộp vào danh sách "Việc của
+          anh hôm nay" phía trên — 02/01/2027, xem ViecQuanLy.tsx.
         */}
-        {quanTri && (
-          <section>
-            <h2 className="eyebrow">Chờ anh duyệt</h2>
-            <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
-              <The href="/quan-ly/don-tu" nhan="Đơn từ" chu={String(donCho)} muc={donCho > 0 ? "nhe" : "yen"} />
-              <The
-                href="/quan-ly/phieu-thu?tt=cho-duyet"
-                nhan="Phiếu thu"
-                chu={String(thuCho)}
-                muc={thuCho > 0 ? "nhe" : "yen"}
-              />
-              <The
-                href="/quan-ly/so-quy?tt=cho-duyet"
-                nhan="Khoản chi"
-                chu={String(chiCho)}
-                muc={chiCho > 0 ? "nhe" : "yen"}
-              />
-            </div>
-            {sauChot.length > 0 && (
-              /* Câu nối thẳng tới kỳ đầu tiên đang thiếu — thường chỉ có một kỳ. */
-              <p className="mt-3 text-sm font-medium text-amber-800">
-                <Link
-                  href={`/quan-ly/luong?ky=${sauChot[0].ky.slice(3)}-${sauChot[0].ky.slice(0, 2)}#viec-sau-chot`}
-                  className="underline underline-offset-2"
-                >
-                  {sauChot.length} việc tích xong vào kỳ lương đã chốt
-                </Link>{" "}
-                ({[...new Set(sauChot.map((v) => v.ky))].join(", ")}) —{" "}
-                {tien(sauChot.reduce((s, v) => s + v.tien, 0))}đ chưa nằm trong phiếu lương.
-              </p>
-            )}
-            {chuaCoMatKhau > 0 && (
-              <p className="mt-3 text-sm text-fg-muted">
-                <Link href="/quan-ly/nhan-vien" className="text-accent underline underline-offset-2">
-                  {chuaCoMatKhau} người
-                </Link>{" "}
-                đang làm mà chưa được cấp mật khẩu — chưa đăng nhập được.
-              </p>
-            )}
-          </section>
-        )}
-
         {/* ── Tình hình tiệm ──────────────────────────────────────────── */}
         {coHopDong && (
           <section>
             <h2 className="eyebrow">Tiệm đang thế nào</h2>
             <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {/*
+                HAI THẺ "HÔM NAY" CHO QUẢN LÝ — 02/01/2027. Sáng mở web câu đầu
+                tiên của chủ tiệm là "hôm nay ai đi làm, ai nghỉ" và "hôm nay
+                thu được bao nhiêu". Không chia "x/16 người": không phải ai
+                đang làm cũng chấm công (tài khoản quản lý, cộng tác viên), chia
+                ra là bày một tỉ lệ sai.
+              */}
+              {ql && (
+                <The
+                  href="/quan-ly/cham-cong"
+                  nhan="Đi làm hôm nay"
+                  chu={String(diLam.vao)}
+                  muc={diLam.vao > 0 ? "thuong" : "yen"}
+                  phu={[
+                    diLam.vao ? `${diLam.dangLam} đang trong ca` : "chưa ai vào ca",
+                    nghiHomNay.length ? `nghỉ: ${nghiHomNay.join(", ")}` : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                />
+              )}
+              {ql && ql[6] && (
+                <The
+                  href="/quan-ly/phieu-thu"
+                  nhan="Thu hôm nay"
+                  chu={`${tien(ql[6]._sum.soTien ?? 0)}đ`}
+                  nho
+                  rong
+                  muc={ql[6]._count._all > 0 ? "xong" : "yen"}
+                  phu={`${ql[6]._count._all} phiếu đã duyệt`}
+                />
+              )}
               {coTien && no && (
                 <The
                   href="/quan-ly/hop-dong?no=1"
