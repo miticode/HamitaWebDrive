@@ -1,0 +1,22 @@
+# ĐỒNG HỒ HẸN GIỜ NHẮC BẤM RA CA — anh yêu cầu 01/01/2027.
+#
+# Tách hẳn khỏi Worker tải ảnh (`worker/`): thứ này hỏng thì ảnh của khách
+# không được phép hỏng theo. Xem src/index.js.
+#
+# Triển khai (chạy trong thư mục này):   npx wrangler deploy
+name = "hamita-hen-gio"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+# Web được gọi về khi tới giờ. Không bí mật.
+NEN_WEB = "https://www.hamitastudio.com"
+
+[[durable_objects.bindings]]
+name = "HEN_GIO"
+class_name = "HenGio"
+
+# Durable Object kiểu SQLite — loại dùng được trên gói Workers MIỄN PHÍ.
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["HenGio"]

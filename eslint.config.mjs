@@ -49,6 +49,8 @@ const eslintConfig = defineConfig([
 
     // Bản đồ tri thức graphify và kho dữ liệu tạm khi chạy ở máy.
     "graphify-out/**",
+    // Worker hẹn giờ của Cloudflare — chạy trên runtime Workers, không phải Next.
+    "worker-hen-gio/**",
     "data/**",
     "coverage/**",
   ]),

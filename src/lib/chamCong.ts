@@ -141,7 +141,7 @@ export async function vaoCa(
   viTri: string | null,
   anhKho: string | null,
   caiDat: CaiDatCham,
-): Promise<{ loi: string } | { ok: true; daCham: boolean }> {
+): Promise<{ loi: string } | { ok: true; daCham: true } | { ok: true; daCham: false; id: string; ngay: string; gioVao: Date }> {
   const prisma = getPrisma();
   const ngay = homNayStudio();
 
@@ -164,9 +164,10 @@ export async function vaoCa(
     anhKho,
   };
 
-  if (da) await prisma.chamCong.update({ where: { id: da.id }, data });
-  else await prisma.chamCong.create({ data });
-  return { ok: true, daCham: false };
+  const dong = da
+    ? await prisma.chamCong.update({ where: { id: da.id }, data, select: { id: true } })
+    : await prisma.chamCong.create({ data, select: { id: true } });
+  return { ok: true, daCham: false, id: dong.id, ngay, gioVao: luc };
 }
 
 /**

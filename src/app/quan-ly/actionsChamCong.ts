@@ -5,6 +5,8 @@ import { ghiLenKho } from "@/lib/khoAnh";
 import { laQuanTri, layNguoiDung } from "@/lib/phienNhanVien";
 import { docCaiDatCham, ghiBuGioRa, raCa, vaoCa } from "@/lib/chamCong";
 import { ghiNhatKy } from "@/lib/nhatKy";
+import { henNhacRaCa } from "@/lib/henGio";
+import { lucDuocVe } from "@/lib/nhacRaCa";
 
 /**
  * Chấm công — vào ca, ra ca. Thêm 13/11/2026 (`KE-HOACH-CRM.md` đợt 4).
@@ -69,6 +71,16 @@ export async function vaoCaAction(
   if ("loi" in kq) return kq;
 
   /*
+    HẸN MỘT BÁO THỨC đúng giờ được về để nhắc bấm ra ca — anh yêu cầu
+    01/01/2027. Một lượt vào ca = một báo thức, không có lịch quét đều nào
+    (anh không muốn tốn thêm tiền database). Xem `src/lib/nhacRaCa.ts`.
+  */
+  if (!kq.daCham) {
+    const luc = lucDuocVe(kq.ngay, kq.gioVao, caiDat);
+    if (luc) henNhacRaCa(kq.id, luc);
+  }
+
+  /*
     KHÔNG ghi nhật ký thao tác cho mỗi lượt chấm công.
 
     25 người × 2 lần/ngày = 50 dòng mỗi ngày, 1.500 dòng mỗi tháng — nhật ký
@@ -77,7 +89,7 @@ export async function vaoCaAction(
     nó đã là nhật ký của việc này rồi.
   */
   revalidatePath("/quan-ly/cham-cong");
-  return kq;
+  return { ok: true, daCham: kq.daCham };
 }
 
 export async function raCaAction(viTri: string | null): Promise<{ loi: string } | { ok: true }> {
