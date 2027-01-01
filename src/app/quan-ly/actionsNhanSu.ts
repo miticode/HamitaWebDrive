@@ -274,7 +274,27 @@ export async function themDanhGiaAction(
     doiTuongId: kq.id,
     chiTiet: { ky: `${thang}/${nam}`, maNV: du.maNV, loai: du.loai, soTien: Math.round(du.mucTien * du.soLan), lyDo: du.dienGiai },
   });
+  /*
+    BÁO NGAY CHO NGƯỜI ĐƯỢC THƯỞNG / BỊ PHẠT — anh yêu cầu 01/01/2027.
+
+    Trước đó khoản phạt chỉ hiện ở Tổng quan khi người ta tự mở web, nên phần
+    lớn chỉ biết lúc cuối tháng nhìn phiếu lương. Bấm vào tin mở thẳng trang
+    chi tiết lương kỳ đó của chính họ: khoản vừa ghi nằm trong mục Thưởng /
+    phạt, cạnh các con số đã cộng trừ.
+
+    Dùng số đã KIỂM (`kq.tin`), không dùng `du` trình duyệt gửi lên.
+  */
+  const mm = String(thang).padStart(2, "0");
+  const ngay = ngayTin(kq.tin.ngay);
+  henGuiNhanVien(kq.maNV, {
+    tieuDe: `${kq.tin.loai === "Phạt" ? "Bị phạt" : "Được thưởng"} ${kq.tin.soTien.toLocaleString("vi-VN")}đ`,
+    loi: [ngay ? `Ngày ${ngay}` : null, kq.tin.dienGiai, `Tính vào lương tháng ${mm}/${nam}.`]
+      .filter(Boolean)
+      .join(" — "),
+    duongDan: `/quan-ly/luong/nhan-vien/${encodeURIComponent(kq.maNV)}?ky=${nam}-${mm}`,
+  });
   revalidatePath("/quan-ly/luong");
+  revalidatePath("/quan-ly");
   return { ok: true, canTinhLai: kq.canTinhLai };
 }
 

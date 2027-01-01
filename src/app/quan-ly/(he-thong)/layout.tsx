@@ -4,6 +4,7 @@ import { TEN_VAI_TRO, tenKhuQuanLy } from "@/lib/nhanVienChung";
 import { ThanhBen, type MucMenu } from "./ThanhBen";
 import { ThanhTren } from "./ThanhTren";
 import { SacTrang } from "./_ui/SacTrang";
+import { XoaSoDoNV } from "./XoaSoDoNV";
 
 export const dynamic = "force-dynamic";
 
@@ -157,6 +158,7 @@ export default async function HeThongLayout({ children }: { children: React.Reac
         <ThanhTren menu={menu} toi={toi} ten={nguoi.ten} vaiTro={TEN_VAI_TRO[nguoi.vaiTro]} />
         <main className="min-w-0 flex-1 px-5 py-8 sm:px-8 md:py-10">
           <SacTrang>{children}</SacTrang>
+          <XoaSoDoNV />
         </main>
       </div>
     </div>

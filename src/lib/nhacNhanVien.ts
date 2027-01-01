@@ -80,6 +80,12 @@ function keNgay(ds: string[]): string {
   return ds.length > 3 ? `${dau} và ${ds.length - 3} ngày nữa` : dau;
 }
 
+/** "01/2027" → "?ky=2027-01"; không đọc được thì bỏ, trang tự lấy tháng này. */
+function kyTuKyLuong(k: string | null): string {
+  const m = k?.match(/^(\d{1,2})\/(\d{4})$/);
+  return m ? `?ky=${m[2]}-${m[1].padStart(2, "0")}` : "";
+}
+
 export async function docNhacCuaToi({
   khoa,
   homNay,
@@ -132,10 +138,24 @@ export async function docNhacCuaToi({
       orderBy: { ngayDuyet: "desc" },
       take: 3,
     }),
+    /*
+      Khoản có NGÀY trong bảy ngày qua, HOẶC khoản web vừa GHI trong bảy ngày
+      qua — sửa 01/01/2027. Trước đó chỉ xét ngày vi phạm, nên quản lý ghi
+      muộn một khoản phạt của hai tuần trước thì người bị phạt không bao giờ
+      thấy lời nhắc. Vế `taoLuc` chỉ cho dòng web (`maAppSheet` null): dòng
+      chép từ AppSheet mang `taoLuc` là lúc đồng bộ, không phải lúc ghi.
+    */
     prisma.danhGia.findMany({
-      where: { matBenAppSheet: null, maNV: cuaToi, ngay: { gte: bayNgayTruoc, lte: homNay } },
-      select: { ngay: true, loai: true, soTien: true, dienGiai: true },
-      orderBy: { ngay: "desc" },
+      where: {
+        matBenAppSheet: null,
+        maNV: cuaToi,
+        OR: [
+          { ngay: { gte: bayNgayTruoc, lte: homNay } },
+          { maAppSheet: null, taoLuc: { gte: new Date(`${bayNgayTruoc}T00:00:00+07:00`) } },
+        ],
+      },
+      select: { ngay: true, loai: true, soTien: true, dienGiai: true, kyLuong: true },
+      orderBy: [{ taoLuc: "desc" }, { ngay: "desc" }],
       take: 3,
     }),
     /* Việc gần nhất trước — việc vừa làm hôm qua là việc dễ nhớ ra để tích nhất. */
@@ -223,10 +243,12 @@ export async function docNhacCuaToi({
     const phat = g.loai === "Phạt";
     nhac.push({
       muc: phat ? "gap" : "tot",
-      chu: `${phat ? "Bị phạt" : "Được thưởng"} ${tien(g.soTien)}đ${g.ngay ? ` ngày ${ngayNgan(g.ngay)}` : ""}.`,
+      chu: `${phat ? "Bị phạt" : "Được thưởng"} ${tien(g.soTien)}đ${g.ngay ? ` ngày ${ngayNgan(g.ngay, homNay.slice(0, 4))}` : ""}.`,
       /* "Ko chuyển trạng thái-[Nội quy]" — bỏ đuôi ngoặc vuông cho dễ đọc. */
       phu: g.dienGiai?.replace(/\s*-?\s*\[[^\]]*\]\s*$/, "").trim() || undefined,
-      href: phat && /n[oộ]i quy/i.test(g.dienGiai ?? "") ? "/quan-ly/noi-quy" : "/quan-ly/luong",
+      /* Mở thẳng trang chi tiết lương kỳ đó của chính mình — khoản này nằm
+         trong mục Thưởng / phạt ở đó, cạnh số đã cộng trừ (01/01/2027). */
+      href: `/quan-ly/luong/nhan-vien/${encodeURIComponent(khoa)}${kyTuKyLuong(g.kyLuong)}`,
     });
   }
 

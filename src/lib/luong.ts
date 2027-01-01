@@ -1,6 +1,6 @@
 import { getPrisma } from "@/lib/db";
 import { motDongMoiNgay } from "@/lib/chamCong";
-import { kiemDanhGia, kiemLuongCung, type DuLieuDanhGia } from "@/lib/danhGiaChung";
+import { kiemDanhGia, kiemLuongCung, type DanhGiaSach, type DuLieuDanhGia } from "@/lib/danhGiaChung";
 
 /**
  * TÍNH LƯƠNG — thêm 13/11/2026 (`KE-HOACH-CRM.md` đợt 5).
@@ -605,7 +605,10 @@ export async function themDanhGia(
   nam: number,
   thang: number,
   du: DuLieuDanhGia,
-): Promise<{ loi: string } | { ok: true; id: string; canTinhLai: boolean }> {
+): Promise<
+  | { loi: string }
+  | { ok: true; id: string; canTinhLai: boolean; maNV: string; tin: Pick<DanhGiaSach, "loai" | "ngay" | "dienGiai" | "soTien"> }
+> {
   const kq = kiemDanhGia(du);
   if ("loi" in kq) return kq;
 
@@ -635,7 +638,13 @@ export async function themDanhGia(
     },
     select: { id: true },
   });
-  return { ok: true, id: d.id, canTinhLai: tt.daCo };
+  return {
+    ok: true,
+    id: d.id,
+    canTinhLai: tt.daCo,
+    maNV: nv.maNV,
+    tin: { loai: kq.loai, ngay: kq.ngay, dienGiai: kq.dienGiai, soTien: kq.soTien },
+  };
 }
 
 /**
