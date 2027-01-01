@@ -10,6 +10,7 @@ import { DA_CHOT } from "@/lib/khachTiemNangChung";
 import { SU_CO_DA_XONG } from "@/lib/suCoChung";
 import { docCaiDatCham, luotHomNay, luotQuenRa } from "@/lib/chamCong";
 import { TEN_VIEC_VUOT_GOI } from "@/lib/tienTheoTam";
+import { hauKyChuaAiNhan, hopDongThang, nhaChuaDongCoc } from "@/lib/tongQuanQuanLy";
 import { demChuaGhep } from "@/lib/ghepAlbum";
 import { khoaCuaToi, tenNV, tenTheoMaNV } from "@/lib/hopDongMayChu";
 import { docMauTheoBuoi, mauTheoBuoi } from "@/lib/loaiBuoi";
@@ -306,6 +307,9 @@ export default async function TongQuanPage() {
             })
           : Promise.resolve(null),
         tenTheoMaNV(),
+        nhaChuaDongCoc(homNay, 3),
+        hauKyChuaAiNhan(),
+        coTien ? hopDongThang(homNay) : Promise.resolve(null),
       ])
     : null;
 
@@ -360,7 +364,8 @@ export default async function TongQuanPage() {
   let nghiHomNay: string[] = [];
   let diLam = { vao: 0, dangLam: 0 };
   if (ql) {
-    const [, , quen, chuaGiaoBuoi, nghi, cham, , bangTen] = ql;
+    const [, , quen, chuaGiaoBuoi, nghi, cham, , bangTen, chuaCoc, hauKy] = ql;
+    const ngayNgan = (n: string | null) => (n ? ` · ${n.slice(8, 10)}/${n.slice(5, 7)}` : "");
     const nguoiQuen = new Set(quen.map((l) => l.maNV.toLowerCase())).size;
     nghiHomNay = nghi.map((d) => (tenNV(bangTen, d.maNV) ?? d.maNV ?? "?") + (d.loaiDon === "Nghỉ buổi chiều" ? " (chiều)" : ""));
     const vao = new Set(cham.map((c) => (c.maNV ?? "").toLowerCase()));
@@ -375,6 +380,20 @@ export default async function TongQuanPage() {
         so: quen.length,
         chu: "Ghi bù giờ ra",
         phu: `${nguoiQuen} người quên bấm ra ca, những ngày đó đang 0 công`,
+      },
+      {
+        href: chuaCoc.length === 1 ? `/quan-ly/hop-dong/${chuaCoc[0].hopDongId}` : "/quan-ly/lich",
+        so: chuaCoc.length,
+        chu: "Nhắc khách đóng cọc",
+        phu: "sắp chụp trong 3 ngày tới mà chưa đóng đồng nào",
+        con: chuaCoc.slice(0, 5).map((n) => ({ href: `/quan-ly/hop-dong/${n.hopDongId}`, chu: n.tenKhach + ngayNgan(n.ngay) })),
+      },
+      {
+        href: "/quan-ly/cong-viec/hau-ky",
+        so: hauKy.nha.length,
+        chu: "Giao người làm hậu kỳ",
+        phu: `khách đã chọn xong ảnh, còn ${hauKy.soViec} việc hậu kỳ chưa ai nhận`,
+        con: hauKy.nha.slice(0, 5).map((n) => ({ href: `/quan-ly/hop-dong/${n.hopDongId}`, chu: n.tenKhach })),
       },
       {
         href: "/quan-ly/lich",
@@ -606,6 +625,28 @@ export default async function TongQuanPage() {
                   rong
                   muc={ql[6]._count._all > 0 ? "xong" : "yen"}
                   phu={`${ql[6]._count._all} phiếu đã duyệt`}
+                />
+              )}
+              {/*
+                HỢP ĐỒNG THÁNG NÀY — 02/01/2027. So với CÙNG KỲ tháng trước (ngày
+                1 tới ngày này), không so cả tháng: ngày mùng 2 so với cả tháng
+                12 thì lúc nào cũng thấy tụt.
+              */}
+              {ql && ql[10] && (
+                <The
+                  href="/quan-ly/hop-dong"
+                  nhan="Hợp đồng tháng này"
+                  chu={`${tien(ql[10].tien)}đ`}
+                  nho
+                  rong
+                  muc={ql[10].so > 0 ? "thuong" : "yen"}
+                  phu={[
+                    `${ql[10].so} hợp đồng`,
+                    ql[10].homNay ? `hôm nay +${ql[10].homNay}` : "",
+                    `cùng kỳ tháng trước ${tien(ql[10].truocTien)}đ (${ql[10].truocSo})`,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
                 />
               )}
               {coTien && no && (

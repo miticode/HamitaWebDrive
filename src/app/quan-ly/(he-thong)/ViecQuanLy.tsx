@@ -26,7 +26,14 @@ export type PhatSinhCho = {
   ngay: string | null;
 };
 
-export type DongViecQL = { href: string; so: number; chu: string; phu?: string };
+export type DongViecQL = {
+  href: string;
+  so: number;
+  chu: string;
+  phu?: string;
+  /** Kể tên từng nhà ngay dưới dòng (tối đa vài nhà) — mỗi tên một đường tới hợp đồng. */
+  con?: { href: string; chu: string }[];
+};
 
 export function ViecQuanLy({
   phatSinh,
@@ -89,7 +96,29 @@ export function ViecQuanLy({
               )}
             </div>
           )}
-          {dong.map((d) => (
+          {dong.map((d) =>
+            d.con?.length ? (
+              <div key={d.href + d.chu} className="px-4 py-3">
+                <Link href={d.href} className="flex items-baseline gap-3 hover:text-accent">
+                  <span className="min-w-8 font-display text-xl tabular-nums text-amber-900">{d.so}</span>
+                  <span className="text-sm">
+                    <span className="font-medium">{d.chu}</span>
+                    {d.phu && <span className="text-fg-muted"> — {d.phu}</span>}
+                  </span>
+                  <span aria-hidden className="ml-auto text-fg-faint">›</span>
+                </Link>
+                <ul className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-sm sm:pl-11">
+                  {d.con.map((c) => (
+                    <li key={c.href + c.chu}>
+                      <Link href={c.href} className="text-fg-muted underline underline-offset-2 hover:text-fg">
+                        {c.chu}
+                      </Link>
+                    </li>
+                  ))}
+                  {d.so > d.con.length && <li className="text-fg-faint">+{d.so - d.con.length} nhà nữa</li>}
+                </ul>
+              </div>
+            ) : (
             <Link
               key={d.href + d.chu}
               href={d.href}
@@ -102,7 +131,8 @@ export function ViecQuanLy({
               </span>
               <span aria-hidden className="ml-auto text-fg-faint">›</span>
             </Link>
-          ))}
+            ),
+          )}
         </div>
       )}
     </section>
