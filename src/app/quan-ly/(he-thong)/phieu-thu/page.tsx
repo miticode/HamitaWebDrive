@@ -1,13 +1,13 @@
 import Link from "next/link";
 import type { Prisma } from "@/generated/prisma/client";
 import { getPrisma } from "@/lib/db";
-import { MUI_GIO, tien } from "@/lib/constants";
+import { homNayStudio, MUI_GIO, tien } from "@/lib/constants";
 import { batBuocDangNhap, batBuocQuyen, laQuanTri, xemTienVaKhach } from "@/lib/phienNhanVien";
-import { ngayVN } from "@/lib/hopDongChung";
 import { tenNV, tenTheoMaNV } from "@/lib/hopDongMayChu";
 import { BangDongBo } from "../hop-dong/BangDongBo";
 import { NutPhieuThu } from "../hop-dong/[id]/NutHopDong";
-import { Bang, Hang, O, type CotBang } from "../_ui/Bang";
+import { Bang, Hang, HangNhom, O, type CotBang } from "../_ui/Bang";
+import { TieuDeNgay } from "../_ui/TieuDeNgay";
 import { Chip } from "../Chip";
 import { BieuTuongTrang } from "../_ui/BieuTuongTrang";
 import { ChipLoc, NganLoc } from "../_ui/ThanhLoc";
@@ -23,9 +23,14 @@ export const dynamic = "force-dynamic";
   `COT[6]` thì chỉ số trượt đúng một nấc với người thường, và mọi ô sau đó
   mang nhầm nhãn — trên điện thoại là nhãn sai chình ình giữa thẻ. Tra bằng
   tên thì thêm bớt cột bao nhiêu cũng không lệch.
+
+  BỎ CỘT "NGÀY" từ 01/01/2027: bảng chia nhóm theo NGÀY THU, mỗi ngày một
+  dòng tiêu đề (anh yêu cầu "làm tương tự" trang Hợp đồng). Chia theo ngày
+  thu chứ không theo lúc lập phiếu, vì bộ lọc tháng và ô "Đã thu trong
+  tháng" đều tính theo ngày thu — đo 01/01: 84/4.679 phiếu hai ngày lệch
+  nhau, chia theo lúc lập thì một phiếu có thể nằm dưới ngày của tháng khác.
 */
 const COT = {
-  ngay: { ten: "Ngày" },
   khach: { ten: "Khách", chinh: true, lop: "min-w-40" },
   noiDung: { ten: "Nội dung" },
   hinhThuc: { ten: "Hình thức" },
@@ -95,6 +100,27 @@ export default async function PhieuThuPage({ searchParams }: Props) {
     return `/quan-ly/phieu-thu?${p}`;
   };
   const [nam, thangSo] = thang.split("-");
+  const homNay = homNayStudio();
+
+  /*
+    Mỗi ngày: bao nhiêu phiếu, thu bao nhiêu. Tiền ngày CHỈ cộng phiếu đã thu,
+    cùng luật với ô "Đã thu trong tháng" — cộng cả phiếu chờ duyệt thì tổng
+    các ngày không khớp tổng tháng. Ở ngăn "Chờ duyệt" thì mọi phiếu đều chờ,
+    nên cộng hết và nói rõ là tiền chờ duyệt.
+  */
+  const theoNgay = new Map<string, { so: number; tien: number }>();
+  for (const p of ds) {
+    const k = p.ngayThu ?? "";
+    const x = theoNgay.get(k) ?? { so: 0, tien: 0 };
+    x.so++;
+    if (choDuyet || p.trangThai !== "Chờ duyệt") x.tien += p.soTien;
+    theoNgay.set(k, x);
+  }
+  const phuNgay = (k: string) => {
+    const x = theoNgay.get(k) ?? { so: 0, tien: 0 };
+    return `${x.so} phiếu · ${choDuyet ? "" : "thu "}${tien(x.tien)}đ${choDuyet ? " chờ duyệt" : ""}`;
+  };
+  const soCot = quanTri ? 7 : 6;
 
   return (
     <div>
@@ -151,7 +177,6 @@ export default async function PhieuThuPage({ searchParams }: Props) {
         lop="mt-5"
         /* Cột "Việc" chỉ quản lý thấy — và cũng chỉ họ gọi được hai action đó. */
         cot={[
-          COT.ngay,
           COT.khach,
           COT.noiDung,
           COT.hinhThuc,
@@ -162,11 +187,15 @@ export default async function PhieuThuPage({ searchParams }: Props) {
         ]}
         trong={choDuyet ? "Không có phiếu nào chờ duyệt." : "Tháng này chưa có phiếu thu nào."}
       >
-        {ds.map((p) => (
+        {ds.flatMap((p, i) => [
+          ...(i === 0 || ds[i - 1].ngayThu !== p.ngayThu
+            ? [
+                <HangNhom key={`ngay-${p.ngayThu ?? ""}`} soCot={soCot}>
+                  <TieuDeNgay ngay={p.ngayThu} homNay={homNay} phu={phuNgay(p.ngayThu ?? "")} />
+                </HangNhom>,
+              ]
+            : []),
           <Hang key={p.id} lop="align-top transition hover:bg-bg-soft">
-            <O cot={COT.ngay} lop="whitespace-nowrap text-fg-muted tabular-nums">
-              {ngayVN(p.ngayThu)}
-            </O>
             <O cot={COT.khach}>
               {p.hopDong ? (
                 <TenKhach ten={p.hopDong.tenKhach || "?"}>
@@ -204,8 +233,8 @@ export default async function PhieuThuPage({ searchParams }: Props) {
                 <NutPhieuThu id={p.id} choDuyet={p.trangThai === "Chờ duyệt"} />
               </O>
             )}
-          </Hang>
-        ))}
+          </Hang>,
+        ])}
       </Bang>
     </div>
   );

@@ -12,6 +12,7 @@ import { ChipTrangThai } from "./ChipTrangThai";
 import { ChonLoc } from "./ChonLoc";
 import { Bang, Hang, HangNhom, O, type CotBang } from "../_ui/Bang";
 import { BieuTuongTrang } from "../_ui/BieuTuongTrang";
+import { TieuDeNgay } from "../_ui/TieuDeNgay";
 import { TenKhach } from "../_ui/TenKhach";
 import { OTimTuDong } from "@/components/OTimTuDong";
 
@@ -43,16 +44,6 @@ const COT = {
 } satisfies Record<string, CotBang>;
 
 const MOI_LUOT = 100;
-
-const THU = ["Chủ nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"];
-
-/** "2027-01-01" → "Thứ Sáu · hôm nay". Tính trên lịch, không dính múi giờ. */
-function thuCua(ngay: string, homNay: string): string {
-  const [y, m, d] = ngay.split("-").map(Number);
-  const thu = THU[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
-  const lech = Math.round((Date.UTC(y, m - 1, d) - Date.parse(`${homNay}T00:00:00Z`)) / 86_400_000);
-  return lech === 0 ? `${thu} · hôm nay` : lech === -1 ? `${thu} · hôm qua` : thu;
-}
 
 /**
  * Danh sách hợp đồng — bản chép từ AppSheet (giai đoạn song song, xem
@@ -262,13 +253,7 @@ export default async function HopDongPage({ searchParams }: Props) {
           ...(i === 0 || hien[i - 1].ngayLap !== h.ngayLap
             ? [
                 <HangNhom key={`ngay-${h.ngayLap}`} soCot={Object.keys(COT).length}>
-                  <span className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-                    <span className="text-base font-semibold tabular-nums text-fg">{ngayVN(h.ngayLap)}</span>
-                    <span className="text-sm text-fg-muted">{thuCua(h.ngayLap, homNay)}</span>
-                    <span className="text-xs text-fg-faint tabular-nums">
-                      {demNgay.get(h.ngayLap) ?? 0} hợp đồng
-                    </span>
-                  </span>
+                  <TieuDeNgay ngay={h.ngayLap} homNay={homNay} phu={`${demNgay.get(h.ngayLap) ?? 0} hợp đồng`} />
                 </HangNhom>,
               ]
             : []),

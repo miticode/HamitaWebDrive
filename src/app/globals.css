@@ -646,14 +646,16 @@ body {
   .bang td[data-phai] {
     text-align: right;
   }
-  /* Hàng tiêu đề nhóm (`HangNhom`) — dải nền mềm, viền trên đậm hơn để mắt
-     thấy ranh giới giữa hai ngày. */
+  /* Hàng tiêu đề nhóm (`HangNhom`) — dải nền mang SẮC CỦA TRANG (anh yêu cầu
+     01/01/2027 "thêm màu vào các tiêu đề cho dễ nhìn"), viền trên đậm để mắt
+     thấy ranh giới giữa hai ngày. Ngoài vùng có sắc thì về nền mềm. */
   .bang tbody tr[data-nhom] > td {
     padding: 0.7rem 1rem 0.55rem;
-    background: var(--bg-soft);
+    background: var(--sac-nhat, var(--bg-soft));
   }
   .bang tbody tr[data-nhom] {
-    border-top: 1px solid var(--line-strong, var(--line));
+    border-top: 1px solid var(--sac-vien, var(--line-strong));
+    border-bottom: 1px solid var(--sac-vien, var(--line));
   }
 
   @media (max-width: 767px) {
@@ -771,10 +773,13 @@ body {
       margin-top: 1.5rem;
       border-top: 0;
     }
+    /* Trên điện thoại là một dải màu bo góc đứng trên chồng thẻ — vẫn không
+       phải thẻ (không viền khung), nhưng đủ màu để lướt nhanh thấy ngày. */
     .bang tbody tr[data-nhom] > td {
       display: block;
-      padding: 0 0.125rem 0.25rem;
-      background: transparent;
+      padding: 0.5rem 0.75rem;
+      border-radius: 4px;
+      background: var(--sac-nhat, var(--bg-soft));
     }
   }
 }
