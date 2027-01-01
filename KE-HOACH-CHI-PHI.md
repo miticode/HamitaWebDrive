@@ -21,6 +21,21 @@ Vậy **sàn thật sự là ~$0,9/tháng**, không phải $0.
 
 ---
 
+> **Đo lại 02/01/2027 (ngày thứ hai dùng CRM thay AppSheet):**
+>
+> | Khoản | Số thật |
+> |---|---|
+> | Vercel Pro | **$20/tháng** — hoá đơn 10, 11, 12/2026 đều đúng $20; hạ tầng dùng thật $5,97 (kỳ 27/11–27/12), nằm gọn trong $20 tín dụng nên **cắt dùng Vercel không bớt đồng nào** |
+> | Neon Launch | hoá đơn **$13,51** (01/11) và **$13,27** (02/12); ngày 01/01/2027: 4,05 CU-giờ (~16 giờ thức), **1,03 GB truyền ra**, 0,07 GB lưu trữ |
+> | Tên miền (Vercel) | $11,9/năm, gia hạn 27/08/2027 |
+> | Cloudflare (Worker ảnh + Worker hẹn giờ `hamita-hen-gio`) | $0 |
+> | **Tổng** | **~$34/tháng** |
+>
+> - **Supabase miễn phí loại:** hạn truyền ra 5 GB/tháng, web đang ~1 GB/ngày (~31 GB/tháng). Chỉ tính lại nếu tìm ra chỗ đọc thừa và cắt xuống dưới ~150 MB/ngày.
+> - **Neon miễn phí vẫn loại:** cần dưới 3,3 CU-giờ/ngày, đang 4,05 (nhân viên dùng CRM cả ngày).
+> - Neon đang đặt **Spending limit $10** mà tiêu thật ~$13/tháng — theo trang Billing, vượt chỉ gửi email, không tắt project (chưa kiểm chứng trên tài liệu Neon).
+> - Lịch quét nhắc ra ca 10 phút/lần đã BỎ cùng ngày, thay bằng báo thức hẹn một lần qua Cloudflare (`src/lib/nhacRaCa.ts`) — anh không muốn tốn thêm tiền database.
+
 ## Đang trả những gì (sau đợt sửa 28–30/09)
 
 | Khoản | Mỗi tháng | Cắt được không |
