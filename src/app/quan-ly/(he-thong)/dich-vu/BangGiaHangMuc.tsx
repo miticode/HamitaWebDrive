@@ -2,7 +2,8 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { datBangGiaAction, type DongGiaNhap } from "../../actionsDichVu";
+import { apGiaMoiAction, datBangGiaAction, type DongGiaNhap } from "../../actionsDichVu";
+import type { ViecLechGia } from "@/lib/giaViec";
 import { tien } from "@/lib/constants";
 import { OBuoiChup, type LoaiChon } from "./OBuoiChup";
 import { OSo, hienSo } from "@/components/OSo";
@@ -77,6 +78,11 @@ export function BangGiaHangMuc({
   const [baoDoiTen, setBaoDoiTen] = useState(0);
   const [baoDoiBuoi, setBaoDoiBuoi] = useState(0);
   const [dang, batDau] = useTransition();
+  /* Việc chưa làm còn theo giá cũ sau lần lưu vừa rồi — xem `giaViec.ts`. */
+  const [lech, setLech] = useState<ViecLechGia[]>([]);
+  const [chon, setChon] = useState<Set<string>>(new Set());
+  const [loiAp, setLoiAp] = useState<string | null>(null);
+  const [baoDaAp, setBaoDaAp] = useState(0);
 
   const banDauNhap = () =>
     banDau.map((d) => ({
@@ -96,6 +102,9 @@ export function BangGiaHangMuc({
       setLoi(null);
       setBaoDoiTen(0);
       setBaoDoiBuoi(0);
+      setLech([]);
+      setLoiAp(null);
+      setBaoDaAp(0);
       const kq = await datBangGiaAction(dichVuId, dong);
       if (kq.loi) {
         setLoi(kq.loi);
@@ -103,7 +112,22 @@ export function BangGiaHangMuc({
       }
       setBaoDoiTen(kq.doiTenViec ?? 0);
       setBaoDoiBuoi(kq.doiBuoiViec ?? 0);
+      setLech(kq.lechGia ?? []);
+      setChon(new Set((kq.lechGia ?? []).map((v) => v.id)));
       setSua(false);
+      router.refresh();
+    });
+
+  const apGia = () =>
+    batDau(async () => {
+      setLoiAp(null);
+      const kq = await apGiaMoiAction(dichVuId, [...chon]);
+      if (kq.loi) {
+        setLoiAp(kq.loi);
+        return;
+      }
+      setBaoDaAp(kq.soViec ?? 0);
+      setLech([]);
       router.refresh();
     });
 
@@ -170,6 +194,26 @@ export function BangGiaHangMuc({
           Đã dời {baoDoiBuoi} đầu việc chưa làm xong sang đúng buổi chụp bảng mới chỉ. Việc người lập
           đã tự chọn buổi khác lúc lập hợp đồng thì giữ nguyên.
         </p>
+      )}
+
+      {!sua && baoDaAp > 0 && (
+        <p className="mt-3 rounded-md border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs leading-relaxed text-emerald-900">
+          Đã đổi sang giá mới cho {baoDaAp} đầu việc. Lịch chụp và hợp đồng đã hiện giá mới.
+        </p>
+      )}
+      {!sua && lech.length > 0 && (
+        <HoiApGia
+          lech={lech}
+          chon={chon}
+          setChon={setChon}
+          dang={dang}
+          loi={loiAp}
+          onAp={apGia}
+          onGiu={() => {
+            setLech([]);
+            setLoiAp(null);
+          }}
+        />
       )}
 
       {dsBuoi.length === 0 ? (
@@ -343,5 +387,93 @@ function TheoBuoi({ nhan, ds }: { nhan: string; ds: DongGia[] }) {
         </tr>
       ))}
     </>
+  );
+}
+
+/*
+  HỎI CÓ ÁP GIÁ MỚI KHÔNG — anh chốt 01/01/2027 ("hỏi mỗi lần sửa").
+
+  Từng dòng một ô tích, mặc định tích cả — nhưng dòng GIẢM tiền công tô đỏ:
+  đo 01/01 gói tiệc cưới 2 ngày có việc 600.000 ở hợp đồng mà bảng ghi
+  300.000, bấm áp cho hết là cắt nửa tiền của thợ. Thấy đỏ thì anh dừng lại.
+  "Giữ giá cũ" chỉ đóng khung này, không ghi gì cả.
+*/
+function HoiApGia({
+  lech,
+  chon,
+  setChon,
+  dang,
+  loi,
+  onAp,
+  onGiu,
+}: {
+  lech: ViecLechGia[];
+  chon: Set<string>;
+  setChon: (s: Set<string>) => void;
+  dang: boolean;
+  loi: string | null;
+  onAp: () => void;
+  onGiu: () => void;
+}) {
+  const tich = (id: string) => {
+    const s = new Set(chon);
+    if (s.has(id)) s.delete(id);
+    else s.add(id);
+    setChon(s);
+  };
+  const ngay = (t: string | null) => (t ? t.split("-").reverse().join("/") : "chưa có hạn");
+  const coGiam = lech.some((v) => v.giaMoi < v.giaCu);
+  return (
+    <div className="mt-3 rounded-md border border-amber-300 bg-amber-50 px-3 py-3 text-sm text-amber-950">
+      <p className="font-medium">
+        {lech.length} đầu việc chưa làm ở các hợp đồng đã lập vẫn đang theo giá cũ.
+      </p>
+      <p className="mt-1 text-xs leading-relaxed text-amber-900">
+        Tích việc muốn đổi sang giá mới. Việc đã làm xong và việc phát sinh không nằm trong danh
+        sách này — tiền của chúng giữ nguyên.
+        {coGiam && <b className="text-red-700"> Có việc bị GIẢM tiền công (chữ đỏ) — xem kỹ trước khi đổi.</b>}
+      </p>
+      <ul className="mt-2 divide-y divide-amber-200 overflow-hidden rounded-md border border-amber-200 bg-white">
+        {lech.map((v) => {
+          const giam = v.giaMoi < v.giaCu;
+          return (
+            <li key={v.id}>
+              <label className="flex cursor-pointer items-start gap-2.5 px-3 py-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={chon.has(v.id)}
+                  onChange={() => tich(v.id)}
+                  className="mt-0.5 size-4 shrink-0"
+                />
+                {/* Điện thoại: giá xuống dòng dưới, để tên khách (thường dài, kèm ngày) hiện đủ. */}
+                <span className="min-w-0 flex-1 sm:flex sm:items-start sm:justify-between sm:gap-3">
+                  <span className="block min-w-0">
+                    <span className="block break-words">{v.tenKhach || "(không rõ khách)"}</span>
+                    <span className="block text-xs text-fg-muted">
+                      {v.loai} · {ngay(v.thoiHan)}
+                      {v.soLuong !== 1 ? ` · ${v.soLuong} phần` : ""}
+                    </span>
+                  </span>
+                  <span className={`mt-0.5 block tabular-nums sm:mt-0 sm:shrink-0 sm:text-right ${giam ? "font-medium text-red-700" : ""}`}>
+                    <s className="text-fg-faint">{tien(v.giaCu)}đ</s> → {tien(v.giaMoi)}đ
+                  </span>
+                </span>
+              </label>
+            </li>
+          );
+        })}
+      </ul>
+      {loi && (
+        <p className="mt-2 rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800">{loi}</p>
+      )}
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button type="button" className="btn-primary" onClick={onAp} disabled={dang || chon.size === 0}>
+          {dang ? "Đang đổi…" : `Đổi sang giá mới cho ${chon.size} việc`}
+        </button>
+        <button type="button" className="btn" onClick={onGiu} disabled={dang}>
+          Giữ giá cũ
+        </button>
+      </div>
+    </div>
   );
 }

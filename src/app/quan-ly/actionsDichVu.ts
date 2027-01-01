@@ -7,6 +7,7 @@ import { getPrisma } from "@/lib/db";
 import { layNguoiDung } from "@/lib/phienNhanVien";
 import { ghiNhatKy } from "@/lib/nhatKy";
 import { buoiTheoBang } from "@/lib/sinhDauViec";
+import { apGiaMoi, viecLechGia, type ViecLechGia } from "@/lib/giaViec";
 import { docTien } from "@/lib/studioNoiBo";
 import { duocSuaDichVu, kiemDichVu, TEN_LOAI, type DichVuSach, type DuLieuDichVu, type LoaiDichVu } from "@/lib/dichVuChung";
 
@@ -301,7 +302,14 @@ export type DongGiaNhap = {
 export async function datBangGiaAction(
   dichVuId: string,
   dong: DongGiaNhap[],
-): Promise<{ loi?: string; ok?: true; doiTenViec?: number; doiBuoiViec?: number }> {
+): Promise<{
+  loi?: string;
+  ok?: true;
+  doiTenViec?: number;
+  doiBuoiViec?: number;
+  /** Việc chưa làm còn theo giá cũ — hỏi anh có áp giá mới không, xem `giaViec.ts`. */
+  lechGia?: ViecLechGia[];
+}> {
   const nguoi = await nguoiDangDung();
   if (!nguoi) return { loi: "Phiên đăng nhập đã hết, anh chị đăng nhập lại giúp em." };
   if (nguoi.vaiTro !== "quan-tri") return { loi: "Chỉ quản lý sửa được bảng giá hạng mục." };
@@ -469,5 +477,61 @@ export async function datBangGiaAction(
     revalidatePath("/quan-ly/lich");
     revalidatePath("/quan-ly/hop-dong");
   }
-  return { ok: true, doiTenViec: soViecDoiTen, doiBuoiViec: doiBuoi.length };
+  return {
+    ok: true,
+    doiTenViec: soViecDoiTen,
+    doiBuoiViec: doiBuoi.length,
+    lechGia: await viecLechGia(dichVuId),
+  };
+}
+
+/**
+ * Áp giá bảng mới cho những việc chưa làm anh đã tích — anh chốt 01/01/2027
+ * ("hỏi mỗi lần sửa"). Chỉ quản trị, như chính bảng giá. Giá lấy từ bảng lúc
+ * bấm; client chỉ gửi id — xem `giaViec.ts`.
+ */
+export async function apGiaMoiAction(
+  dichVuId: string,
+  ids: string[],
+): Promise<{ loi?: string; ok?: true; soViec?: number }> {
+  const nguoi = await nguoiDangDung();
+  if (!nguoi) return { loi: "Phiên đăng nhập đã hết, anh chị đăng nhập lại giúp em." };
+  if (nguoi.vaiTro !== "quan-tri") return { loi: "Chỉ quản lý sửa được tiền công." };
+  if (!Array.isArray(ids) || ids.length === 0) return { loi: "Chưa tích việc nào." };
+  if (ids.length > 500) return { loi: "Nhiều việc quá, tối đa 500 một lần." };
+
+  const prisma = getPrisma();
+  const dv = await prisma.dichVu.findUnique({ where: { id: dichVuId }, select: { maDV: true, ten: true } });
+  if (!dv) return { loi: "Mục này không còn." };
+
+  const doi = await apGiaMoi(dichVuId, ids);
+  if (doi.length === 0) {
+    return { loi: "Không còn việc nào để đổi — có thể việc vừa được tích “Đã làm” hoặc bảng giá vừa đổi. Tải lại trang giúp em." };
+  }
+
+  await ghiNhatKy({
+    nguoi,
+    hanhDong: "sua-dich-vu",
+    doiTuong: "DichVu",
+    doiTuongId: dichVuId,
+    chiTiet: {
+      ten: `${dv.maDV} — ${dv.ten}`,
+      ghiChu: `Áp giá mới cho ${doi.length} đầu việc chưa làm`,
+      viec: doi.map((v) => ({
+        id: v.id,
+        khach: v.tenKhach,
+        viec: v.loai,
+        truoc: v.giaCu,
+        sau: v.giaMoi,
+      })),
+    },
+  });
+
+  for (const hd of new Set(doi.map((v) => v.hopDongId).filter((x): x is string => !!x))) {
+    revalidatePath(`/quan-ly/hop-dong/${hd}`);
+  }
+  revalidatePath(`/quan-ly/dich-vu/${dichVuId}`);
+  revalidatePath("/quan-ly/lich");
+  revalidatePath("/quan-ly/cong-viec");
+  return { ok: true, soViec: doi.length };
 }
