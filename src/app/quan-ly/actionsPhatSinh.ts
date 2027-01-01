@@ -7,7 +7,9 @@ import { layNguoiDung, laQuanTri, xemHopDong } from "@/lib/phienNhanVien";
 import { ghiNhatKy } from "@/lib/nhatKy";
 import { khoaCuaToi } from "@/lib/hopDongMayChu";
 import { tinhLaiTien } from "@/lib/suaHopDong";
-import { CACH_TINH, laCachTinh, quySoLuong, type CachTinh } from "@/lib/phatSinh";
+import { CACH_TINH, laCachTinh, phatSinhCanDuyet, quySoLuong, type CachTinh } from "@/lib/phatSinh";
+import { homNayStudio, tien } from "@/lib/constants";
+import { kyDaChotCuaNgay } from "@/lib/luong";
 
 /**
  * VIỆC PHÁT SINH — anh yêu cầu 01/12/2026.
@@ -490,10 +492,15 @@ export async function xoaPhatSinhAction(id: string): Promise<{ loi?: string; ok?
       thanhTien: true,
       thuKhach: true,
       nguoiPhuTrachMaNV: true,
+      trangThai: true,
     },
   });
   if (!cu) return { loi: "Dòng này không còn." };
   if (!cu.laPhatSinh) return { loi: "Dòng này không phải việc phát sinh." };
+  /* Đã duyệt là tiền đã vào lương — chỉ quản lý gỡ được (02/01/2027). */
+  if (phatSinhCanDuyet(cu) && cu.trangThai === "Đã làm" && !(await quanLy())) {
+    return { loi: "Phát sinh này đã được duyệt — nhờ quản lý gỡ giúp." };
+  }
 
   /*
     Nhân viên gỡ được dòng CHÍNH MÌNH đang giữ — thêm nhầm thì tự sửa, không
@@ -517,5 +524,79 @@ export async function xoaPhatSinhAction(id: string): Promise<{ loi?: string; ok?
   });
   if (cu.hopDongId) revalidatePath("/quan-ly/hop-dong/" + cu.hopDongId);
   revalidatePath("/quan-ly/cong-viec");
+  return { ok: true };
+}
+
+/**
+ * DUYỆT / BỎ DUYỆT MỘT PHÁT SINH — anh chốt 02/01/2027: "cần quản lý duyệt
+ * thì mới tính lương".
+ *
+ * Phát sinh do thợ tự ghi (đi sớm, đi xa…) là tiền họ tự khai. Trước đây dòng
+ * ấy có ô "Chưa làm / Đã làm" như mọi việc, và người giữ việc bấm được — tức
+ * tự duyệt tiền của mình. Nay "Đã làm" của phát sinh nghĩa là ĐÃ DUYỆT, và chỉ
+ * quản lý bấm được. Lương sản phẩm vẫn cộng theo `ngayHoanThanh` như cũ nên
+ * không phải sửa gì bên lương.
+ *
+ * Ngày tính lương = ngày của buổi (cùng luật "việc phải có mặt" ở
+ * `doiTrangThaiViecAction`): đi sớm tiệc 31/12 duyệt ngày 03/01 vẫn thuộc
+ * lương tháng 12. Kỳ ấy đã chốt thì báo, như khi tích xong một việc muộn.
+ */
+export async function duyetPhatSinhAction(
+  id: string,
+  duyet: boolean,
+): Promise<{ loi: string } | { ok: true; canhBao?: string }> {
+  const nguoi = await quanLy();
+  if (!nguoi) return { loi: "Chỉ quản lý duyệt được việc phát sinh." };
+
+  const prisma = getPrisma();
+  const cu = await prisma.congViec.findUnique({
+    where: { id },
+    select: {
+      id: true, hopDongId: true, laPhatSinh: true, loai: true, trangThai: true,
+      nguoiPhuTrachMaNV: true, thanhTien: true, thoiHan: true,
+      lichChup: { select: { ngay: true } },
+    },
+  });
+  if (!cu) return { loi: "Dòng này không còn." };
+  if (!phatSinhCanDuyet(cu)) return { loi: "Dòng này không phải việc phát sinh cần duyệt." };
+  if (duyet && !cu.nguoiPhuTrachMaNV) return { loi: "Phát sinh này chưa có người làm — chọn người trước rồi mới duyệt." };
+
+  const ngay = duyet ? cu.lichChup?.ngay || cu.thoiHan || homNayStudio() : null;
+  const ghi = await prisma.congViec.updateMany({
+    /* Có điều kiện: hai quản lý cùng bấm thì chỉ một lượt ghi, không ghi nhật ký đôi. */
+    where: { id, trangThai: duyet ? { not: "Đã làm" } : "Đã làm" },
+    data: { trangThai: duyet ? "Đã làm" : "Chưa làm", ngayHoanThanh: ngay },
+  });
+  if (ghi.count === 0) return { ok: true };
+
+  await ghiNhatKy({
+    nguoi,
+    hanhDong: duyet ? "duyet-phat-sinh" : "bo-duyet-phat-sinh",
+    doiTuong: "HopDong",
+    doiTuongId: cu.hopDongId ?? undefined,
+    chiTiet: { viec: cu.loai ?? "", maNV: cu.nguoiPhuTrachMaNV ?? "", tien: cu.thanhTien, ...(ngay ? { ngay } : {}) },
+  });
+  if (cu.hopDongId) revalidatePath("/quan-ly/hop-dong/" + cu.hopDongId);
+  revalidatePath("/quan-ly/lich");
+  revalidatePath("/quan-ly/cong-viec");
+  revalidatePath("/quan-ly/luong");
+
+  if (duyet && ngay && cu.thanhTien > 0) {
+    const kyChot = await kyDaChotCuaNgay(ngay);
+    if (kyChot) {
+      await ghiNhatKy({
+        nguoi,
+        hanhDong: "viec-vao-ky-da-chot",
+        doiTuong: "CongViec",
+        doiTuongId: id,
+        chiTiet: { ky: kyChot, maNV: cu.nguoiPhuTrachMaNV, viec: cu.loai ?? "Phát sinh", ngay, tien: cu.thanhTien },
+      });
+      revalidatePath("/quan-ly");
+      return {
+        ok: true,
+        canhBao: `Phát sinh này tính vào lương tháng ${kyChot} — kỳ đó đã chốt, nên ${tien(cu.thanhTien)}đ chưa nằm trong phiếu lương.`,
+      };
+    }
+  }
   return { ok: true };
 }

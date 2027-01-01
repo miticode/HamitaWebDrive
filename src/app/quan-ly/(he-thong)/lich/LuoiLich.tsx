@@ -20,6 +20,7 @@ import {
 } from "../hop-dong/[id]/NutPhatSinh";
 import { tien } from "@/lib/constants";
 import { TenViec } from "../_ui/TenViec";
+import { phatSinhCanDuyet } from "@/lib/phatSinh";
 
 const THU = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
 
@@ -432,6 +433,7 @@ export function LuoiLich({
                                   nhanVien={nhanVien}
                                   quanTri={quanTri}
                                   maToi={maToi}
+                                  canDuyet={phatSinhCanDuyet(v)}
                                 />
                                 {v.laPhatSinh && cuaToi(v) && <NutXoaPhatSinh id={v.id} />}
                                 {/*
@@ -492,6 +494,7 @@ export function LuoiLich({
                                       nhanVien={nhanVien}
                                       quanTri={quanTri}
                                       maToi={maToi}
+                                      canDuyet={phatSinhCanDuyet(c)}
                                     />
                                     {cuaToi(c) && <NutXoaPhatSinh id={c.id} />}
                                   </span>

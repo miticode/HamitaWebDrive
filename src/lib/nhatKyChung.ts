@@ -37,6 +37,8 @@ export type HanhDong =
   | "xoa-loai-phat-sinh"
   | "them-phat-sinh"
   | "sua-phat-sinh"
+  | "duyet-phat-sinh"
+  | "bo-duyet-phat-sinh"
   | "xoa-phat-sinh"
   | "dong-bo-appsheet"
   | "dang-xuat-moi-may"
@@ -214,6 +216,8 @@ export const CHU_HANH_DONG: Record<HanhDong, string> = {
   "xoa-loai-phat-sinh": "Xoá loại việc phát sinh",
   "them-phat-sinh": "Thêm việc phát sinh vào hợp đồng",
   "sua-phat-sinh": "Sửa việc phát sinh",
+  "duyet-phat-sinh": "Duyệt việc phát sinh",
+  "bo-duyet-phat-sinh": "Bỏ duyệt việc phát sinh",
   "xoa-phat-sinh": "Xoá việc phát sinh",
   "dong-bo-appsheet": "Đồng bộ từ AppSheet",
   "dang-xuat-moi-may": "Đăng xuất mọi máy",

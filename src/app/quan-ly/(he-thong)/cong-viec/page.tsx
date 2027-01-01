@@ -16,6 +16,7 @@ import { BieuTuongTrang } from "../_ui/BieuTuongTrang";
 import { TenKhach } from "../_ui/TenKhach";
 import { OTimTuDong } from "@/components/OTimTuDong";
 import { TenViec } from "../_ui/TenViec";
+import { phatSinhCanDuyet } from "@/lib/phatSinh";
 
 export const dynamic = "force-dynamic";
 
@@ -278,6 +279,7 @@ export default async function CongViecPage({ searchParams }: Props) {
         tienDo: true,
         ghiChu: true,
         nguoiPhuTrachMaNV: true,
+        laPhatSinh: true,
         hopDong: { select: { id: true, tenKhach: true } },
       },
       orderBy: [{ thoiHan: { sort: "asc", nulls: "last" } }, { taoLuc: "asc" }],
@@ -554,6 +556,7 @@ export default async function CongViecPage({ searchParams }: Props) {
                   nhanVien={nhanVien}
                   quanTri={quanTri}
                   maToi={nguoi.maNV}
+                  canDuyet={phatSinhCanDuyet(v)}
                 />
                 {v.trangThai === "Đã làm" && v.ngayHoanThanh && (
                   <span className="mt-1 block text-xs text-fg-faint">

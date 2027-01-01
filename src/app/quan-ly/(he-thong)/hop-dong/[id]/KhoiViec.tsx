@@ -2,6 +2,7 @@ import { tien } from "@/lib/constants";
 import { ngayVN } from "@/lib/hopDongChung";
 import { NutViec, type NhanVienGon } from "../../cong-viec/NutViec";
 import { NutPhatSinh, NutXoaPhatSinh, type LoaiPhatSinh } from "./NutPhatSinh";
+import { phatSinhCanDuyet } from "@/lib/phatSinh";
 import { NutTachViec } from "./NutTachViec";
 import { TenViec } from "../../_ui/TenViec";
 
@@ -235,6 +236,7 @@ function Khoi({
                   nhanVien={nhanVien}
                   quanTri={quanTri}
                   maToi={maToi}
+                  canDuyet={phatSinhCanDuyet(v)}
                 />
                 {v.laPhatSinh && <NutXoaPhatSinh id={v.id} />}
                 {v.tachDuoc ? <NutTachViec id={v.id} soLuong={v.tachDuoc} /> : null}
@@ -280,6 +282,7 @@ function Khoi({
                       nhanVien={nhanVien}
                       quanTri={quanTri}
                       maToi={maToi}
+                      canDuyet={phatSinhCanDuyet(c)}
                     />
                     <NutXoaPhatSinh id={c.id} />
                   </span>

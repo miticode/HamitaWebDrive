@@ -96,7 +96,7 @@ export async function capNhatTrangThaiBuoi(
     /* Việc gắn buổi mà không gắn hợp đồng — hiếm; đếm việc gắn thẳng như bản cũ. */
     const buoi = await prisma.lichChup.findUnique({
       where: { id: viec.lichChupId },
-      select: { trangThai: true, congViec: { where: { matBenAppSheet: null }, select: { trangThai: true } } },
+      select: { trangThai: true, congViec: { where: { matBenAppSheet: null, laPhatSinh: false }, select: { trangThai: true } } },
     });
     const moi = buoi ? trangThaiTuViec(buoi.congViec, buoi.trangThai) : null;
     if (moi) await prisma.lichChup.update({ where: { id: viec.lichChupId }, data: { trangThai: moi } });
@@ -118,7 +118,12 @@ export async function nangBuoiCuaHopDong(
   const prisma = getPrisma();
   const [dsViec, dsLich] = await Promise.all([
     prisma.congViec.findMany({
-      where: { hopDongId, matBenAppSheet: null },
+      /*
+        KHÔNG đếm việc phát sinh (02/01/2027): phát sinh chờ quản lý duyệt nằm
+        ở "Chưa làm" — đếm nó thì buổi đã chụp xong vẫn kẹt "Đang làm" chỉ vì
+        quản lý chưa kịp bấm duyệt tiền đi sớm.
+      */
+      where: { hopDongId, matBenAppSheet: null, laPhatSinh: false },
       select: {
         id: true,
         hopDongId: true,

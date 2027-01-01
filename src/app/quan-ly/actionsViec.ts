@@ -7,6 +7,7 @@ import { ghiNhatKy } from "@/lib/nhatKy";
 import { khoaCuaToi } from "@/lib/hopDongMayChu";
 import { MUI_GIO, tien } from "@/lib/constants";
 import { kyDaChotCuaNgay } from "@/lib/luong";
+import { phatSinhCanDuyet } from "@/lib/phatSinh";
 import { TRANG_THAI_VIEC } from "@/lib/hopDongChung";
 import { capNhatTrangThaiBuoi } from "@/lib/trangThaiBuoi";
 import { tachViec } from "@/lib/tachViec";
@@ -248,10 +249,18 @@ export async function doiTrangThaiViecAction(
       donGia: true,
       soLuong: true,
       thanhTien: true,
+      laPhatSinh: true,
       chiTiet: { select: { dichVu: { select: { maDV: true, ten: true, maAlbum: true } } } },
     },
   });
   if (!viec) return { loi: "Đầu việc này không còn." };
+  /*
+    Phát sinh ghi tay KHÔNG đổi trạng thái ở đây — anh chốt 02/01/2027: "cần
+    quản lý duyệt thì mới tính lương". "Đã làm" của nó nghĩa là đã duyệt, và
+    chỉ đi qua `duyetPhatSinhAction` (chỉ quản lý). Để ngỏ đường này thì người
+    giữ việc tự bấm "Đã làm" là tự duyệt tiền của chính mình.
+  */
+  if (phatSinhCanDuyet(viec)) return { loi: "Việc phát sinh do quản lý duyệt — không đổi trạng thái ở đây." };
   const kieu = kieuGoiDichVu(viec.chiTiet?.dichVu);
   const albumTronGoi = laViecAlbumTronGoi(viec, kieu);
   const quanTri = laQuanTri(nguoi);

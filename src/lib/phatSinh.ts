@@ -1,3 +1,4 @@
+import { TEN_VIEC_VUOT_GOI } from "@/lib/tienTheoTam";
 /*
   CÁCH TÍNH CỦA MỘT LOẠI VIỆC PHÁT SINH — anh yêu cầu 01/01/2027.
 
@@ -102,4 +103,19 @@ export function quySoLuong(
 
   if (nhap <= 0) return { loi: "Số lượng phải lớn hơn 0." };
   return { soLuong: nhap, moTa: null };
+}
+
+/**
+ * Dòng này có phải phát sinh CẦN QUẢN LÝ DUYỆT không — anh chốt 02/01/2027:
+ * "cần quản lý duyệt thì mới tính lương".
+ *
+ * Phát sinh do người ghi tay (đi sớm, đi xa, kéo dài giờ…) là tiền người làm
+ * tự khai, nên phải có người khác xác nhận. Trạng thái "Đã làm" của nó nghĩa
+ * là ĐÃ DUYỆT; chỉ quản lý đổi được (`duyetPhatSinhAction`).
+ *
+ * Trừ dòng "tấm vượt gói": web tự sinh theo số ảnh khách chọn lúc việc album
+ * xong, không ai khai tay, nên không cần duyệt.
+ */
+export function phatSinhCanDuyet(v: { laPhatSinh: boolean; loai: string | null }): boolean {
+  return v.laPhatSinh && v.loai !== TEN_VIEC_VUOT_GOI;
 }

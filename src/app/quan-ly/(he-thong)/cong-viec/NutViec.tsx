@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { TRANG_THAI_VIEC } from "@/lib/hopDongChung";
 import { doiTrangThaiViecAction, giaoViecAction, type CanSoTam } from "../../actionsViec";
+import { duyetPhatSinhAction } from "../../actionsPhatSinh";
 import { tien } from "@/lib/constants";
 
 /*
@@ -39,6 +40,7 @@ export function NutViec({
   tenNguoiLam,
   quanTri,
   maToi,
+  canDuyet = false,
 }: {
   id: string;
   nguoiPhuTrachMaNV: string | null;
@@ -55,6 +57,12 @@ export function NutViec({
   tenNguoiLam: string | null;
   quanTri: boolean;
   maToi: string | null;
+  /**
+   * Phát sinh ghi tay — chỉ quản lý duyệt mới tính lương (anh chốt
+   * 02/01/2027, `phatSinhCanDuyet`). Có cờ này thì ô trạng thái thay bằng
+   * nhãn "Chờ duyệt / Đã duyệt" và nút của quản lý.
+   */
+  canDuyet?: boolean;
 }) {
   const router = useRouter();
   const [dangChay, start] = useTransition();
@@ -187,6 +195,49 @@ export function NutViec({
           để không ai bấm rồi mới nhận lời từ chối, và để nhìn là biết dòng nào
           của mình.
         */}
+        {canDuyet ? (
+          /*
+            PHÁT SINH: KHÔNG CÓ "CHƯA LÀM / ĐÃ LÀM" — anh hỏi 02/01/2027 "tại
+            sao việc phát sinh lại phải tick đã làm hay chưa", rồi chốt "cần
+            quản lý duyệt thì mới tính lương". Phát sinh ghi lúc việc đã xảy
+            ra rồi, nên câu hỏi thật là "tiệm đã nhận khoản này chưa", không
+            phải "làm chưa". Máy chủ chặn cả hai phía (xem actionsPhatSinh).
+          */
+          tt === "Đã làm" ? (
+            <span className="inline-flex items-center gap-2">
+              <span className="rounded-full border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-800">
+                Đã duyệt
+              </span>
+              {quanTri && (
+                <button
+                  type="button"
+                  disabled={dangChay}
+                  onClick={() => chay(() => duyetPhatSinhAction(id, false))}
+                  className="text-xs text-fg-faint underline underline-offset-2 hover:text-fg"
+                >
+                  Bỏ duyệt
+                </button>
+              )}
+            </span>
+          ) : quanTri ? (
+            <button
+              type="button"
+              disabled={dangChay || !nguoiPhuTrachMaNV}
+              title={nguoiPhuTrachMaNV ? "Duyệt để tính vào lương" : "Chọn người làm trước"}
+              onClick={() => chay(() => duyetPhatSinhAction(id, true))}
+              className="btn btn-gon border-amber-300 bg-amber-50 font-medium text-amber-900"
+            >
+              {dangChay ? "Đang duyệt…" : "Duyệt"}
+            </button>
+          ) : (
+            <span
+              title="Quản lý duyệt xong mới tính vào lương"
+              className="rounded-full border border-amber-300 bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-900"
+            >
+              Chờ quản lý duyệt
+            </span>
+          )
+        ) : (
         <select
           value={tt}
           disabled={khoa}
@@ -211,6 +262,7 @@ export function NutViec({
             </option>
           ))}
         </select>
+        )}
       </div>
       {/*
         HỎI SỐ TẤM — anh chốt 25/12/2026, xem `laViecTheoTam`. Điền sẵn số ảnh
