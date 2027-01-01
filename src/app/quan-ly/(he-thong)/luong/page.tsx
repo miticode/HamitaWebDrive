@@ -3,7 +3,7 @@ import { getPrisma } from "@/lib/db";
 import { MUI_GIO, homNayStudio, tien } from "@/lib/constants";
 import { batBuocDangNhap, laQuanTri } from "@/lib/phienNhanVien";
 import { khoaCuaToi, tenNV, tenTheoMaNV } from "@/lib/hopDongMayChu";
-import { docDanhGiaKy, docLuongCung, docViecSauChot, maKy, tienTheoNgay } from "@/lib/luong";
+import { docDanhGiaKy, docLuongCung, docViecSauChot, maKy, tienTheoNgay, tinhThuKyLuong } from "@/lib/luong";
 import { TienTungNgay } from "./TienTungNgay";
 import { NutChotKy, NutTinhLuong, SuaTien } from "./NutLuong";
 import { NutGhiThuongPhat, NutXoaThuongPhat, SuaLuongCung } from "./ThuongPhat";
@@ -18,17 +18,24 @@ export const dynamic = "force-dynamic";
 
   Bảng mười cột, gần như toàn số: đây là bảng khổ nhất trên điện thoại trước
   khi có thẻ.
+
+  ĐỦ MỌI ĐẦU LƯƠNG — anh yêu cầu 01/01/2027 ("hiển thị tất cả các đầu lương
+  ra như: giờ công, lương sp"). Thêm lương cứng, giờ công, đã trả: ba số có
+  sẵn trong phiếu mà trước đây không hiện, muốn biết phải mở AppSheet.
 */
 const COT = {
   nhanVien: { ten: "Nhân viên", chinh: true },
+  luongCung: { ten: "Lương cứng", phai: true },
   ngayCong: { ten: "Ngày công", phai: true },
+  gioCong: { ten: "Giờ công", phai: true },
   luongThang: { ten: "Lương tháng", phai: true },
-  sanPham: { ten: "Sản phẩm", phai: true },
+  sanPham: { ten: "Lương SP", phai: true },
   thuong: { ten: "Thưởng", phai: true },
   phat: { ten: "Phạt", phai: true },
   tong: { ten: "Tổng", phai: true },
   tamUng: { ten: "Tạm ứng", phai: true },
   thucLanh: { ten: "Thực lãnh", phai: true },
+  daTra: { ten: "Đã trả", phai: true },
   conLai: { ten: "Còn lại", phai: true },
   suaTay: { ten: "Sửa tay", phai: true, rong: true },
 } satisfies Record<string, CotBang>;
@@ -137,12 +144,31 @@ export default async function LuongPage({ searchParams }: Props) {
   ]);
 
   const daChot = !!kyLuong?.daChot;
+
+  /*
+    KỲ CHƯA TÍNH THÌ HIỆN SỐ TẠM TÍNH — 01/01/2027. Trước đó bảng trống trơn
+    tới lúc quản lý bấm "Tính kỳ này", nên giữa tháng không ai xem được ai
+    đang bao nhiêu. Tính thử bằng đúng `tinhThuKyLuong` (không ghi gì), gắn
+    nhãn "tạm tính" rõ ràng; bấm nút vẫn là bước lưu phiếu như cũ.
+  */
+  const tamTinh = quanTri && !kyLuong ? await tinhThuKyLuong(nam, thang) : [];
+  const hang = dong.length
+    ? dong.map((d) => ({ ...d, tamTinh: false }))
+    : tamTinh.map((d) => ({
+        ...d,
+        id: null as string | null,
+        daThanhToan: 0,
+        conLai: d.thucLanh,
+        tamTinh: true,
+      }));
+  const lkNV = (ma: string | null) =>
+    `/quan-ly/luong/nhan-vien/${encodeURIComponent(ma ?? "")}?ky=${nam}-${String(thang).padStart(2, "0")}`;
   const truoc = doiKy(nam, thang, -1);
   const sau = doiKy(nam, thang, 1);
   const lk = (k: { nam: number; thang: number }) =>
     `/quan-ly/luong?ky=${k.nam}-${String(k.thang).padStart(2, "0")}`;
 
-  const tong = (f: (d: (typeof dong)[number]) => number) => dong.reduce((s, d) => s + f(d), 0);
+  const tong = (f: (d: (typeof hang)[number]) => number) => hang.reduce((s, d) => s + f(d), 0);
 
   return (
     <div>
@@ -204,7 +230,21 @@ export default async function LuongPage({ searchParams }: Props) {
 
       {tienNgay && <TienTungNgay du={tienNgay} thang={thang} nam={nam} />}
 
-      {quanTri && dong.length > 0 && (
+      {/* Người thường: phiếu của mình chỉ có một dòng — lối sang chi tiết đặt ngay đây. */}
+      {!quanTri && khoaToi && (
+        <p className="mt-4">
+          <Link href={lkNV(khoaToi)} className="btn">Xem chi tiết lương của tôi</Link>
+        </p>
+      )}
+
+      {tamTinh.length > 0 && (
+        <p className="mt-5 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          Kỳ {ky} chưa tính lương — bảng dưới là <b>số tạm tính</b> theo chấm công, đầu việc và thưởng/phạt
+          hiện có, chưa lưu thành phiếu. Bấm &ldquo;Tính kỳ này&rdquo; để lưu và nhập tạm ứng.
+        </p>
+      )}
+
+      {quanTri && hang.length > 0 && (
         <div className="mt-5 grid gap-3 sm:grid-cols-4">
           {[
             ["Lương tháng", tong((d) => d.luongThang)],
@@ -227,7 +267,9 @@ export default async function LuongPage({ searchParams }: Props) {
         lop="mt-5"
         cot={[
           ...(quanTri ? [COT.nhanVien] : []),
+          COT.luongCung,
           COT.ngayCong,
+          COT.gioCong,
           COT.luongThang,
           COT.sanPham,
           COT.thuong,
@@ -235,6 +277,7 @@ export default async function LuongPage({ searchParams }: Props) {
           COT.tong,
           COT.tamUng,
           COT.thucLanh,
+          COT.daTra,
           COT.conLai,
           ...(quanTri ? [COT.suaTay] : []),
         ]}
@@ -244,11 +287,14 @@ export default async function LuongPage({ searchParams }: Props) {
             : `Chưa có phiếu lương tháng ${String(thang).padStart(2, "0")}/${nam} của anh/chị.`
         }
       >
-        {dong.map((d) => (
-          <Hang key={d.id} lop="align-top transition hover:bg-bg-soft">
+        {hang.map((d) => (
+          <Hang key={d.id ?? d.maNV} lop="align-top transition hover:bg-bg-soft">
             {quanTri && (
               <O cot={COT.nhanVien} lop="whitespace-nowrap">
-                {tenNV(bangTen, d.maNV) ?? "—"}
+                {/* Bấm tên mở chi tiết lương — anh yêu cầu 01/01/2027. */}
+                <Link href={lkNV(d.maNV)} className="font-medium underline-offset-2 hover:underline">
+                  {tenNV(bangTen, d.maNV) ?? "—"}
+                </Link>
                 {d.phongBan && <span className="block text-xs text-fg-faint">{d.phongBan}</span>}
                 {/* Thiếu lương cứng thì con số tính ra vô nghĩa — nói ngay tại dòng. */}
                 {d.luongCung <= 0 && (
@@ -256,8 +302,14 @@ export default async function LuongPage({ searchParams }: Props) {
                 )}
               </O>
             )}
+            <O cot={COT.luongCung} lop="tabular-nums text-fg-muted">
+              {d.luongCung > 0 ? tien(d.luongCung) : "—"}
+            </O>
             <O cot={COT.ngayCong} lop="tabular-nums text-fg-muted">
               {d.soNgayLam}
+            </O>
+            <O cot={COT.gioCong} lop="tabular-nums text-fg-muted">
+              {d.soGioLam ? Math.round(d.soGioLam * 10) / 10 : "—"}
             </O>
             <O cot={COT.luongThang} lop="tabular-nums">
               {tien(d.luongThang)}
@@ -280,12 +332,19 @@ export default async function LuongPage({ searchParams }: Props) {
             <O cot={COT.thucLanh} lop="font-medium tabular-nums">
               {tien(d.thucLanh)}
             </O>
+            <O cot={COT.daTra} lop="tabular-nums text-fg-muted">
+              {d.daThanhToan ? tien(d.daThanhToan) : "—"}
+            </O>
             <O cot={COT.conLai} lop={`tabular-nums ${d.conLai > 0 ? "text-amber-800" : "text-fg-faint"}`}>
               {d.conLai ? tien(d.conLai) : "—"}
             </O>
             {quanTri && (
               <O cot={COT.suaTay}>
-                <SuaTien id={d.id} tamUng={d.tamUng} daThanhToan={d.daThanhToan} khoa={daChot} />
+                {d.id ? (
+                  <SuaTien id={d.id} tamUng={d.tamUng} daThanhToan={d.daThanhToan} khoa={daChot} />
+                ) : (
+                  <span className="whitespace-nowrap text-xs text-fg-faint">tạm tính</span>
+                )}
               </O>
             )}
           </Hang>
