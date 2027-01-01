@@ -10,12 +10,20 @@ import {
   xoaLoaiPhatSinhAction,
 } from "../../actionsPhatSinh";
 import { OSo } from "@/components/OSo";
+import {
+  CACH_TINH,
+  gioTuPhut,
+  mocMacDinh,
+  phutTuGio,
+  type CachTinh,
+} from "@/lib/phatSinh";
 
 const COT = {
   ten: { ten: "Việc phát sinh", chinh: true },
   giaThu: { ten: "Thu của khách", phai: true },
   giaTra: { ten: "Trả người làm", phai: true },
   donVi: { ten: "Đơn vị" },
+  cachTinh: { ten: "Cách tính" },
   dangDung: { ten: "Đang dùng", phai: true },
   viec: { ten: "Việc", phai: true, rong: true },
 } satisfies Record<string, CotBang>;
@@ -26,6 +34,8 @@ export type DongPhatSinh = {
   giaThu: number;
   giaTra: number;
   donVi: string | null;
+  cachTinh: string;
+  moc: number | null;
   dangDung: boolean;
   /** Bao nhiêu dòng phát sinh thật đã ghi theo loại này. */
   daDung: number;
@@ -83,8 +93,11 @@ export function BangPhatSinh({ ds }: { ds: DongPhatSinh[] }) {
           <HangThem
             dang={dang}
             huy={() => setThemMo(false)}
-            luu={(ten, thu, tra, donVi) =>
-              chay(() => themLoaiPhatSinhAction(ten, thu, tra, donVi), () => setThemMo(false))
+            luu={(ten, thu, tra, donVi, _dangDung, cachTinh, moc) =>
+              chay(
+                () => themLoaiPhatSinhAction(ten, thu, tra, donVi, cachTinh, moc),
+                () => setThemMo(false),
+              )
             }
           />
         )}
@@ -96,9 +109,19 @@ export function BangPhatSinh({ ds }: { ds: DongPhatSinh[] }) {
               dang={dang}
               banDau={d}
               huy={() => setSuaId(null)}
-              luu={(ten, thu, tra, donVi, dangDung) =>
+              luu={(ten, thu, tra, donVi, dangDung, cachTinh, moc) =>
                 chay(
-                  () => suaLoaiPhatSinhAction(d.id, ten, thu, tra, donVi, dangDung ?? d.dangDung),
+                  () =>
+                    suaLoaiPhatSinhAction(
+                      d.id,
+                      ten,
+                      thu,
+                      tra,
+                      donVi,
+                      dangDung ?? d.dangDung,
+                      cachTinh,
+                      moc,
+                    ),
                   () => setSuaId(null),
                 )
               }
@@ -116,6 +139,9 @@ export function BangPhatSinh({ ds }: { ds: DongPhatSinh[] }) {
               </O>
               <O cot={COT.donVi} lop="text-fg-muted">
                 {d.donVi}
+              </O>
+              <O cot={COT.cachTinh} lop="text-fg-muted">
+                {moTaCachTinh(d)}
               </O>
               <O cot={COT.dangDung} lop="text-fg-muted">
                 {d.dangDung ? "có" : "ngưng"}
@@ -181,6 +207,13 @@ export function BangPhatSinh({ ds }: { ds: DongPhatSinh[] }) {
   );
 }
 
+/** "× số lượng" · "có mặt trước 6:30" · "miễn 10 km đầu". */
+function moTaCachTinh(d: { cachTinh: string; moc: number | null }): string {
+  if (d.cachTinh === "gio-som") return `có mặt trước ${gioTuPhut(d.moc ?? 390)}`;
+  if (d.cachTinh === "km") return `miễn ${d.moc ?? 10} km đầu`;
+  return "× số lượng";
+}
+
 /** Một hàng đang nhập — dùng chung cho cả thêm mới lẫn sửa. */
 function HangThem({
   dang,
@@ -191,13 +224,36 @@ function HangThem({
   dang: boolean;
   banDau?: DongPhatSinh;
   huy: () => void;
-  luu: (ten: string, giaThu: number, giaTra: number, donVi: string, dangDung?: boolean) => void;
+  luu: (
+    ten: string,
+    giaThu: number,
+    giaTra: number,
+    donVi: string,
+    dangDung: boolean,
+    cachTinh: CachTinh,
+    moc: number | null,
+  ) => void;
 }) {
   const [ten, setTen] = useState(banDau?.ten ?? "");
   const [thu, setThu] = useState(String(banDau?.giaThu ?? 0));
   const [tra, setTra] = useState(String(banDau?.giaTra ?? 0));
   const [donVi, setDonVi] = useState(banDau?.donVi ?? "");
   const [dangDung, setDangDung] = useState(banDau?.dangDung ?? true);
+  const [cachTinh, setCachTinh] = useState<CachTinh>(
+    (CACH_TINH.find((c) => c.ma === banDau?.cachTinh)?.ma ?? "so-luong") as CachTinh,
+  );
+  /* Mốc giữ dạng chữ khi gõ: giờ là "6:30", km là "10". */
+  const chuMoc = (c: CachTinh, m: number | null) =>
+    m === null ? "" : c === "gio-som" ? gioTuPhut(m) : String(m);
+  const [moc, setMoc] = useState(chuMoc(cachTinh, banDau?.moc ?? mocMacDinh(cachTinh)));
+  const doiCachTinh = (c: CachTinh) => {
+    setCachTinh(c);
+    setMoc(chuMoc(c, mocMacDinh(c)));
+  };
+  const mocSo =
+    cachTinh === "gio-som" ? phutTuGio(moc) : cachTinh === "km" ? (moc === "" ? null : Number(moc)) : null;
+  const thieuMoc = cachTinh !== "so-luong" && (mocSo === null || !Number.isFinite(mocSo));
+  const donViCo = CACH_TINH.find((c) => c.ma === cachTinh)?.donVi ?? null;
 
   return (
     <Hang lop="bg-bg-soft">
@@ -225,12 +281,56 @@ function HangThem({
         />
       </O>
       <O cot={COT.donVi}>
-        <input
-          value={donVi}
-          onChange={(e) => setDonVi(e.target.value)}
-          placeholder="giờ, người…"
-          className="input"
-        />
+        {/* Loại có ngưỡng thì đơn vị đi theo cách tính — gõ tay "phút" cho
+            loại tính theo giờ là người bấm đọc sai ô nhập. */}
+        {donViCo ? (
+          <span className="text-sm text-fg-muted">{donViCo}</span>
+        ) : (
+          <input
+            value={donVi}
+            onChange={(e) => setDonVi(e.target.value)}
+            placeholder="giờ, người…"
+            className="input"
+          />
+        )}
+      </O>
+      <O cot={COT.cachTinh}>
+        <span className="flex flex-col gap-2">
+          <select
+            value={cachTinh}
+            onChange={(e) => doiCachTinh(e.target.value as CachTinh)}
+            className="input min-w-48"
+          >
+            {CACH_TINH.map((c) => (
+              <option key={c.ma} value={c.ma}>
+                {c.ten}
+              </option>
+            ))}
+          </select>
+          {cachTinh === "gio-som" && (
+            <label className="flex items-center gap-2 text-sm text-fg-muted">
+              trước
+              <input
+                value={moc}
+                onChange={(e) => setMoc(e.target.value)}
+                placeholder="6:30"
+                inputMode="numeric"
+                className="input w-24 text-right tabular-nums"
+              />
+            </label>
+          )}
+          {cachTinh === "km" && (
+            <label className="flex items-center gap-2 text-sm text-fg-muted">
+              miễn
+              <OSo
+                value={moc}
+                onChange={(t) => setMoc(t)}
+                className="input w-20 text-right tabular-nums"
+              />
+              km đầu
+            </label>
+          )}
+        </span>
       </O>
       <O cot={COT.dangDung}>
         {banDau ? (
@@ -248,8 +348,10 @@ function HangThem({
         <span className="flex flex-wrap items-center justify-end gap-2">
           <button
             type="button"
-            disabled={dang || !ten.trim()}
-            onClick={() => luu(ten, Number(thu) || 0, Number(tra) || 0, donVi, dangDung)}
+            disabled={dang || !ten.trim() || thieuMoc}
+            onClick={() =>
+              luu(ten, Number(thu) || 0, Number(tra) || 0, donVi, dangDung, cachTinh, mocSo)
+            }
             className="btn btn-gon btn-primary"
           >
             Lưu

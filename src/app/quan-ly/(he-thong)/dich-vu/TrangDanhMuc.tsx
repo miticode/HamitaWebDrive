@@ -129,7 +129,16 @@ export async function TrangDanhMuc({ nhom, nguoi }: { nhom: string; nguoi: Nguoi
   if (nhom === "phat-sinh") {
     const [ds, dem] = await Promise.all([
       prisma.viecPhatSinh.findMany({
-        select: { id: true, ten: true, giaThu: true, giaTra: true, donVi: true, dangDung: true },
+        select: {
+          id: true,
+          ten: true,
+          giaThu: true,
+          giaTra: true,
+          donVi: true,
+          cachTinh: true,
+          moc: true,
+          dangDung: true,
+        },
         orderBy: [{ thuTu: "asc" }, { ten: "asc" }],
       }),
       /*

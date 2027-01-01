@@ -211,7 +211,7 @@ export default async function LichPage({ searchParams }: Props) {
     */
     prisma.viecPhatSinh.findMany({
       where: { dangDung: true },
-      select: { id: true, ten: true, giaThu: true, giaTra: true, donVi: true },
+      select: { id: true, ten: true, giaThu: true, giaTra: true, donVi: true, cachTinh: true, moc: true },
       orderBy: [{ thuTu: "asc" }, { ten: "asc" }],
     }),
   ]);

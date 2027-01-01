@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { tien } from "@/lib/constants";
 import { themPhatSinhAction, xoaPhatSinhAction } from "../../../actionsPhatSinh";
 import { OSo } from "@/components/OSo";
+import { phutTuGio, quySoLuong } from "@/lib/phatSinh";
 
 export type LoaiPhatSinh = {
   id: string;
@@ -12,6 +13,9 @@ export type LoaiPhatSinh = {
   giaThu: number;
   giaTra: number;
   donVi: string | null;
+  /** "so-luong" | "gio-som" | "km" — xem `src/lib/phatSinh.ts`. */
+  cachTinh: string;
+  moc: number | null;
 };
 
 /*
@@ -50,12 +54,20 @@ export function NutPhatSinh({
   const [loi, setLoi] = useState<string | null>(null);
   const [chon, setChon] = useState("");
   const [soLuong, setSoLuong] = useState("1");
+  /* Đi sớm: giờ có mặt gõ dạng "5:30"; đi xa: tổng số km cả quãng. */
+  const [gio, setGio] = useState("");
+  const [km, setKm] = useState("");
   const [ghiChu, setGhiChu] = useState("");
 
   if (loai.length === 0) return null;
 
   const dangChon = loai.find((l) => l.id === chon);
-  const sl = Number(soLuong) || 0;
+  const cach = dangChon?.cachTinh ?? "so-luong";
+  /* Thứ gửi lên máy chủ — máy chủ tự quy ra số lượng bằng đúng hàm dưới. */
+  const nhap =
+    cach === "gio-som" ? phutTuGio(gio) : cach === "km" ? (km === "" ? null : Number(km)) : Number(soLuong) || 0;
+  const quy = dangChon && nhap !== null ? quySoLuong(dangChon, nhap) : null;
+  const sl = quy && "soLuong" in quy ? quy.soLuong : 0;
 
   const luu = () => {
     setLoi(null);
@@ -64,7 +76,7 @@ export function NutPhatSinh({
         hopDongId,
         lichChupId,
         chon,
-        sl,
+        nhap ?? 0,
         viecGocId ?? null,
         ghiChu,
       );
@@ -73,6 +85,8 @@ export function NutPhatSinh({
         setMo(false);
         setChon("");
         setSoLuong("1");
+        setGio("");
+        setKm("");
         setGhiChu("");
         router.refresh();
       }
@@ -150,15 +164,43 @@ export function NutPhatSinh({
             ))}
           </select>
         </label>
-        <label className="w-24">
-          <span className="eyebrow">Số lượng</span>
-          <OSo
-            thapPhan
-            value={soLuong}
-            onChange={(t) => setSoLuong(t)}
-            className="input mt-1 text-right tabular-nums"
-          />
-        </label>
+        {/*
+          Ô NHẬP ĐỔI THEO CÁCH TÍNH — anh yêu cầu 01/01/2027. Thợ gõ thứ
+          họ biết (giờ có mặt, số km cả quãng), không tự nhẩm trừ ngưỡng.
+        */}
+        {cach === "gio-som" ? (
+          <label className="w-28">
+            <span className="eyebrow">Có mặt lúc</span>
+            <input
+              value={gio}
+              onChange={(e) => setGio(e.target.value)}
+              placeholder="5:30"
+              inputMode="decimal"
+              className="input mt-1 text-right tabular-nums"
+            />
+          </label>
+        ) : cach === "km" ? (
+          <label className="w-28">
+            <span className="eyebrow">Tổng số km</span>
+            <OSo
+              thapPhan
+              value={km}
+              onChange={(t) => setKm(t)}
+              placeholder="22"
+              className="input mt-1 text-right tabular-nums"
+            />
+          </label>
+        ) : (
+          <label className="w-24">
+            <span className="eyebrow">Số lượng</span>
+            <OSo
+              thapPhan
+              value={soLuong}
+              onChange={(t) => setSoLuong(t)}
+              className="input mt-1 text-right tabular-nums"
+            />
+          </label>
+        )}
         <button
           type="button"
           disabled={dang || !dangChon || sl <= 0}
@@ -206,15 +248,24 @@ export function NutPhatSinh({
         không có, đừng hiện "0đ" — số không ở đây nghĩa là "khoản này không
         tồn tại", khác hẳn "miễn phí".
       */}
+      {quy && "loi" in quy && (gio !== "" || km !== "" || cach === "so-luong") && (
+        <p className="mt-2 text-xs text-amber-800">{quy.loi}</p>
+      )}
+      {cach === "gio-som" && gio !== "" && nhap === null && (
+        <p className="mt-2 text-xs text-amber-800">Gõ giờ dạng 5:30 giúp em.</p>
+      )}
+      {quy && "moTa" in quy && quy.moTa && (
+        <p className="mt-2 text-xs text-fg-muted">{quy.moTa}.</p>
+      )}
       {dangChon && sl > 0 && (
         <p className="mt-2 text-xs text-fg-muted">
           Cộng vào hợp đồng{" "}
           <span className="font-medium tabular-nums text-fg">
-            {dangChon.giaThu > 0 ? `${tien(dangChon.giaThu * sl)}đ` : "không thu thêm"}
+            {dangChon.giaThu > 0 ? `${tien(Math.round(dangChon.giaThu * sl))}đ` : "không thu thêm"}
           </span>
           {" · "}trả người làm{" "}
           <span className="font-medium tabular-nums text-fg">
-            {dangChon.giaTra > 0 ? `${tien(dangChon.giaTra * sl)}đ` : "không trả ai"}
+            {dangChon.giaTra > 0 ? `${tien(Math.round(dangChon.giaTra * sl))}đ` : "không trả ai"}
           </span>
           .
         </p>

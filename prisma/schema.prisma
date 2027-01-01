@@ -1760,6 +1760,12 @@ model ViecPhatSinh {
   giaTra     Int      @default(0)
   /// "gio", "nguoi", "luot"… chi de hien canh o so luong cho de doc.
   donVi      String?
+  /// Cach quy ra so luong - anh yeu cau 01/01/2027. "so-luong" = go thang so luong;
+  /// "gio-som" = go gio co mat, tinh phan som hon moc; "km" = go tong so km, tru phan mien.
+  /// Xem src/lib/phatSinh.ts.
+  cachTinh   String   @default("so-luong")
+  /// Moc cua cachTinh: gio-som = phut trong ngay (390 = 6h30); km = so km mien. null voi so-luong.
+  moc        Int?
   thuTu      Int      @default(0)
   dangDung   Boolean  @default(true)
   taoLuc     DateTime @default(now())

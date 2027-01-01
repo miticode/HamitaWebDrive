@@ -7,6 +7,7 @@ import { layNguoiDung, laQuanTri, xemHopDong } from "@/lib/phienNhanVien";
 import { ghiNhatKy } from "@/lib/nhatKy";
 import { khoaCuaToi } from "@/lib/hopDongMayChu";
 import { tinhLaiTien } from "@/lib/suaHopDong";
+import { CACH_TINH, laCachTinh, quySoLuong, type CachTinh } from "@/lib/phatSinh";
 
 /**
  * VIỆC PHÁT SINH — anh yêu cầu 01/12/2026.
@@ -91,6 +92,26 @@ function kiemTien(x: unknown, nhan: string): { loi: string } | { so: number } {
   return { so: n };
 }
 
+/**
+ * Cách tính + mốc — anh yêu cầu 01/01/2027 (đi sớm trước 6h30, đi xa quá 10 km).
+ * Loại có ngưỡng thì đơn vị do cách tính quyết ("giờ", "km"), không để gõ tay:
+ * đơn vị hiện cạnh ô nhập, nói sai đơn vị là người bấm gõ sai số.
+ */
+function kiemCachTinh(
+  cachTinh: unknown,
+  moc: unknown,
+  donVi: string,
+): { loi: string } | { cachTinh: CachTinh; moc: number | null; donVi: string | null } {
+  const c = cachTinh ?? "so-luong";
+  if (!laCachTinh(c)) return { loi: "Cách tính không hợp lệ." };
+  if (c === "so-luong") return { cachTinh: c, moc: null, donVi: donVi.trim() || null };
+  const m = Math.round(Number(moc));
+  if (!Number.isFinite(m) || m < 0) return { loi: "Thiếu mốc của cách tính." };
+  if (c === "gio-som" && m >= 24 * 60) return { loi: "Giờ mốc không hợp lệ." };
+  if (c === "km" && m > 1000) return { loi: "Số km miễn lớn bất thường, xem lại giúp em." };
+  return { cachTinh: c, moc: m, donVi: CACH_TINH.find((x) => x.ma === c)?.donVi ?? null };
+}
+
 /* ────────────────────────────────────────────────────────────────────────
    TẦNG 1 — DANH MỤC
    ──────────────────────────────────────────────────────────────────────── */
@@ -100,6 +121,8 @@ export async function themLoaiPhatSinhAction(
   giaThu: number,
   giaTra: number,
   donVi: string,
+  cachTinh: CachTinh = "so-luong",
+  moc: number | null = null,
 ): Promise<{ loi?: string; ok?: true }> {
   const nguoi = await quanLy();
   if (!nguoi) return { loi: "Chỉ quản lý mới sửa được danh mục này." };
@@ -110,6 +133,8 @@ export async function themLoaiPhatSinhAction(
   if ("loi" in thu) return thu;
   const tra = kiemTien(giaTra, "Giá trả người làm");
   if ("loi" in tra) return tra;
+  const ct = kiemCachTinh(cachTinh, moc, donVi);
+  if ("loi" in ct) return ct;
 
   const prisma = getPrisma();
   /* Trùng tên khác hoa thường cũng chặn: "Thêm giờ" và "thêm giờ" nhìn là một. */
@@ -126,7 +151,9 @@ export async function themLoaiPhatSinhAction(
         ten: t.ten,
         giaThu: thu.so,
         giaTra: tra.so,
-        donVi: donVi.trim() || null,
+        donVi: ct.donVi,
+        cachTinh: ct.cachTinh,
+        moc: ct.moc,
         thuTu: (sau._max.thuTu ?? 0) + 1,
       },
     });
@@ -135,7 +162,11 @@ export async function themLoaiPhatSinhAction(
       hanhDong: "them-loai-phat-sinh",
       doiTuong: "ViecPhatSinh",
       doiTuongId: x.id,
-      chiTiet: { ten: t.ten, so: { "giá thu": thu.so, "giá trả": tra.so } },
+      chiTiet: {
+        ten: t.ten,
+        so: { "giá thu": thu.so, "giá trả": tra.so, ...(ct.moc !== null ? { mốc: ct.moc } : {}) },
+        ...(ct.cachTinh !== "so-luong" ? { "cách tính": ct.cachTinh } : {}),
+      },
     });
   } catch (loi) {
     if (loi instanceof Prisma.PrismaClientKnownRequestError && loi.code === "P2002") {
@@ -154,6 +185,8 @@ export async function suaLoaiPhatSinhAction(
   giaTra: number,
   donVi: string,
   dangDung: boolean,
+  cachTinh: CachTinh = "so-luong",
+  moc: number | null = null,
 ): Promise<{ loi?: string; ok?: true }> {
   const nguoi = await quanLy();
   if (!nguoi) return { loi: "Chỉ quản lý mới sửa được danh mục này." };
@@ -164,6 +197,8 @@ export async function suaLoaiPhatSinhAction(
   if ("loi" in thu) return thu;
   const tra = kiemTien(giaTra, "Giá trả người làm");
   if ("loi" in tra) return tra;
+  const ct = kiemCachTinh(cachTinh, moc, donVi);
+  if ("loi" in ct) return ct;
 
   const prisma = getPrisma();
   const cu = await prisma.viecPhatSinh.findUnique({ where: { id } });
@@ -177,7 +212,15 @@ export async function suaLoaiPhatSinhAction(
 
   await prisma.viecPhatSinh.update({
     where: { id },
-    data: { ten: t.ten, giaThu: thu.so, giaTra: tra.so, donVi: donVi.trim() || null, dangDung },
+    data: {
+      ten: t.ten,
+      giaThu: thu.so,
+      giaTra: tra.so,
+      donVi: ct.donVi,
+      cachTinh: ct.cachTinh,
+      moc: ct.moc,
+      dangDung,
+    },
   });
   await ghiNhatKy({
     nguoi,
@@ -190,6 +233,8 @@ export async function suaLoaiPhatSinhAction(
         ...(cu.giaThu !== thu.so ? { "giá thu": { truoc: cu.giaThu, sau: thu.so } } : {}),
         ...(cu.giaTra !== tra.so ? { "giá trả": { truoc: cu.giaTra, sau: tra.so } } : {}),
         ...(cu.dangDung !== dangDung ? { "đang dùng": { truoc: cu.dangDung, sau: dangDung } } : {}),
+        ...(cu.cachTinh !== ct.cachTinh ? { "cách tính": { truoc: cu.cachTinh, sau: ct.cachTinh } } : {}),
+        ...(cu.moc !== ct.moc ? { mốc: { truoc: cu.moc, sau: ct.moc } } : {}),
       },
     },
   });
@@ -232,7 +277,12 @@ export async function themPhatSinhAction(
   hopDongId: string,
   lichChupId: string | null,
   loaiId: string,
-  soLuong: number,
+  /**
+   * THỨ NGƯỜI BẤM GÕ, nghĩa tuỳ cách tính của loại (xem `src/lib/phatSinh.ts`):
+   * số lượng · phút trong ngày lúc có mặt (đi sớm) · tổng số km (đi xa).
+   * Máy chủ tự quy ra số lượng tính tiền, không nhận số lượng từ trình duyệt.
+   */
+  nhap: number,
   /**
    * Đầu việc đã đẻ ra phát sinh này — anh yêu cầu 01/12/2026.
    *
@@ -255,9 +305,6 @@ export async function themPhatSinhAction(
    */
   ghiChu?: string | null,
 ): Promise<{ loi?: string; ok?: true }> {
-  const sl = Number(soLuong);
-  if (!Number.isFinite(sl) || sl <= 0) return { loi: "Số lượng phải lớn hơn 0." };
-  if (sl > 1000) return { loi: "Số lượng lớn bất thường, xem lại giúp em." };
   /* Cắt khoảng trắng thừa rồi mới đo: gõ toàn dấu cách là không có ghi chú. */
   const gc = (ghiChu ?? "").trim();
   if (gc.length > 200) return { loi: "Ghi chú dài quá 200 chữ, rút gọn giúp em." };
@@ -310,6 +357,12 @@ export async function themPhatSinhAction(
   }
   if (!hd) return { loi: "Hợp đồng này không còn." };
   if (!loai) return { loi: "Loại việc phát sinh này không còn." };
+  const quy = quySoLuong(loai, Number(nhap));
+  if ("loi" in quy) return quy;
+  const sl = quy.soLuong;
+  if (sl > 1000) return { loi: "Số lượng lớn bất thường, xem lại giúp em." };
+  /* Câu tự sinh ("Có mặt 5:10, sớm 1 giờ 20 phút…") đứng trước lời thợ ghi. */
+  const ghiChuDu = [quy.moTa, gc].filter(Boolean).join(" · ");
   /* Buổi phải thuộc ĐÚNG hợp đồng đang mở — không thì tiền rơi sang nhà khác. */
   if (lichChupId && (!buoi || buoi.hopDongId !== hopDongId)) {
     return { loi: "Buổi này không thuộc hợp đồng đang mở." };
@@ -338,7 +391,7 @@ export async function themPhatSinhAction(
         /* Hạn theo ngày của buổi — phát sinh của tiệc nào thì xong trong ngày ấy. */
         thoiHan: buoi?.ngay ?? null,
         trangThai: "Chưa làm",
-        ghiChu: gc || null,
+        ghiChu: ghiChuDu || null,
       },
     });
     /* Có thu khách thì số còn nợ của hợp đồng phải đổi theo ngay. */
@@ -354,7 +407,7 @@ export async function themPhatSinhAction(
       ten: hd.tenKhach ?? "",
       viec: loai.ten,
       so: { "số lượng": sl, "trả người làm": thanhTien, "thu khách": thuKhach },
-      ...(gc ? { "ghi chú": gc } : {}),
+      ...(ghiChuDu ? { "ghi chú": ghiChuDu } : {}),
       ...(viecGoc?.loai ? { "của việc": viecGoc.loai } : {}),
       ...(buoi?.loai ? { thuMuc: buoi.loai } : {}),
     },
