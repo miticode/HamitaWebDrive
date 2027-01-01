@@ -1,5 +1,5 @@
 import { getPrisma } from "@/lib/db";
-import { motDongMoiNgay } from "@/lib/chamCong";
+import { docChuaRaCa, motDongMoiNgay } from "@/lib/chamCong";
 import { kiemDanhGia, kiemLuongCung, type DanhGiaSach, type DuLieuDanhGia } from "@/lib/danhGiaChung";
 
 /**
@@ -458,6 +458,8 @@ export type TienTheoNgay = {
   luongCung: number | null;
   ngayCongThang: number;
   tong: { ngayCong: number; tienCong: number | null; tienViec: number; thuong: number; phat: number };
+  /** Ngày đã vào ca mà CHƯA BẤM RA CA — chưa được tính công (01/01/2027). */
+  chuaRaCa: { ngay: string; gioVao: Date }[];
 };
 
 /**
@@ -485,7 +487,7 @@ export async function tienTheoNgay(maNV: string, nam: number, thang: number): Pr
   const thangChuoi = thangISO(nam, thang);
   const khoa = maNV.trim().toLowerCase();
 
-  const [tt, cham, viec, danhGia, nv, luongCu] = await Promise.all([
+  const [tt, cham, viec, danhGia, nv, luongCu, chuaRaCa] = await Promise.all([
     prisma.thongTinStudio.findFirst({ select: { ngayCongThang: true } }),
     prisma.chamCong.findMany({
       where: { maNV: { equals: maNV, mode: "insensitive" }, ngay: { startsWith: thangChuoi }, matBenAppSheet: null },
@@ -520,6 +522,7 @@ export async function tienTheoNgay(maNV: string, nam: number, thang: number): Pr
       select: { luongCung: true },
       orderBy: [{ nam: "desc" }, { thang: "desc" }],
     }),
+    docChuaRaCa(thangChuoi, maNV),
   ]);
 
   const ngayCongThang = tt?.ngayCongThang ?? 30;
@@ -562,6 +565,7 @@ export async function tienTheoNgay(maNV: string, nam: number, thang: number): Pr
   const congNgay = dong.reduce((s, d) => s + d.soNgayCong, 0);
   return {
     dong,
+    chuaRaCa: chuaRaCa.map((c) => ({ ngay: c.ngay, gioVao: c.gioVao })),
     luongCung,
     ngayCongThang,
     tong: {

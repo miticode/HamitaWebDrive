@@ -5,6 +5,8 @@ import { batBuocDangNhap, laQuanTri } from "@/lib/phienNhanVien";
 import { khoaCuaToi } from "@/lib/hopDongMayChu";
 import { gioVN } from "@/lib/chamCongChung";
 import { docChiTietLuong, type SoLuong } from "@/lib/chiTietLuong";
+import { docChuaRaCa } from "@/lib/chamCong";
+import { BaoChuaRaCa } from "../../TienTungNgay";
 import { Bang, Hang, O, type CotBang } from "../../../_ui/Bang";
 
 export const dynamic = "force-dynamic";
@@ -75,7 +77,11 @@ export default async function ChiTietLuongPage({ params, searchParams }: Props) 
   const kyChu = `${String(thang).padStart(2, "0")}/${nam}`;
   const kyUrl = `${nam}-${String(thang).padStart(2, "0")}`;
 
-  const ct = await docChiTietLuong(ma, nam, thang);
+  const [ct, chuaRaCa] = await Promise.all([
+    docChiTietLuong(ma, nam, thang),
+    docChuaRaCa(`${nam}-${String(thang).padStart(2, "0")}`, ma),
+  ]);
+  const chuaRa = new Set(chuaRaCa.map((c) => c.ngay));
   const so_ = ct.phieu ?? ct.hienTai;
   const lech = ct.phieu ? ct.hienTai.tongLuong - ct.phieu.tongLuong : 0;
   const lk = (k: string) => `/quan-ly/luong/nhan-vien/${encodeURIComponent(ma)}?ky=${k}`;
@@ -123,6 +129,9 @@ export default async function ChiTietLuongPage({ params, searchParams }: Props) 
         </p>
       )}
 
+      {/* Chưa bấm ra ca = chưa tính công — nói ngay trên đầu, trước phiếu (01/01/2027). */}
+      {chuaRaCa.length > 0 && <BaoChuaRaCa ds={chuaRaCa} homNay={homNay} />}
+
       <PhieuLuong so={so_} ct={ct} />
 
       <section className="mt-10">
@@ -137,11 +146,13 @@ export default async function ChiTietLuongPage({ params, searchParams }: Props) 
             <Hang key={c.id} lop="align-top">
               <O cot={COT_CC.ngay} lop="tabular-nums">{ngayThu(c.ngay)}</O>
               <O cot={COT_CC.vao} lop="tabular-nums">{gioVN(c.gioVao, MUI_GIO)}</O>
-              <O cot={COT_CC.ra} lop={`tabular-nums ${c.gioRa ? "" : "text-amber-800"}`}>
-                {c.gioRa ? gioVN(c.gioRa, MUI_GIO) : "chưa ra ca"}
+              <O cot={COT_CC.ra} lop={`tabular-nums ${c.gioRa ? "" : "font-medium text-red-700"}`}>
+                {c.gioRa ? gioVN(c.gioRa, MUI_GIO) : "chưa bấm ra ca"}
               </O>
               <O cot={COT_CC.gio} lop="tabular-nums">{c.soGio ? so(Math.round(c.soGio * 100) / 100) : "—"}</O>
-              <O cot={COT_CC.cong} lop="tabular-nums font-medium">{so(c.soNgayCong)}</O>
+              <O cot={COT_CC.cong} lop="tabular-nums font-medium">
+                {chuaRa.has(c.ngay) ? <span className="text-red-700">0 · chưa tính</span> : so(c.soNgayCong)}
+              </O>
               <O cot={COT_CC.ghiChu} lop="text-fg-muted">
                 {[c.trangThai, c.ghiChu].filter(Boolean).join(" · ") || "—"}
               </O>

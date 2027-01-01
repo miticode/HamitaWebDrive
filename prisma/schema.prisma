@@ -733,6 +733,9 @@ model ChamCong {
   ngay           String?
   gioVao         DateTime?
   gioRa          DateTime?
+  /// Luc web da gui thong bao nhac bam ra ca (01/01/2027) — de moi dong chi nhac
+  /// MOT lan. Xem src/lib/nhacRaCa.ts.
+  nhacRaCaLuc    DateTime?
   /// So gio lam va so ngay cong. Dong chep tu AppSheet thi lay y nguyen so ben
   /// do de doi chieu o dot 7; dong cham tren web thi web tu tinh.
   soGio          Float?

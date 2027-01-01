@@ -1,4 +1,6 @@
-import { tien } from "@/lib/constants";
+import Link from "next/link";
+import { homNayStudio, MUI_GIO, tien } from "@/lib/constants";
+import { gioVN } from "@/lib/chamCongChung";
 import type { TienTheoNgay } from "@/lib/luong";
 import { Bang, Hang, O, type CotBang } from "../_ui/Bang";
 
@@ -48,7 +50,9 @@ function ngayGon(s: string): string {
 }
 
 export function TienTungNgay({ du, thang, nam }: { du: TienTheoNgay; thang: number; nam: number }) {
-  const { dong, tong, luongCung, ngayCongThang } = du;
+  const { dong, tong, luongCung, ngayCongThang, chuaRaCa } = du;
+  const homNay = homNayStudio();
+  const chuaRa = new Set(chuaRaCa.map((c) => c.ngay));
 
   /*
     Cộng cả tháng. Tiền công có thể null (chưa khai lương cứng) — lúc đó cả
@@ -100,6 +104,13 @@ export function TienTungNgay({ du, thang, nam }: { du: TienTheoNgay; thang: numb
         </p>
       )}
 
+      {/*
+        CHƯA BẤM RA CA → CHƯA TÍNH CÔNG — anh yêu cầu 01/01/2027 ("nêu lí do
+        là chưa bấm ra ca thật rõ ràng"). Trước đó ngày ấy chỉ hiện ô Công
+        trống, người xem không biết vì sao hôm nay mình 0đ tiền công.
+      */}
+      {chuaRaCa.length > 0 && <BaoChuaRaCa ds={chuaRaCa} homNay={homNay} />}
+
       <Bang
         lop="mt-3"
         cot={Object.values(COT)}
@@ -114,7 +125,11 @@ export function TienTungNgay({ du, thang, nam }: { du: TienTheoNgay; thang: numb
                 {ngayGon(d.ngay)}
               </O>
               <O cot={COT.cong} lop="tabular-nums text-fg-muted">
-                {d.soNgayCong > 0 ? d.soNgayCong.toFixed(2).replace(/\.00$/, "") : null}
+                {chuaRa.has(d.ngay) ? (
+                  <span className="font-medium text-red-700">chưa bấm ra ca</span>
+                ) : d.soNgayCong > 0 ? (
+                  d.soNgayCong.toFixed(2).replace(/\.00$/, "")
+                ) : null}
               </O>
               <O cot={COT.tienCong} lop="tabular-nums">
                 {d.tienCong === null ? "—" : d.tienCong > 0 ? `${tien(d.tienCong)}đ` : null}
@@ -172,6 +187,46 @@ function OTom({
       <p className="text-xs text-fg-muted">{nhan}</p>
       <p className="mt-1 font-display text-xl tabular-nums">{chu}</p>
       {phu && <p className="mt-0.5 text-xs text-fg-faint tabular-nums">{phu}</p>}
+    </div>
+  );
+}
+
+/**
+ * Khung đỏ nói thẳng: ngày nào, vào ca lúc mấy giờ, vì sao chưa có công, và
+ * phải làm gì. Hôm nay thì còn kịp tự bấm; ngày đã qua thì phải nhờ quản lý
+ * ghi bù giờ ra — hai lời khuyên khác nhau nên tách hai câu.
+ */
+export function BaoChuaRaCa({ ds, homNay }: { ds: { ngay: string; gioVao: Date }[]; homNay: string }) {
+  const homNayChua = ds.find((c) => c.ngay === homNay);
+  const cu = ds.filter((c) => c.ngay !== homNay);
+  return (
+    <div role="alert" className="mt-3 rounded-md border-2 border-red-300 bg-red-50 px-4 py-3 text-sm text-red-900">
+      <p className="font-semibold">
+        {ds.length === 1
+          ? "Chưa bấm ra ca 1 ngày — ngày này CHƯA ĐƯỢC TÍNH CÔNG (0 công, 0đ tiền công)."
+          : `Chưa bấm ra ca ${ds.length} ngày — những ngày này CHƯA ĐƯỢC TÍNH CÔNG (0 công, 0đ tiền công).`}
+      </p>
+      <ul className="mt-1.5 list-disc space-y-0.5 pl-5">
+        {ds.map((c) => (
+          <li key={c.ngay} className="tabular-nums">
+            {c.ngay === homNay ? "Hôm nay" : `Ngày ${ngayGon(c.ngay)}`}: vào ca lúc {gioVN(c.gioVao, MUI_GIO)}, chưa
+            bấm ra ca.
+          </li>
+        ))}
+      </ul>
+      <p className="mt-1.5">
+        Công chỉ được ghi lúc bấm <b>Ra ca</b>.{" "}
+        {homNayChua && (
+          <>
+            Hôm nay:{" "}
+            <Link href="/quan-ly/cham-cong" className="font-semibold underline underline-offset-2">
+              bấm ra ca ngay
+            </Link>{" "}
+            trước khi về.{" "}
+          </>
+        )}
+        {cu.length > 0 && "Ngày đã qua: báo quản lý để ghi bù giờ ra."}
+      </p>
     </div>
   );
 }

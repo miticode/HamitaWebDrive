@@ -584,3 +584,48 @@ export async function bangCongThang(
     })
     .sort((a, b) => b.soNgayCong - a.soNgayCong);
 }
+
+/**
+ * NGÀY ĐÃ VÀO CA MÀ CHƯA BẤM RA CA — anh yêu cầu 01/01/2027 ("3 người không
+ * được tính công vì chưa bấm ra ca, hãy hiển thị cho họ xem và nêu lí do thật
+ * rõ ràng").
+ *
+ * Công chỉ được tính lúc bấm ra ca (`raCa` ghi `soNgayCong`), nên những ngày
+ * này là 0 công — bảng lương hiện "0" mà không nói vì sao. Hàm này trả đúng
+ * danh sách ấy để các trang nói thẳng lý do.
+ *
+ * Chỉ dòng chấm trên web. Ngày nào bên AppSheet cũng có dòng thì bỏ: lương đã
+ * lấy dòng AppSheet (`motDongMoiNgay`), công ngày ấy vẫn đủ, nhắc là báo giả.
+ */
+export async function docChuaRaCa(
+  thangChuoi: string,
+  maNV?: string,
+): Promise<{ maNV: string; ngay: string; gioVao: Date }[]> {
+  const prisma = getPrisma();
+  const cuaAi = maNV ? { maNV: { equals: maNV, mode: "insensitive" as const } } : {};
+  const [chua, coAS] = await Promise.all([
+    prisma.chamCong.findMany({
+      where: {
+        matBenAppSheet: null,
+        bamAppSheet: null,
+        ngay: { startsWith: thangChuoi },
+        gioVao: { not: null },
+        gioRa: null,
+        ...cuaAi,
+      },
+      select: { maNV: true, ngay: true, gioVao: true },
+      orderBy: { ngay: "desc" },
+    }),
+    prisma.chamCong.findMany({
+      where: { matBenAppSheet: null, bamAppSheet: { not: null }, ngay: { startsWith: thangChuoi }, ...cuaAi },
+      select: { maNV: true, ngay: true },
+    }),
+  ]);
+  const khoa = (m: string | null, n: string | null) => `${(m ?? "").toLowerCase()}|${n ?? ""}`;
+  const daCo = new Set(coAS.map((c) => khoa(c.maNV, c.ngay)));
+  return chua.flatMap((c) =>
+    c.maNV && c.ngay && c.gioVao && !daCo.has(khoa(c.maNV, c.ngay))
+      ? [{ maNV: c.maNV, ngay: c.ngay, gioVao: c.gioVao }]
+      : [],
+  );
+}

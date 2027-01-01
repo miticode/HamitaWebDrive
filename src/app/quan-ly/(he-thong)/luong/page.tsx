@@ -4,6 +4,7 @@ import { MUI_GIO, homNayStudio, tien } from "@/lib/constants";
 import { batBuocDangNhap, laQuanTri } from "@/lib/phienNhanVien";
 import { khoaCuaToi, tenNV, tenTheoMaNV } from "@/lib/hopDongMayChu";
 import { docDanhGiaKy, docLuongCung, docViecSauChot, maKy, tienTheoNgay, tinhThuKyLuong } from "@/lib/luong";
+import { docChuaRaCa } from "@/lib/chamCong";
 import { TienTungNgay } from "./TienTungNgay";
 import { NutChotKy, NutTinhLuong, SuaTien } from "./NutLuong";
 import { NutGhiThuongPhat, NutXoaThuongPhat, SuaLuongCung } from "./ThuongPhat";
@@ -118,7 +119,7 @@ export default async function LuongPage({ searchParams }: Props) {
   const khoaToi = khoaCuaToi(nguoi);
 
   const prisma = getPrisma();
-  const [kyLuong, dong, bangTen, tienNgay, danhGia, luongCung, sauChot] = await Promise.all([
+  const [kyLuong, dong, bangTen, tienNgay, danhGia, luongCung, sauChot, chuaRaCa] = await Promise.all([
     prisma.kyLuong.findFirst({ where: { maAppSheet: ky } }),
     prisma.luongNhanVien.findMany({
       where: {
@@ -141,7 +142,14 @@ export default async function LuongPage({ searchParams }: Props) {
     quanTri ? docLuongCung() : [],
     /* Việc tích xong SAU khi kỳ này chốt — anh chọn 30/12/2026, xem `docViecSauChot`. */
     quanTri ? docViecSauChot(ky) : [],
+    /* Ai có ngày vào ca mà chưa bấm ra ca — để ô Ngày công nói vì sao thiếu (01/01/2027). */
+    quanTri ? docChuaRaCa(`${nam}-${String(thang).padStart(2, "0")}`) : [],
   ]);
+  const chuaRaTheoNV = new Map<string, string[]>();
+  for (const c of chuaRaCa) {
+    const k = c.maNV.toLowerCase();
+    chuaRaTheoNV.set(k, [...(chuaRaTheoNV.get(k) ?? []), c.ngay]);
+  }
 
   const daChot = !!kyLuong?.daChot;
 
@@ -307,6 +315,18 @@ export default async function LuongPage({ searchParams }: Props) {
             </O>
             <O cot={COT.ngayCong} lop="tabular-nums text-fg-muted">
               {d.soNgayLam}
+              {(() => {
+                const ds = chuaRaTheoNV.get((d.maNV ?? "").toLowerCase());
+                if (!ds?.length) return null;
+                /* "chưa ra ca 01/01" — ngày ấy 0 công vì CHƯA BẤM RA CA, không phải nghỉ. */
+                const ke = ds.slice(0, 3).map((n) => n.slice(8, 10) + "/" + n.slice(5, 7)).join(", ");
+                return (
+                  <span className="block whitespace-nowrap text-xs font-medium text-red-700">
+                    chưa ra ca {ke}
+                    {ds.length > 3 ? ` +${ds.length - 3}` : ""}
+                  </span>
+                );
+              })()}
             </O>
             <O cot={COT.gioCong} lop="tabular-nums text-fg-muted">
               {d.soGioLam ? Math.round(d.soGioLam * 10) / 10 : "—"}
