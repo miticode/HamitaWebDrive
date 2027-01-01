@@ -125,6 +125,24 @@ export function HangRong({
 }
 
 /**
+ * HÀNG TIÊU ĐỀ NHÓM — anh yêu cầu 01/01/2027 ("sắp xếp theo ngày lập hợp
+ * đồng và làm cho nổi bật dễ nhìn": ngày đứng riêng một dòng, các hợp đồng
+ * của ngày ấy xếp dưới).
+ *
+ * Trên máy tính là một dải nền mềm chiếm trọn bề ngang; trên điện thoại KHÔNG
+ * thành thẻ (`data-nhom` — CSS bỏ viền, bỏ nền) mà là dòng chữ đứng giữa hai
+ * chồng thẻ, như tiêu đề mục. Bọc nó trong khung thẻ thì nhìn như một hợp
+ * đồng không có tên.
+ */
+export function HangNhom({ soCot, children }: { soCot: number; children: ReactNode }) {
+  return (
+    <tr data-nhom="">
+      <td colSpan={soCot}>{children}</td>
+    </tr>
+  );
+}
+
+/**
  * Một ô. `cot` là cột tương ứng trong `cot` của `Bang` — truyền để ô lấy nhãn
  * và các dấu `chinh`/`phai`/`rong` từ đó, khỏi khai hai lần hai nơi rồi lệch.
  */

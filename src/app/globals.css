@@ -646,6 +646,15 @@ body {
   .bang td[data-phai] {
     text-align: right;
   }
+  /* Hàng tiêu đề nhóm (`HangNhom`) — dải nền mềm, viền trên đậm hơn để mắt
+     thấy ranh giới giữa hai ngày. */
+  .bang tbody tr[data-nhom] > td {
+    padding: 0.7rem 1rem 0.55rem;
+    background: var(--bg-soft);
+  }
+  .bang tbody tr[data-nhom] {
+    border-top: 1px solid var(--line-strong, var(--line));
+  }
 
   @media (max-width: 767px) {
     .bang-khung {
@@ -750,6 +759,22 @@ body {
     /* Ô rỗng trên thẻ thì bỏ hẳn, đừng để một nhãn trỏ vào khoảng trống. */
     .bang td:empty {
       display: none;
+    }
+    /* Tiêu đề nhóm trên điện thoại: dòng chữ giữa hai chồng thẻ, không khung. */
+    .bang tbody tr[data-nhom] {
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      padding: 0;
+    }
+    .bang tbody tr + tr[data-nhom] {
+      margin-top: 1.5rem;
+      border-top: 0;
+    }
+    .bang tbody tr[data-nhom] > td {
+      display: block;
+      padding: 0 0.125rem 0.25rem;
+      background: transparent;
     }
   }
 }

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Prisma } from "@/generated/prisma/client";
 import { getPrisma } from "@/lib/db";
-import { homNayStudio, tien } from "@/lib/constants";
+import { homNayStudio, ngayStudio, tien } from "@/lib/constants";
 import { batBuocDangNhap, batBuocQuyen, laQuanTri, lapHopDong, xemHopDong } from "@/lib/phienNhanVien";
 import { boDau } from "@/lib/dichVuChung";
 import { BUOC_CHO_KHACH, ngayVN, tachTrangThai } from "@/lib/hopDongChung";
@@ -10,7 +10,7 @@ import { ChipLoc, HangLoc, ThanhLoc } from "../_ui/ThanhLoc";
 import { NutLapHopDong } from "./NutLapHopDong";
 import { ChipTrangThai } from "./ChipTrangThai";
 import { ChonLoc } from "./ChonLoc";
-import { Bang, Hang, O, type CotBang } from "../_ui/Bang";
+import { Bang, Hang, HangNhom, O, type CotBang } from "../_ui/Bang";
 import { BieuTuongTrang } from "../_ui/BieuTuongTrang";
 import { TenKhach } from "../_ui/TenKhach";
 import { OTimTuDong } from "@/components/OTimTuDong";
@@ -27,12 +27,14 @@ type Props = { searchParams: Promise<{ q?: string; tt?: string; loai?: string; n
   Để ngày ở cột đầu thì mắt lướt danh sách gặp một cột số trước khi gặp thứ
   mình cần. `chinh` cũng vì vậy: trên điện thoại tên khách là tiêu đề thẻ.
 
-  "Sắp chụp" đứng cạnh "Ngày đặt" vì hai cột ngày đi cùng nhau thì mắt so
-  được ngay.
+  BỎ CỘT "NGÀY ĐẶT" từ 01/01/2027: bảng chia nhóm theo NGÀY LẬP, ngày đứng
+  riêng một dòng tiêu đề, nên cột ấy chỉ lặp lại đúng ngày của tiêu đề ở
+  93% số dòng. 7% còn lại (ngày đặt ghi khác ngày lập — hợp đồng AppSheet
+  ghi lùi ngày, hoặc gõ nhầm như "28/05/2027" cho một hợp đồng lập 28/10)
+  hiện thành một dòng nhỏ dưới tên khách.
 */
 const COT = {
   khach: { ten: "Khách", chinh: true, lop: "min-w-48" },
-  ngayDat: { ten: "Ngày đặt" },
   sapChup: { ten: "Sắp chụp" },
   loai: { ten: "Loại" },
   trangThai: { ten: "Trạng thái" },
@@ -41,6 +43,16 @@ const COT = {
 } satisfies Record<string, CotBang>;
 
 const MOI_LUOT = 100;
+
+const THU = ["Chủ nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"];
+
+/** "2027-01-01" → "Thứ Sáu · hôm nay". Tính trên lịch, không dính múi giờ. */
+function thuCua(ngay: string, homNay: string): string {
+  const [y, m, d] = ngay.split("-").map(Number);
+  const thu = THU[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
+  const lech = Math.round((Date.UTC(y, m - 1, d) - Date.parse(`${homNay}T00:00:00Z`)) / 86_400_000);
+  return lech === 0 ? `${thu} · hôm nay` : lech === -1 ? `${thu} · hôm qua` : thu;
+}
 
 /**
  * Danh sách hợp đồng — bản chép từ AppSheet (giai đoạn song song, xem
@@ -75,12 +87,20 @@ export default async function HopDongPage({ searchParams }: Props) {
         tenKhach: true,
         loaiDV: true,
         ngayDat: true,
+        taoLuc: true,
         tongTien: true,
         conLai: true,
         trangThai: true,
         khachHang: { select: { ten: true, soDienThoai: true } },
       },
-      orderBy: [{ ngayDat: { sort: "desc", nulls: "last" } }, { taoLuc: "desc" }],
+      /*
+        THEO NGÀY LẬP — anh yêu cầu 01/01/2027. `taoLuc` là lúc bấm lập trên
+        web, hoặc cột "Ngày tạo" của AppSheet với dòng chép sang (đo 01/01:
+        5/5 hợp đồng web có ngày đặt = ngày lập). Không xếp theo `ngayDat`
+        nữa: đó là ô gõ tay, gõ nhầm năm là hợp đồng nhảy lên đầu danh sách
+        (dòng "Kim anh - kỷ yếu" ghi 28/05/2027 đứng đầu suốt hai tháng).
+      */
+      orderBy: [{ taoLuc: "desc" }, { maHD: "desc" }],
     }),
     prisma.hopDong.groupBy({ by: ["trangThai"], where: { matBenAppSheet: null }, _count: { _all: true } }),
     prisma.hopDong.groupBy({ by: ["loaiDV"], where: { matBenAppSheet: null }, _count: { _all: true } }),
@@ -118,7 +138,15 @@ export default async function HopDongPage({ searchParams }: Props) {
           boDau(`${h.maHD} ${h.tenKhach} ${h.khachHang?.ten ?? ""}`).includes(tim) ||
           (soQ.length >= 3 && (h.khachHang?.soDienThoai ?? "").includes(soQ)),
       );
-  const hien = loc.slice(0, so);
+  const hien = loc.slice(0, so).map((h) => ({ ...h, ngayLap: ngayStudio(h.taoLuc) }));
+  /* Đếm theo CẢ kết quả lọc, không theo phần đang hiện: ngày cuối trang bị
+     "Xem thêm" cắt ngang vẫn phải nói đúng ngày ấy có bao nhiêu hợp đồng. */
+  const demNgay = new Map<string, number>();
+  for (const h of loc) {
+    const n = ngayStudio(h.taoLuc);
+    demNgay.set(n, (demNgay.get(n) ?? 0) + 1);
+  }
+  const homNay = homNayStudio();
   const conLaiLoc = loc.reduce((s, h) => s + Math.max(0, h.conLai), 0);
 
   const dsTrangThai = demTrangThai
@@ -230,7 +258,20 @@ export default async function HopDongPage({ searchParams }: Props) {
           </>
         }
       >
-        {hien.map((h) => (
+        {hien.flatMap((h, i) => [
+          ...(i === 0 || hien[i - 1].ngayLap !== h.ngayLap
+            ? [
+                <HangNhom key={`ngay-${h.ngayLap}`} soCot={Object.keys(COT).length}>
+                  <span className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+                    <span className="text-base font-semibold tabular-nums text-fg">{ngayVN(h.ngayLap)}</span>
+                    <span className="text-sm text-fg-muted">{thuCua(h.ngayLap, homNay)}</span>
+                    <span className="text-xs text-fg-faint tabular-nums">
+                      {demNgay.get(h.ngayLap) ?? 0} hợp đồng
+                    </span>
+                  </span>
+                </HangNhom>,
+              ]
+            : []),
           <Hang key={h.id} lop="align-top transition hover:bg-bg-soft">
             <O cot={COT.khach}>
               <TenKhach ten={h.tenKhach || h.khachHang?.ten || h.maHD}>
@@ -240,10 +281,12 @@ export default async function HopDongPage({ searchParams }: Props) {
                 {h.khachHang?.soDienThoai && (
                   <span className="block text-xs text-fg-faint tabular-nums">{h.khachHang.soDienThoai}</span>
                 )}
+                {h.ngayDat && h.ngayDat !== h.ngayLap && (
+                  <span className="block text-xs text-fg-faint">
+                    ngày đặt ghi <span className="tabular-nums">{ngayVN(h.ngayDat)}</span>
+                  </span>
+                )}
               </TenKhach>
-            </O>
-            <O cot={COT.ngayDat} lop="whitespace-nowrap text-fg-muted tabular-nums">
-              {ngayVN(h.ngayDat)}
             </O>
             <O cot={COT.sapChup} lop="whitespace-nowrap">
               {(() => {
@@ -299,8 +342,8 @@ export default async function HopDongPage({ searchParams }: Props) {
             >
               {h.conLai > 0 ? `${tien(h.conLai)}đ` : h.conLai < 0 ? `dư ${tien(-h.conLai)}đ` : "—"}
             </O>
-          </Hang>
-        ))}
+          </Hang>,
+        ])}
       </Bang>
 
       <div className="mt-3 flex flex-wrap justify-between gap-2 text-sm text-fg-muted">
