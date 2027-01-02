@@ -60,3 +60,23 @@ export function locHauKy() {
     OR: TU_HAU_KY.map((tu) => ({ loai: { contains: tu, mode: "insensitive" as const } })),
   };
 }
+
+/*
+  VIỆC DỰNG CLIP — anh báo 02/01/2027: hợp đồng Tấn Phát & Hồng Huyền đứng ở
+  bước 13 (chờ khách chọn ảnh gốc), Lê Quốc Khánh đã dựng xong clip mà không
+  chỗ nào hiện việc "edit" để tick. Hàng chờ hậu kỳ chỉ mở hai bước 5 và 14 —
+  đúng cho Photoshop (phải chờ khách chọn), sai cho clip: clip dựng được ngay
+  khi quay xong, không chờ ai chọn gì.
+
+  Tên việc đo 02/01/2027 (dòng web): "edit clip" 122, "EDIT CLIP" 42, "edit"
+  34, "Dựng phim TT" 27, "Edit" 4, "Dựng phim PS" 1. Hai từ khoá là đủ; cả hai
+  đã nằm trong `TU_HAU_KY` nên clip vẫn là hậu kỳ ở mọi chỗ khác.
+*/
+export const TU_CLIP = ["edit", "dựng phim"] as const;
+
+/** Mảnh điều kiện Prisma cho việc dựng clip — ghép bằng `AND`, như `locHauKy`. */
+export function locClip() {
+  return {
+    OR: TU_CLIP.map((tu) => ({ loai: { contains: tu, mode: "insensitive" as const } })),
+  };
+}

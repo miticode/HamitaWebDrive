@@ -7,6 +7,7 @@ import { ngayVN } from "@/lib/hopDongChung";
 import { khoaCuaToi, khoaNguoi, tenNV, tenTheoMaNV } from "@/lib/hopDongMayChu";
 import { boDau } from "@/lib/dichVuChung";
 import { locHauKy } from "@/lib/nhomViec";
+import { LOI_CLIP, demClipChoDung } from "@/lib/clipChoDung";
 import { BUOC_HAU_KY, tenBuocHauKy } from "@/lib/hangChoHauKy";
 import { BangDongBo } from "../hop-dong/BangDongBo";
 import { NutViec } from "./NutViec";
@@ -138,11 +139,19 @@ export default async function CongViecPage({ searchParams }: Props) {
     sp.viec === "1" || !!(sp.tt || sp.q || sp.nguoi || sp.nhom || sp.so);
 
   if (!moBang) {
-    const demChoHauKy = await prismaChon.hopDong.groupBy({
-      by: ["buoc"],
-      where: { matBenAppSheet: null, buoc: { in: [...BUOC_HAU_KY] } },
-      _count: { _all: true },
-    });
+    const [demChoHauKy, soClip] = await Promise.all([
+      prismaChon.hopDong.groupBy({
+        by: ["buoc"],
+        where: { matBenAppSheet: null, buoc: { in: [...BUOC_HAU_KY] } },
+        _count: { _all: true },
+      }),
+      /*
+        Thẻ thứ ba "Clip chờ dựng" — anh báo 02/01/2027: clip dựng được ngay
+        khi quay xong, không theo bước hợp đồng. Cùng hàm đếm với chip của
+        lối `?buoc=clip` trên hàng chờ — xem `src/lib/clipChoDung.ts`.
+      */
+      demClipChoDung(homNay()),
+    ]);
 
     return (
       <div>
@@ -158,7 +167,7 @@ export default async function CongViecPage({ searchParams }: Props) {
           mà một chip cao hai mươi tư pixel giữa màn trắng thì trông như còn
           sót lại chứ không như thứ mời người ta bấm vào.
         */}
-        <div className="mt-2 grid gap-3 sm:max-w-2xl sm:grid-cols-2">
+        <div className="mt-2 grid gap-3 sm:max-w-2xl sm:grid-cols-2 lg:max-w-4xl lg:grid-cols-3">
           {BUOC_HAU_KY.map((b) => {
             const so = demChoHauKy.find((d) => d.buoc === b)?._count._all ?? 0;
             return (
@@ -185,6 +194,19 @@ export default async function CongViecPage({ searchParams }: Props) {
               </Link>
             );
           })}
+          <Link
+            href={`/quan-ly/cong-viec/hau-ky?buoc=${LOI_CLIP}`}
+            className="card group flex items-center justify-between gap-3 border-[var(--sac-vien)] bg-[var(--sac-nhat)] p-4 transition hover:border-[var(--sac)] hover:shadow-[var(--shadow-lift)]"
+          >
+            <span>
+              <span className="block text-xs font-semibold text-[var(--sac)]">Quay xong là dựng</span>
+              <span className="mt-0.5 block font-display text-xl font-medium">Clip chờ dựng</span>
+              <span className="mt-1 block text-sm text-fg-muted tabular-nums">{soClip} hợp đồng</span>
+            </span>
+            <span className="text-xl text-[var(--sac)] transition group-hover:translate-x-0.5" aria-hidden>
+              →
+            </span>
+          </Link>
         </div>
 
       </div>

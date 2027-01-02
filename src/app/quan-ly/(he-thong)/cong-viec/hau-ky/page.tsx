@@ -12,7 +12,8 @@ import { batBuocDangNhap, laQuanTri, xemHopDong } from "@/lib/phienNhanVien";
 import { ngayVN } from "@/lib/hopDongChung";
 import { boDau } from "@/lib/dichVuChung";
 import { khoaCuaToi, khoaNguoi, tenNV, tenTheoMaNV } from "@/lib/hopDongMayChu";
-import { locHauKy } from "@/lib/nhomViec";
+import { locClip, locHauKy } from "@/lib/nhomViec";
+import { LOI_CLIP, clipDenLuot, demClipChoDung, whereClipChuaXong } from "@/lib/clipChoDung";
 import { NutViec } from "../NutViec";
 import { OTimTuDong } from "@/components/OTimTuDong";
 import { TenViec } from "../../_ui/TenViec";
@@ -71,16 +72,25 @@ export default async function HangChoHauKyPage({ searchParams }: Props) {
   const buocLoc: BuocHauKy | null = BUOC_HAU_KY.includes(soNhap as BuocHauKy)
     ? (soNhap as BuocHauKy)
     : null;
+  /*
+    LỐI "CLIP CHỜ DỰNG" — anh báo 02/01/2027 (xem `locClip`). Không theo bước
+    hợp đồng mà theo BUỔI QUAY: nhà nào quay xong hết mà còn việc dựng clip
+    chưa xong thì hiện, dù hợp đồng đang ở bước 12, 13 hay 4. Chỉ bày việc
+    clip — Photoshop của nhà đó vẫn phải chờ khách chọn ở bước 5/14.
+  */
+  const cheDoClip = sp.buoc === LOI_CLIP;
   const q = (sp.q ?? "").trim();
   const nay = homNayStudio();
 
   const prisma = getPrisma();
-  const [ds, demBuoc, bangTen, dsNhanVien] = await Promise.all([
+  const [dsTho, demBuoc, bangTen, dsNhanVien, soClip] = await Promise.all([
     prisma.hopDong.findMany({
-      where: {
-        matBenAppSheet: null,
-        buoc: buocLoc === null ? { in: [...BUOC_HAU_KY] } : buocLoc,
-      },
+      where: cheDoClip
+        ? { matBenAppSheet: null, congViec: { some: whereClipChuaXong() } }
+        : {
+            matBenAppSheet: null,
+            buoc: buocLoc === null ? { in: [...BUOC_HAU_KY] } : buocLoc,
+          },
       select: {
         id: true,
         tenKhach: true,
@@ -110,8 +120,15 @@ export default async function HangChoHauKyPage({ searchParams }: Props) {
           5 cái là hậu kỳ.
         */
         congViec: {
-          where: { matBenAppSheet: null, ...locHauKy() },
-          select: { id: true, loai: true, nguoiPhuTrachMaNV: true, trangThai: true },
+          where: { matBenAppSheet: null, ...(cheDoClip ? locClip() : locHauKy()) },
+          select: {
+            id: true,
+            loai: true,
+            nguoiPhuTrachMaNV: true,
+            trangThai: true,
+            thoiHan: true,
+            chiTiet: { select: { ngayChup: true } },
+          },
           orderBy: { taoLuc: "asc" },
         },
       },
@@ -138,7 +155,21 @@ export default async function HangChoHauKyPage({ searchParams }: Props) {
       orderBy: { ten: "asc" },
       select: { maNV: true, tenDangNhap: true, ten: true },
     }),
+    demClipChoDung(nay),
   ]);
+  /*
+    Lối clip: mỗi nhà chỉ giữ việc clip ĐÃ TỚI LƯỢT (ngày quay của việc đã
+    qua), và chỉ giữ nhà còn ít nhất một việc như thế chưa xong. Việc clip của
+    buổi tiệc tháng sau không bày ra — nhìn thấy mà chưa làm được thì chỉ rối.
+  */
+  const ds = cheDoClip
+    ? dsTho
+        .map((h) => {
+          const ngayBuoi = h.lich.map((l) => l.ngay);
+          return { ...h, congViec: h.congViec.filter((v) => clipDenLuot(v, ngayBuoi, nay)) };
+        })
+        .filter((h) => h.congViec.some((v) => v.trangThai !== "Đã làm"))
+    : dsTho;
 
   /*
     CẮT Ở MÁY CHỦ (nguyên tắc 55): người thường chỉ nhận về danh sách gồm
@@ -213,7 +244,7 @@ export default async function HangChoHauKyPage({ searchParams }: Props) {
     */
     .sort((a, b) => gapTruoc(a.ds[0], b.ds[0]));
 
-  const duongDan = (buoc: BuocHauKy | null, chu: string) => {
+  const duongDan = (buoc: BuocHauKy | typeof LOI_CLIP | null, chu: string) => {
     const p = new URLSearchParams();
     if (buoc !== null) p.set("buoc", String(buoc));
     if (chu) p.set("q", chu);
@@ -233,15 +264,18 @@ export default async function HangChoHauKyPage({ searchParams }: Props) {
         </Link>
       </p>
       <h1 className="mt-2 font-display text-[1.75rem] font-medium">
-        Hàng chờ hậu kỳ <span className="text-fg-faint tabular-nums">{ketQua.length}</span>
+        {cheDoClip ? "Clip chờ dựng" : "Hàng chờ hậu kỳ"}{" "}
+        <span className="text-fg-faint tabular-nums">{ketQua.length}</span>
       </h1>
       <p className="mt-2 text-sm text-fg-muted">
-        Hợp đồng đã chụp xong, ảnh đang chờ chỉnh. Nhà chờ lâu nhất đứng đầu mỗi nhóm.
+        {cheDoClip
+          ? "Nhà đã quay xong, còn việc dựng clip chưa xong — không cần chờ khách chọn ảnh. Số ở góc thẻ là bước của hợp đồng."
+          : "Hợp đồng đã chụp xong, ảnh đang chờ chỉnh. Nhà chờ lâu nhất đứng đầu mỗi nhóm."}
       </p>
 
       <div className="mt-5 flex flex-wrap items-center gap-2">
         {/* Chip giữ nguyên chữ đang tìm: đổi nhánh không phải lý do để xoá ô tìm. */}
-        <Link href={duongDan(null, q)} className={lopChip(buocLoc === null)}>
+        <Link href={duongDan(null, q)} className={lopChip(buocLoc === null && !cheDoClip)}>
           Cả hai nhánh
         </Link>
         {BUOC_HAU_KY.map((b) => (
@@ -250,10 +284,15 @@ export default async function HangChoHauKyPage({ searchParams }: Props) {
             <span className="tabular-nums opacity-70">{soTheoBuoc.get(b) ?? 0}</span>
           </Link>
         ))}
+        <Link href={duongDan(LOI_CLIP, q)} className={lopChip(cheDoClip)}>
+          Clip chờ dựng <span className="tabular-nums opacity-70">{soClip}</span>
+        </Link>
       </div>
 
       <form action="/quan-ly/cong-viec/hau-ky" className="mt-3 flex flex-wrap items-center gap-2">
-        {buocLoc !== null && <input type="hidden" name="buoc" value={buocLoc} />}
+        {(buocLoc !== null || cheDoClip) && (
+          <input type="hidden" name="buoc" value={cheDoClip ? LOI_CLIP : String(buocLoc)} />
+        )}
         <OTimTuDong
           id="tim-hau-ky"
           name="q"
@@ -263,7 +302,7 @@ export default async function HangChoHauKyPage({ searchParams }: Props) {
         />
         {q && (
           <Link
-            href={duongDan(buocLoc, "")}
+            href={duongDan(cheDoClip ? LOI_CLIP : buocLoc, "")}
             className="text-xs text-fg-muted underline underline-offset-2 hover:text-accent"
           >
             Bỏ tìm
@@ -276,9 +315,9 @@ export default async function HangChoHauKyPage({ searchParams }: Props) {
           {q ? (
             <>Không có nhà nào tên khớp “{q}”.</>
           ) : (
-            <>Không có hợp đồng nào đang chờ hậu kỳ.</>
+            <>{cheDoClip ? "Không có clip nào đang chờ dựng." : "Không có hợp đồng nào đang chờ hậu kỳ."}</>
           )}{" "}
-          {(buocLoc !== null || q) && (
+          {(buocLoc !== null || cheDoClip || q) && (
             <Link href="/quan-ly/cong-viec/hau-ky" className="text-accent underline underline-offset-2">
               Xem cả hàng chờ
             </Link>
@@ -394,7 +433,7 @@ export default async function HangChoHauKyPage({ searchParams }: Props) {
                       actionsViec.ts, không phải ở ô khoá này (nguyên tắc 3).
                     */}
                     <div className="flex gap-2">
-                      <dt className="w-14 shrink-0 pt-1 text-fg-faint">Hậu kỳ</dt>
+                      <dt className="w-14 shrink-0 pt-1 text-fg-faint">{cheDoClip ? "Clip" : "Hậu kỳ"}</dt>
                       <dd className="min-w-0 flex-1">
                         {h.congViec.length === 0 ? (
                           <span className="font-medium text-amber-800">
