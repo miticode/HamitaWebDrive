@@ -876,6 +876,9 @@ export default async function ChiTietHopDongPage({ params }: Props) {
                 !laViecTheoTam(v)
                   ? v.soLuong
                   : null,
+              /* Nút Chia — cùng phép chặn với `chiaViecAction`, máy chủ kiểm lại. */
+              chiaDuoc:
+                quanTri && !v.laPhatSinh && v.trangThai !== "Đã làm" && v.soLuong === 1 && !laViecTheoTam(v),
             }))}
             nhanVien={dsNhanVien
               .filter((n) => quanTri || khoaNguoi(n) === khoaCuaToi(nguoi))

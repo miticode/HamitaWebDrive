@@ -10,7 +10,7 @@ import { kyDaChotCuaNgay } from "@/lib/luong";
 import { phatSinhCanDuyet } from "@/lib/phatSinh";
 import { TRANG_THAI_VIEC } from "@/lib/hopDongChung";
 import { capNhatTrangThaiBuoi } from "@/lib/trangThaiBuoi";
-import { tachViec } from "@/lib/tachViec";
+import { chiaViec, tachViec } from "@/lib/tachViec";
 import { anhTheoHopDong, laViecTheoTam } from "@/lib/soTamHauKy";
 import {
   DON_GIA_TAM_VUOT_GOI_AB,
@@ -530,6 +530,34 @@ export async function tachViecAction(id: string): Promise<{ loi: string } | { ok
     doiTuong: "CongViec",
     doiTuongId: id,
     chiTiet: { viec: v.loai ?? "", khach: v.tenKhach ?? "", tu: v.soLuong, con: v.soLuong - 1, donGia: v.donGia },
+  });
+  if (v.hopDongId) revalidatePath(`/quan-ly/hop-dong/${v.hopDongId}`);
+  revalidatePath("/quan-ly/cong-viec");
+  revalidatePath("/quan-ly/lich");
+  return { ok: true };
+}
+
+/**
+ * CHIA ĐỀU MỘT ĐẦU VIỆC CHO NHIỀU NGƯỜI — anh chọn 02/01/2027: gói 2 cảnh,
+ * Ngân stylist cảnh 1, Mi tự stylist cảnh 2 → chia việc stylist làm 2 phần,
+ * mỗi phần nửa tiền, giao mỗi người một phần. Cách lưu và phép chặn: xem
+ * `chiaViec` trong `src/lib/tachViec.ts`. Chỉ quản lý, như Tách.
+ */
+export async function chiaViecAction(id: string, soPhan: number): Promise<{ loi: string } | { ok: true }> {
+  const nguoi = await nguoiDangDung();
+  if (!nguoi) return { loi: "Phiên đăng nhập đã hết, anh chị đăng nhập lại giúp em." };
+  if (!laQuanTri(nguoi)) return { loi: "Chỉ quản lý mới chia việc được." };
+
+  const kq = await chiaViec(id, soPhan);
+  if ("loi" in kq) return kq;
+  const v = kq.viec;
+
+  await ghiNhatKy({
+    nguoi: { id: nguoi.id, ten: nguoi.ten },
+    hanhDong: "chia-viec",
+    doiTuong: "CongViec",
+    doiTuongId: id,
+    chiTiet: { viec: v.loai ?? "", khach: v.tenKhach ?? "", soPhan, donGia: v.donGia },
   });
   if (v.hopDongId) revalidatePath(`/quan-ly/hop-dong/${v.hopDongId}`);
   revalidatePath("/quan-ly/cong-viec");

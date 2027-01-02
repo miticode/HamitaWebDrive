@@ -4,6 +4,7 @@ import { NutViec, type NhanVienGon } from "../../cong-viec/NutViec";
 import { NutPhatSinh, NutXoaPhatSinh, type LoaiPhatSinh } from "./NutPhatSinh";
 import { phatSinhCanDuyet } from "@/lib/phatSinh";
 import { NutTachViec } from "./NutTachViec";
+import { NutChiaViec } from "./NutChiaViec";
 import { TenViec } from "../../_ui/TenViec";
 
 /*
@@ -56,6 +57,8 @@ export type ViecHopDong = {
    * null = không tách được hoặc người xem không phải quản lý.
    */
   tachDuoc?: number | null;
+  /** Việc một phần chia đều được cho nhiều người — anh chọn 02/01/2027. Chỉ quản lý. */
+  chiaDuoc?: boolean;
 };
 
 export type BuoiGon = {
@@ -240,6 +243,7 @@ function Khoi({
                 />
                 {v.laPhatSinh && <NutXoaPhatSinh id={v.id} />}
                 {v.tachDuoc ? <NutTachViec id={v.id} soLuong={v.tachDuoc} /> : null}
+                {v.chiaDuoc ? <NutChiaViec id={v.id} /> : null}
                 {/* Việc trong gói mới đẻ phát sinh được — xem phép chặn ở action. */}
                 {!v.laPhatSinh && (
                   <NutPhatSinh

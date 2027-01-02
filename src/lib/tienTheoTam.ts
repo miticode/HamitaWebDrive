@@ -73,6 +73,13 @@ export function chuTienCong(
     hai phần, mỗi phần giao được một thợ.
   */
   if (Number.isInteger(v.soLuong) && v.soLuong > 1) return `${v.soLuong} × ${tien(v.donGia)}đ = ${tien(tong)}đ`;
+  /*
+    Phần CHIA (số lượng 1/2, 1/3…) — nút Chia, anh chọn 02/01/2027. Nói rõ là
+    một phần của việc bao nhiêu tiền, để không ai tưởng gói này stylist 40.000đ.
+  */
+  if (v.soLuong > 0 && v.soLuong < 1) {
+    return `${tien(tong)}đ · 1/${Math.round(1 / v.soLuong)} của ${tien(v.donGia)}đ`;
+  }
   return `${tien(tong)}đ`;
 }
 
